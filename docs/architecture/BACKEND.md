@@ -7,15 +7,15 @@ Ce document décrit le code en place. Les décisions validées restent dans [DEC
 | Élément | Version | Fixée dans |
 |---|---|---|
 | Java | 21 | `backend/pom.xml` (contrôlée par Maven Enforcer) |
-| Spring Boot | 3.5.16 | `backend/pom.xml` |
-| springdoc-openapi | 2.10.3 | `backend/pom.xml` |
+| Spring Boot | 4.2.1 | `backend/pom.xml` |
+| springdoc-openapi | 3.3.1 | `backend/pom.xml` |
 | Maven | 3.9.16 | `backend/.mvn/wrapper/maven-wrapper.properties` |
 | PostgreSQL | 17.12 | `infrastructure/docker-compose.yml` et `PostgresTestConfiguration` |
 
 Les autres versions (Spring Security, Hibernate, Flyway, Testcontainers...) sont fixées par le parent Spring Boot.
 
-> Spring Boot 3.5 est la dernière branche 3.x et son support open source a pris fin en juin 2026.
-> Un passage à Spring Boot 4 est à décider avant la mise en production.
+> Chaque branche de Spring Boot ne reçoit des correctifs gratuits que pendant une durée limitée : rester sur une version
+> corrective récente et changer de branche avant la fin de son support.
 
 ## Modules
 
