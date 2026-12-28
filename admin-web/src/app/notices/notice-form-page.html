@@ -264,15 +264,14 @@
 @switch (creating()) {
   @case ('organization') {
     <app-organization-dialog
-      [countries]="countries()"
-      (created)="created('organizationId', $event)"
+      (saved)="created('organizationId', organizationOption($event))"
       (closed)="creating.set(null)"
     />
   }
   @case ('source') {
     <app-source-dialog
-      [countries]="countries()"
-      (created)="created('sourceId', $event)"
+      quick
+      (saved)="created('sourceId', sourceOption($event))"
       (closed)="creating.set(null)"
     />
   }

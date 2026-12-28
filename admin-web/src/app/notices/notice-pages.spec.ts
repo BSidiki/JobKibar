@@ -198,4 +198,18 @@ describe('Pages des avis', () => {
     expect(root().querySelector('dialog')).toBeNull();
     expect(root().querySelector('app-status-badge')?.textContent).toBe('Rejeté');
   });
+
+  it('choisit la source ajoutée pendant la saisie, sans autoriser la collecte', async () => {
+    await open('/avis/nouveau');
+    await click('Nouvelle source');
+    expect(root().querySelector('#source-collectionAuthorized')).toBeNull();
+    type('#source-name', 'Journal');
+    type('#source-url', 'https://journal.exemple.test');
+    await click('Ajouter', 'dialog');
+    const created = { id: 's9', name: 'Journal', url: 'https://journal.exemple.test' };
+    const { body } = await reply('POST', '/api/v1/admin/sources', created, 201);
+    expect(body).toMatchObject({ collectionAuthorized: false, organizationId: null, active: true });
+    expect(root().querySelector('dialog')).toBeNull();
+    expect(root().querySelector<HTMLInputElement>('#sourceId')!.value).toBe('Journal');
+  });
 });

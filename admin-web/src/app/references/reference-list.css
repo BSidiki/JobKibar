@@ -1,0 +1,31 @@
+.filters {
+  display: grid;
+  grid-template-columns: minmax(17rem, 2fr) 1fr 1fr;
+  gap: 0.75rem 1rem;
+}
+.name {
+  font-weight: 600;
+}
+.title a {
+  font-weight: 400;
+}
+.site {
+  overflow-wrap: anywhere;
+}
+.actions {
+  padding-block: 0.4rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 48rem) {
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .search {
+    grid-column: 1 / -1;
+  }
+  /* Aligne le texte des boutons sur celui de la fiche. */
+  .actions {
+    padding-inline: 0.4rem;
+  }
+}

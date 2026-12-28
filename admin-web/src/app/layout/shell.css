@@ -27,6 +27,7 @@ header {
 nav {
   align-self: stretch;
   display: flex;
+  gap: 1.25rem;
 }
 nav a {
   display: flex;
@@ -91,6 +92,14 @@ main:focus {
     display: none;
   }
   .bar {
-    gap: 1.25rem;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+  }
+  nav {
+    order: 1;
+    width: 100%;
+  }
+  nav a {
+    min-height: 2.75rem;
   }
 }

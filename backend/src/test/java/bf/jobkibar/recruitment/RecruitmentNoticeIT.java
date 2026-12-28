@@ -290,6 +290,22 @@ class RecruitmentNoticeIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Un avis publié reste en ligne avec le nom corrigé de son organisme et de sa source désactivés")
+    void keepsPublishedNoticeOnline() throws Exception {
+        String id = published(complete("En ligne"));
+        send(put("/api/v1/admin/organizations/" + organizationId),
+                Map.of("name", "Office national de Santé", "active", false)).andExpect(status().isOk());
+        send(put("/api/v1/admin/sources/" + sourceId), Map.of("name", "Journal officiel", "url",
+                "https://exemple.test", "collectionAuthorized", false, "active", false)).andExpect(status().isOk());
+        flush();
+
+        assertFound("q=national", id);
+        mvc.perform(get(PUBLIC + "/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.organization.name").value("Office national de Santé"))
+                .andExpect(jsonPath("$.sourceName").value("Journal officiel"));
+    }
+
+    @Test
     void onlyRecruitmentAdminsManageNotices() throws Exception {
         String id = read(create(complete("Protégé")), "$.id");
         String[] paths = {ADMIN, ADMIN + "/" + id, ADMIN + "/" + id + "/history"};
