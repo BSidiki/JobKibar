@@ -61,7 +61,9 @@ JobKibar/
 
 - [Décisions d'architecture](docs/architecture/DECISIONS.md)
 - [Architecture de l'administration web](docs/architecture/ADMIN_WEB.md)
+- [Architecture de l'application Android](docs/architecture/MOBILE.md)
 - [Installation locale](docs/development/LOCAL_SETUP.md)
+- [Application Android sous Windows](docs/development/MOBILE_SETUP.md)
 - [Mise en ligne](docs/deployment/PRODUCTION.md)
 - [Plan de développement](docs/plan/ROADMAP.md)
 - [Spécification MVP](docs/specifications/MVP.md)
@@ -81,5 +83,5 @@ JobKibar/
 ## Statut
 
 Le backend (référentiels, authentification, avis de recrutement) et une première administration web (connexion, saisie,
-vérification et publication des avis) sont en place. Le stockage des documents, les traductions, les comptes candidats et
-l'application mobile restent à développer.
+vérification et publication des avis) sont en place. L'application Android permet la consultation sans compte : recherche,
+filtres et détail des avis. Le stockage des documents, les traductions et les comptes candidats restent à développer.

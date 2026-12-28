@@ -1,0 +1,44 @@
+name: Mobile CI
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - mobile/**
+      - .github/workflows/mobile-ci.yml
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  verify:
+    name: Format, analyse, tests et APK d'essai
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Installer Flutter
+        working-directory: ${{ runner.temp }}
+        run: |
+          git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+      # Adresse fictive : cet APK prouve seulement que l'application se construit.
+      - run: flutter build apk --debug --dart-define=JOBKIBAR_API_URL=https://api.exemple.test

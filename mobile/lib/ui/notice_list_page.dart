@@ -1,0 +1,336 @@
+import 'dart:async';
+
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/api_client.dart';
+import '../data/models.dart';
+import '../data/notice_list_controller.dart';
+import '../data/notice_query.dart';
+import '../l10n/app_localizations.dart';
+import 'filter_page.dart';
+import 'links.dart';
+import 'message_view.dart';
+import 'notice_card.dart';
+import 'notice_detail_page.dart';
+
+/// Accueil : recherche, choix des pays et liste des avis publiés.
+class NoticeListPage extends StatefulWidget {
+  const NoticeListPage({
+    super.key,
+    required this.api,
+    required this.openLink,
+    required this.onToggleLanguage,
+  });
+
+  final ApiClient api;
+  final OpenLink openLink;
+  final VoidCallback onToggleLanguage;
+
+  @override
+  State<NoticeListPage> createState() => _NoticeListPageState();
+}
+
+class _NoticeListPageState extends State<NoticeListPage> {
+  late final NoticeListController _controller = NoticeListController(
+    widget.api,
+  );
+  final _searchField = TextEditingController();
+  Timer? _searchDelay;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.start();
+  }
+
+  @override
+  void dispose() {
+    _searchDelay?.cancel();
+    _searchField.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String text) {
+    _searchDelay?.cancel();
+    _searchDelay = Timer(
+      const Duration(milliseconds: 500),
+      () => _controller.search(text),
+    );
+  }
+
+  void _searchNow(String text) {
+    _searchDelay?.cancel();
+    _controller.search(text);
+  }
+
+  void _reset() {
+    _searchDelay?.cancel();
+    _searchField.clear();
+    _controller.reset();
+  }
+
+  void _toggleCountry(String code) {
+    if (_controller.toggleCountry(code)) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).keepOneCountry)),
+      );
+  }
+
+  Future<void> _openFilters() async {
+    final filters = await Navigator.of(context).push<NoticeFilters>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => FilterPage(api: widget.api, controller: _controller),
+      ),
+    );
+    if (filters != null && mounted) _controller.applyFilters(filters);
+  }
+
+  void _openNotice(NoticeSummary notice) {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => NoticeDetailPage(
+          api: widget.api,
+          noticeId: notice.id,
+          openLink: widget.openLink,
+        ),
+      ),
+    );
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    // Après un échec, la suite n'est redemandée que par le bouton « Réessayer ».
+    if (notification.metrics.axis == Axis.vertical &&
+        notification.metrics.extentAfter < 600 &&
+        _controller.moreFailure == null) {
+      _controller.loadMore();
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'JobKibar',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        actions: [
+          TextButton(
+            onPressed: widget.onToggleLanguage,
+            style: TextButton.styleFrom(foregroundColor: Colors.white),
+            child: Text(l10n.changeLanguage),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) => RefreshIndicator(
+            onRefresh: _controller.refresh,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
+                  SliverToBoxAdapter(child: _buildCriteria(l10n)),
+                  ..._buildResults(l10n),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCriteria(AppLocalizations l10n) {
+    final selected = _controller.selectedCountries;
+    final filterCount = _controller.query.filters.activeCount;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _searchField,
+            maxLength: 100,
+            textInputAction: TextInputAction.search,
+            onChanged: _onSearchChanged,
+            onSubmitted: _searchNow,
+            decoration: InputDecoration(
+              hintText: l10n.searchHint,
+              counterText: '',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: ValueListenableBuilder(
+                valueListenable: _searchField,
+                builder: (context, value, _) => value.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        tooltip: l10n.clearSearch,
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          _searchField.clear();
+                          _searchNow('');
+                        },
+                      ),
+              ),
+            ),
+          ),
+          if (_controller.countries.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Semantics(
+              label: l10n.countriesLabel,
+              container: true,
+              explicitChildNodes: true,
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  for (final country in _controller.countries)
+                    FilterChip(
+                      label: Text(country.name(l10n.localeName)),
+                      selected: selected.contains(country.code),
+                      onSelected: (_) => _toggleCountry(country.code),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton.icon(
+                onPressed: _openFilters,
+                icon: const Icon(Icons.tune),
+                label: Text(
+                  filterCount == 0
+                      ? l10n.filters
+                      : l10n.filtersWithCount(filterCount),
+                ),
+              ),
+              MenuAnchor(
+                builder: (context, menu, _) => TextButton.icon(
+                  onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                  icon: const Icon(Icons.swap_vert),
+                  label: Text(_sortLabel(l10n, _controller.query.sort)),
+                ),
+                menuChildren: [
+                  for (final sort in NoticeSort.values)
+                    MenuItemButton(
+                      onPressed: () => _controller.sortBy(sort),
+                      child: Text(_sortLabel(l10n, sort)),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _sortLabel(AppLocalizations l10n, NoticeSort sort) => switch (sort) {
+    NoticeSort.recent => l10n.sortRecent,
+    NoticeSort.deadline => l10n.sortDeadline,
+  };
+
+  List<Widget> _buildResults(AppLocalizations l10n) {
+    final notices = _controller.notices;
+    if (notices.isEmpty) {
+      final failure = _controller.failure;
+      final Widget child;
+      if (_controller.loading) {
+        child = const Center(child: CircularProgressIndicator());
+      } else if (failure != null) {
+        child = FailureView(failure: failure, onRetry: _controller.refresh);
+      } else {
+        final filtered = !_controller.query.isDefault;
+        child = MessageView(
+          icon: Icons.search_off,
+          title: filtered ? l10n.emptyTitle : null,
+          text: filtered ? l10n.emptyFiltered : l10n.emptyAll,
+          actionLabel: filtered ? l10n.resetSearch : null,
+          onAction: _reset,
+        );
+      }
+      return [SliverFillRemaining(hasScrollBody: false, child: child)];
+    }
+    final theme = Theme.of(context);
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        sliver: SliverToBoxAdapter(
+          child: Text(
+            l10n.resultCount(
+              _controller.total,
+              NumberFormat.decimalPattern(l10n.localeName)
+                  .format(_controller.total),
+            ),
+            style: theme.textTheme.titleSmall,
+          ),
+        ),
+      ),
+      if (_controller.failure case final failure?)
+        SliverToBoxAdapter(
+          child: _InlineFailure(failure: failure, onRetry: _controller.refresh),
+        ),
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverList.separated(
+          itemCount: notices.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (context, index) => NoticeCard(
+            key: ValueKey(notices[index].id),
+            notice: notices[index],
+            onTap: () => _openNotice(notices[index]),
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(child: _buildFooter()),
+    ];
+  }
+
+  Widget _buildFooter() {
+    if (_controller.moreFailure case final failure?) {
+      return _InlineFailure(failure: failure, onRetry: _controller.loadMore);
+    }
+    return SizedBox(
+      height: 72,
+      child: _controller.loadingMore
+          ? const Center(child: CircularProgressIndicator())
+          : null,
+    );
+  }
+}
+
+/// Échec signalé sans masquer les avis déjà chargés.
+class _InlineFailure extends StatelessWidget {
+  const _InlineFailure({required this.failure, required this.onRetry});
+
+  final ApiFailure failure;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Text(failureText(l10n, failure), textAlign: TextAlign.center),
+          TextButton(onPressed: onRetry, child: Text(l10n.retry)),
+        ],
+      ),
+    );
+  }
+}

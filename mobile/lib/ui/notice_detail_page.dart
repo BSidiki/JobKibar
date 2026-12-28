@@ -1,0 +1,189 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/api_client.dart';
+import '../data/models.dart';
+import '../l10n/app_localizations.dart';
+import 'deadline_text.dart';
+import 'formats.dart';
+import 'links.dart';
+import 'message_view.dart';
+
+class NoticeDetailPage extends StatefulWidget {
+  const NoticeDetailPage({
+    super.key,
+    required this.api,
+    required this.noticeId,
+    required this.openLink,
+  });
+
+  final ApiClient api;
+  final String noticeId;
+  final OpenLink openLink;
+
+  @override
+  State<NoticeDetailPage> createState() => _NoticeDetailPageState();
+}
+
+class _NoticeDetailPageState extends State<NoticeDetailPage> {
+  NoticeDetail? _notice;
+  ApiFailure? _failure;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _failure = null);
+    try {
+      final notice = await widget.api.notice(widget.noticeId);
+      if (mounted) setState(() => _notice = notice);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _failure = error.failure);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final notice = _notice;
+    final failure = _failure;
+    return Scaffold(
+      appBar: AppBar(title: Text(AppLocalizations.of(context).noticeTitle)),
+      body: SafeArea(
+        child: notice != null
+            ? _NoticeBody(notice: notice, openLink: widget.openLink)
+            : failure != null
+            ? FailureView(failure: failure, onRetry: _load)
+            : const Center(child: CircularProgressIndicator()),
+      ),
+    );
+  }
+}
+
+class _NoticeBody extends StatelessWidget {
+  const _NoticeBody({required this.notice, required this.openLink});
+
+  final NoticeDetail notice;
+  final OpenLink openLink;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final language = l10n.localeName;
+    // Seules les informations communiquées par la source sont affichées.
+    final facts = <(String, String)>[
+      (l10n.fieldCountry, notice.country.name(language)),
+      if (notice.locality case final value?) (l10n.fieldLocality, value),
+      (l10n.fieldCategory, notice.category.name(language)),
+      if (notice.type case final value?)
+        (l10n.fieldType, noticeTypeLabel(l10n, value)),
+      if (notice.educationLevel case final value?) (l10n.fieldLevel, value),
+      if (notice.positionCount case final value?)
+        (l10n.fieldPositions, '$value'),
+      (l10n.fieldPublished, formatDate(l10n, notice.publicationDate)),
+      (l10n.fieldSource, notice.sourceName),
+    ];
+    final applicationUrl = notice.applicationUrl;
+    void openSource() => openNoticeLink(context, openLink, notice.sourceUrl);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(
+          notice.title,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+            height: 1.25,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(notice.organization.label, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 12),
+        DeadlineText(notice.deadline),
+        const SizedBox(height: 20),
+        if (applicationUrl != null) ...[
+          FilledButton.icon(
+            onPressed: () => openNoticeLink(context, openLink, applicationUrl),
+            icon: const Icon(Icons.open_in_new),
+            label: Text(l10n.apply),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: openSource,
+            icon: const Icon(Icons.article_outlined),
+            label: Text(l10n.openSource),
+          ),
+        ] else
+          FilledButton.icon(
+            onPressed: openSource,
+            icon: const Icon(Icons.open_in_new),
+            label: Text(l10n.openSource),
+          ),
+        const SizedBox(height: 24),
+        for (final (label, value) in facts) _Fact(label: label, value: value),
+        const SizedBox(height: 24),
+        Text(
+          l10n.descriptionTitle,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          notice.language == 'EN' ? l10n.originalEnglish : l10n.originalFrench,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        SelectableText(
+          notice.description,
+          style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 2,
+              child: Text(
+                label,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 3,
+              child: Text(value, style: theme.textTheme.bodyMedium),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
