@@ -3,7 +3,7 @@ package bf.jobkibar.support;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
@@ -19,8 +19,8 @@ class PostgresTestConfiguration {
     private static final String PASSWORD = "app-de-test";
 
     @Bean
-    PostgreSQLContainer<?> postgres() {
-        return new PostgreSQLContainer<>(DockerImageName.parse("postgres:17.12-alpine"))
+    PostgreSQLContainer postgres() {
+        return new PostgreSQLContainer(DockerImageName.parse("postgres:17.12-alpine"))
                 .withEnv("JOBKIBAR_DB_NAME", DATABASE)
                 .withEnv("JOBKIBAR_DB_USER", USER)
                 .withEnv("JOBKIBAR_DB_PASSWORD", PASSWORD)
@@ -30,7 +30,7 @@ class PostgresTestConfiguration {
     }
 
     @Bean
-    DynamicPropertyRegistrar databaseProperties(PostgreSQLContainer<?> postgres) {
+    DynamicPropertyRegistrar databaseProperties(PostgreSQLContainer postgres) {
         return registry -> {
             registry.add("spring.datasource.url", () -> "jdbc:postgresql://" + postgres.getHost() + ":"
                     + postgres.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT) + "/" + DATABASE);

@@ -1,6 +1,6 @@
 # jobkibar-api
 
-API REST de JobKibar : Java 21, Spring Boot 3.5, PostgreSQL 17, Flyway.
+API REST de JobKibar : Java 21, Spring Boot 4.2, PostgreSQL 17, Flyway.
 
 ## Démarrage rapide (PowerShell)
 

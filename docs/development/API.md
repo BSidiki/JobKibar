@@ -207,7 +207,6 @@ Format `application/problem+json` (RFC 9457) :
 
 ```json
 {
-  "type": "about:blank",
   "title": "Bad Request",
   "status": 400,
   "detail": "Les données envoyées sont invalides.",

@@ -21,7 +21,7 @@ Angular Admin ───┘                         ├────────�
 |---|---|
 | Mobile | Flutter / Dart |
 | Administration | Angular standalone / TypeScript |
-| Backend | Java 21 / Spring Boot 3.x |
+| Backend | Java 21 / Spring Boot 4.x (3.x avant le 28/12/2026) |
 | API | REST JSON / OpenAPI |
 | Persistance | Spring Data JPA / Hibernate |
 | Base | PostgreSQL 17 |

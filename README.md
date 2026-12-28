@@ -20,7 +20,7 @@ JobKibar centralise les avis de recrutement vérifiables de l'espace AES : Burki
 |---|---|
 | Application candidat | Flutter / Android |
 | Administration | Angular standalone / Web uniquement |
-| Backend | Spring Boot 3.x / Java 21 / API REST |
+| Backend | Spring Boot 4.x / Java 21 / API REST |
 | Base de données | PostgreSQL 17 |
 | Migrations | Flyway |
 | Stockage fichiers | Stockage objet compatible S3 |

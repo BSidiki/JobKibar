@@ -43,6 +43,9 @@ management:
   endpoint:
     health:
       show-details: never
+      # Un seul état de santé, base comprise : pas de sondes liveness et readiness.
+      probes:
+        enabled: false
 
 springdoc:
   api-docs:
