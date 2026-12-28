@@ -26,7 +26,8 @@ Package racine : `bf.jobkibar`.
 | `common` | Configuration, sécurité, erreurs, horodatage, pagination, santé |
 | `identity` | Comptes, rôles, connexion, renouvellement de jeton |
 | `reference` | Pays, catégories, organismes, sources |
-| `recruitment`, `collection`, `document`, `translation`, `notification`, `subscription`, `payment`, `advertising`, `moderation`, `reporting`, `common.storage` | Réservés : seulement un `package-info.java` décrivant leur rôle |
+| `recruitment` | Avis : saisie, vérification, publication, expiration, historique, consultation publique |
+| `collection`, `document`, `translation`, `notification`, `subscription`, `payment`, `advertising`, `moderation`, `reporting`, `common.storage` | Réservés : seulement un `package-info.java` décrivant leur rôle |
 
 ### Couches d'un module
 
@@ -37,7 +38,8 @@ Package racine : `bf.jobkibar`.
 | `domain` | Entités JPA | Ne dépend d'aucune autre couche |
 | `infrastructure` | Repositories et requêtes | Utilisée par `application` uniquement |
 
-Un module n'accède jamais au repository d'un autre module : il passe par son service.
+Un module n'accède jamais au repository d'un autre module : il passe par son service (`ReferenceLookup`,
+`UserDirectory`). Les avis référencent directement les entités de `reference`.
 
 ## Base de données
 
@@ -48,12 +50,17 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V1__create_reference_tables` | `country`, `category`, `organization`, `source`, extension `pg_trgm` |
 | `V2__create_identity_tables` | `app_role`, `app_user`, `app_user_role`, `refresh_token` |
 | `V3__seed_countries_and_roles` | BF, ML, NE et les trois rôles |
+| `V4__create_recruitment_notice` | `recruitment_notice`, `recruitment_notice_event`, extension `unaccent` |
+| `V5__seed_categories` | Les 16 catégories validées, en français et en anglais |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
 - `source.collection_authorized` vaut `false` par défaut : la collecte assistée ne devra lire que des sources autorisées.
 - Les référentiels ne se suppriment pas : on les désactive (`active = false`), car des avis y feront référence.
-- Aucune catégorie n'est préremplie : leur liste reste à valider.
+- Les contraintes de `recruitment_notice` interdisent, quel que soit le code appelant, de mettre en ligne un avis
+  incomplet ou sans administrateur validateur.
+- `recruitment_notice.search_text` est calculée par PostgreSQL. La recherche parcourt les avis publiés sans index
+  textuel, ce qui convient à quelques milliers d'avis ; au-delà, prévoir un index trigramme.
 - L'utilisateur applicatif possède sa base, mais n'a aucun privilège d'administration du serveur.
 
 Ne jamais modifier une migration déjà appliquée sur un environnement partagé : en ajouter une nouvelle.
@@ -67,14 +74,14 @@ Deux chaînes de filtres, sans session ni cookie :
 2. **Tout le reste** exige un jeton valide ; `/api/v1/admin/**` exige en plus un rôle administratif, puis chaque
    contrôleur précise le sien avec `@PreAuthorize`.
 
-Une nouvelle route est donc protégée par défaut. Les futurs avis publics iront sous `/api/v1/public/`.
+Une nouvelle route est donc protégée par défaut. Seuls les avis au statut PUBLIE et encore ouverts sont servis sous `/api/v1/public/`.
 
 ### Droits
 
 | Ressource | SUPER_ADMIN | ADMIN_RECRUITMENT | ADMIN_COMMERCIAL |
 |---|---|---|---|
 | Pays | Lecture et écriture | Lecture | Aucun |
-| Catégories, organismes, sources | Lecture et écriture | Lecture et écriture | Aucun |
+| Catégories, organismes, sources, avis | Lecture et écriture | Lecture et écriture | Aucun |
 
 `docs/specifications/MVP.md` nomme le rôle `ADMIN_RECRUTEMENT` ; le code et la base utilisent `ADMIN_RECRUITMENT`.
 
@@ -100,6 +107,9 @@ Le premier `SUPER_ADMIN` vient de variables d'environnement, sans aucune valeur 
 
 - Limitation des tentatives de connexion : à ajouter avant toute exposition sur Internet.
 - Gestion des comptes administrateurs, changement de mot de passe et déconnexion par l'API.
-- Journal d'audit des actions administratives (principe 10 de `DECISIONS.md`) ; seules les dates de création et de
-  modification sont enregistrées.
+- Journal d'audit général (principe 10 de `DECISIONS.md`). Les avis ont leur historique (auteur, action, motif, date),
+  sans le détail des champs modifiés ; les référentiels n'ont que leurs dates de création et de modification.
+- Conservation du document original d'un avis : elle attend le choix du fournisseur S3. D'ici là, seul le lien
+  `source_url` permet de retrouver l'original.
+- Traductions des avis : le texte original est servi avec sa langue.
 - Configuration CORS, nécessaire à l'administration Angular si elle est servie depuis un autre domaine.

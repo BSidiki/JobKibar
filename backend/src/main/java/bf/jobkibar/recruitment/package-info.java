@@ -1,4 +1,4 @@
 /**
- * Avis de recrutement, transitions de statut et publication. Réservé (phase 2).
+ * Avis de recrutement : saisie, vérification, publication et consultation publique.
  */
 package bf.jobkibar.recruitment;

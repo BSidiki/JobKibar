@@ -12,13 +12,18 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/auth/refresh` | Public, avec un jeton de renouvellement |
 | GET | `/api/v1/public/countries` | Public |
 | GET | `/api/v1/public/categories` | Public |
+| GET | `/api/v1/public/organizations` | Public |
+| GET | `/api/v1/public/notices`, `/{id}` | Public : avis publiés et encore ouverts |
 | GET | `/api/v1/admin/countries`, `/{id}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST, PUT | `/api/v1/admin/countries`, `/{id}` | SUPER_ADMIN |
 | GET, POST, PUT | `/api/v1/admin/categories`, `/{id}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, POST, PUT | `/api/v1/admin/organizations`, `/{id}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, POST, PUT | `/api/v1/admin/sources`, `/{id}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET, POST, PUT | `/api/v1/admin/notices`, `/{id}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| POST | `/api/v1/admin/notices/{id}/transitions` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET | `/api/v1/admin/notices/{id}/history` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 
-Il n'y a pas de suppression : envoyer `"active": false` avec PUT. Les listes publiques ne montrent que les éléments
+Il n'y a pas de suppression des référentiels : envoyer `"active": false` avec PUT. Les listes publiques ne montrent que les éléments
 actifs. PUT remplace tous les champs modifiables ; le code d'un pays ou d'une catégorie ne change jamais.
 
 `GET /api/v1/health` répond 200 avec `{"status": "UP"}`, ou 503 si un composant, dont la base, est indisponible.
@@ -48,6 +53,79 @@ Envoyer ensuite `Authorization: Bearer <accessToken>`.
 Pour renouveler, envoyer `{"refreshToken": "q3V..."}` à `/api/v1/auth/refresh` et remplacer **les deux** jetons.
 Un jeton de renouvellement ne sert qu'une fois : le présenter de nouveau ferme la session. Le client ne doit donc
 jamais lancer deux renouvellements en parallèle.
+
+## Avis de recrutement
+
+### Saisie
+
+`POST /api/v1/admin/notices` crée un brouillon ; seul `title` est exigé. Laisser à `null` ce que la source ne
+communique pas.
+
+```json
+{
+  "title": "Recrutement d'infirmiers",
+  "description": "Texte original de l'avis",
+  "language": "FR",
+  "organizationId": "...",
+  "countryId": "...",
+  "categoryId": "...",
+  "sourceId": "...",
+  "sourceUrl": "https://exemple.test/avis/12",
+  "publicationDate": "2026-12-28",
+  "type": "CONCOURS",
+  "deadline": "2027-01-15",
+  "positionCount": 20,
+  "educationLevel": "BEPC",
+  "locality": "Ouagadougou",
+  "applicationUrl": null
+}
+```
+
+- Exigés avant la vérification : `description`, `language` (`FR`, `EN`), `organizationId`, `countryId`, `categoryId`,
+  `sourceId`, `sourceUrl`, `publicationDate`. Ceux qui manquent sont listés dans `missingFields`.
+- Facultatifs : `type` (`CDI`, `CDD`, `STAGE`, `CONCOURS`, `CONSULTANCE`), `deadline`, `positionCount`,
+  `educationLevel`, `locality`, `applicationUrl`.
+- `description` est du texte brut : le client doit l'échapper à l'affichage.
+
+### Statuts
+
+`POST /api/v1/admin/notices/{id}/transitions` avec `{"action": "VALIDATE", "version": 3, "comment": null}`.
+
+| `action` | Depuis | Vers |
+|---|---|---|
+| `SUBMIT` | BROUILLON | A_VERIFIER |
+| `VALIDATE` | A_VERIFIER | VALIDE |
+| `REJECT` (motif obligatoire) | A_VERIFIER | REJETE |
+| `PUBLISH` | VALIDE | PUBLIE |
+| `SUSPEND` (motif obligatoire) | PUBLIE | SUSPENDU |
+| `RESUME` | SUSPENDU | PUBLIE |
+| `RETURN_TO_DRAFT` | A_VERIFIER, VALIDE, SUSPENDU, EXPIRE, REJETE | BROUILLON |
+| `ARCHIVE` | BROUILLON, PUBLIE, SUSPENDU, EXPIRE, REJETE | ARCHIVE (définitif) |
+
+- `allowedActions` donne les actions possibles : l'interface n'a pas à recopier ce tableau.
+- Un avis ne se modifie qu'aux statuts BROUILLON et A_VERIFIER. Pour corriger un avis publié : `SUSPEND`,
+  `RETURN_TO_DRAFT`, modification, puis nouvelle vérification.
+- `version` est obligatoire dans PUT et dans les transitions. Si l'avis a changé depuis sa lecture, la réponse est 409 :
+  on ne peut donc pas valider un contenu que l'on n'a pas relu.
+- Le jour de `deadline` est inclus, en UTC. Ensuite l'avis n'est plus public, et passe à EXPIRE dans l'heure.
+
+### Recherche
+
+Filtres combinables de `GET /api/v1/public/notices`, également acceptés par `/api/v1/admin/notices` :
+
+| Paramètre | Rôle |
+|---|---|
+| `q` | Mots-clés, tous exigés : titre, description, localité, nom ou sigle de l'organisme |
+| `country`, `category` | Codes, répétables : `country=BF&country=ML`. Sans pays : tous |
+| `type` | Type d'avis, répétable |
+| `organizationId` | Identifiant, à chercher avec `/api/v1/public/organizations?q=` |
+| `educationLevel`, `locality` | Fragment de texte |
+| `publishedFrom`, `publishedTo` | Bornes incluses sur la date de publication de la source |
+| `deadlineFrom`, `deadlineTo` | Bornes incluses sur la date limite |
+| `status` | Administration seulement, répétable |
+
+Les textes sont comparés sans tenir compte de la casse ni des accents. Tris publics : `publishedAt` (par défaut, du plus
+récent au plus ancien), `publicationDate`, `deadline`, `title`.
 
 ## Pagination, tri et filtres
 
@@ -94,5 +172,5 @@ sur `code`, qui est stable.
 | 403 | `ACCESS_DENIED` | Rôle insuffisant |
 | 404 | `NOT_FOUND` | Ressource ou route introuvable |
 | 405, 406, 415 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | Requête incompatible |
-| 409 | `CONFLICT` | Doublon ou contrainte d'intégrité |
+| 409 | `CONFLICT` | Doublon, contrainte d'intégrité, version périmée ou action impossible au statut actuel |
 | 500 | `INTERNAL_ERROR` | Erreur interne, détaillée uniquement dans les journaux |

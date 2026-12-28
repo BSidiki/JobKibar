@@ -4,11 +4,13 @@ import static bf.jobkibar.reference.infrastructure.ReferenceSpecifications.conta
 import static bf.jobkibar.reference.infrastructure.ReferenceSpecifications.hasReference;
 import static bf.jobkibar.reference.infrastructure.ReferenceSpecifications.hasValue;
 
+import bf.jobkibar.common.api.SortRules;
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.reference.domain.Country;
 import bf.jobkibar.reference.domain.Organization;
 import bf.jobkibar.reference.infrastructure.CountryRepository;
 import bf.jobkibar.reference.infrastructure.OrganizationRepository;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -34,6 +36,13 @@ public class OrganizationService {
                 hasReference("country", countryId),
                 hasValue("active", active));
         return organizations.findAll(filter, pageable).map(OrganizationResponse::of);
+    }
+
+    public Page<PublicOrganizationResponse> searchPublic(String text, Pageable pageable) {
+        Specification<Organization> filter = Specification.allOf(
+                containsText(text, "name", "acronym"), hasValue("active", true));
+        return organizations.findAll(filter, SortRules.restrict(pageable, Set.of("name", "acronym")))
+                .map(PublicOrganizationResponse::of);
     }
 
     public OrganizationResponse get(UUID id) {

@@ -1,0 +1,97 @@
+package bf.jobkibar.recruitment.infrastructure;
+
+import bf.jobkibar.recruitment.domain.NoticeStatus;
+import bf.jobkibar.recruitment.domain.RecruitmentNotice;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.util.StringUtils;
+
+/** Filtres optionnels : un critère absent ne restreint pas le résultat. */
+public final class NoticeSpecifications {
+
+    private static final char ESCAPE = '\\';
+
+    private NoticeSpecifications() {
+    }
+
+    /** Publié et encore ouvert, même si l'expiration automatique n'est pas encore passée. */
+    public static Specification<RecruitmentNotice> visibleToPublic(LocalDate today) {
+        return Specification.allOf(
+                hasValueIn("status", List.of(NoticeStatus.PUBLIE)),
+                (root, query, cb) -> cb.or(
+                        cb.isNull(root.get("deadline")), cb.greaterThanOrEqualTo(root.get("deadline"), today)));
+    }
+
+    /**
+     * Chaque mot doit figurer dans le titre, la localité, la description, ou le nom ou le sigle de l'organisme,
+     * sans tenir compte de la casse ni des accents.
+     */
+    public static Specification<RecruitmentNotice> matchesKeywords(String text) {
+        if (!StringUtils.hasText(text)) {
+            return Specification.unrestricted();
+        }
+        return (root, query, cb) -> {
+            Path<?> organization = root.join("organization", JoinType.LEFT);
+            return cb.and(Arrays.stream(text.strip().split("\\s+"))
+                    .map(word -> cb.or(
+                            contains(cb, root.get("searchText"), word),
+                            contains(cb, normalized(cb, organization.get("name")), word),
+                            contains(cb, normalized(cb, organization.get("acronym")), word)))
+                    .toArray(Predicate[]::new));
+        };
+    }
+
+    /** Fragment de texte, sans tenir compte de la casse ni des accents. */
+    public static Specification<RecruitmentNotice> containsText(String attribute, String text) {
+        return StringUtils.hasText(text)
+                ? (root, query, cb) -> contains(cb, normalized(cb, root.get(attribute)), text.strip())
+                : Specification.unrestricted();
+    }
+
+    public static Specification<RecruitmentNotice> hasValueIn(String attribute, Collection<?> values) {
+        return values == null || values.isEmpty()
+                ? Specification.unrestricted()
+                : (root, query, cb) -> root.get(attribute).in(values);
+    }
+
+    public static Specification<RecruitmentNotice> hasReference(String association, UUID id) {
+        return id == null
+                ? Specification.unrestricted()
+                : (root, query, cb) -> cb.equal(root.get(association).get("id"), id);
+    }
+
+    public static Specification<RecruitmentNotice> hasReferenceCode(String association, Collection<String> codes) {
+        return codes == null || codes.isEmpty()
+                ? Specification.unrestricted()
+                : (root, query, cb) -> root.get(association).get("code").in(codes);
+    }
+
+    /** Bornes incluses. Une date non communiquée ne répond à aucune borne. */
+    public static Specification<RecruitmentNotice> isBetween(String attribute, LocalDate from, LocalDate to) {
+        Specification<RecruitmentNotice> lower = from == null
+                ? Specification.unrestricted()
+                : (root, query, cb) -> cb.greaterThanOrEqualTo(root.get(attribute), from);
+        Specification<RecruitmentNotice> upper = to == null
+                ? Specification.unrestricted()
+                : (root, query, cb) -> cb.lessThanOrEqualTo(root.get(attribute), to);
+        return lower.and(upper);
+    }
+
+    private static Predicate contains(CriteriaBuilder cb, Expression<String> normalizedText, String fragment) {
+        String escaped = fragment.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return cb.like(normalizedText, normalized(cb, cb.literal("%" + escaped + "%")), ESCAPE);
+    }
+
+    private static Expression<String> normalized(CriteriaBuilder cb, Expression<String> text) {
+        return cb.function("normalize_search", String.class, text);
+    }
+}

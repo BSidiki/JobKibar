@@ -1,0 +1,207 @@
+package bf.jobkibar.recruitment.application;
+
+import static bf.jobkibar.recruitment.infrastructure.NoticeSpecifications.hasValueIn;
+
+import bf.jobkibar.common.api.SortRules;
+import bf.jobkibar.common.audit.AuditableEntity;
+import bf.jobkibar.common.exception.ApiException;
+import bf.jobkibar.common.exception.FieldViolation;
+import bf.jobkibar.identity.application.UserDirectory;
+import bf.jobkibar.recruitment.domain.NoticeAction;
+import bf.jobkibar.recruitment.domain.NoticeContent;
+import bf.jobkibar.recruitment.domain.NoticeEvent;
+import bf.jobkibar.recruitment.domain.NoticeStatus;
+import bf.jobkibar.recruitment.domain.RecruitmentNotice;
+import bf.jobkibar.recruitment.infrastructure.NoticeEventRepository;
+import bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository;
+import bf.jobkibar.reference.application.ReferenceLookup;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+/** Saisie, vérification et publication des avis. Chaque changement est inscrit dans l'historique. */
+@Service
+@Transactional(readOnly = true)
+public class NoticeAdministrationService {
+
+    private static final Set<String> SORTABLE = Set.of(
+            "createdAt", "updatedAt", "publishedAt", "publicationDate", "deadline", "title", "status");
+    private static final Set<String> HISTORY_SORTABLE = Set.of("createdAt");
+
+    private final RecruitmentNoticeRepository notices;
+    private final NoticeEventRepository events;
+    private final ReferenceLookup references;
+    private final UserDirectory users;
+    private final Clock clock;
+
+    NoticeAdministrationService(RecruitmentNoticeRepository notices, NoticeEventRepository events,
+            ReferenceLookup references, UserDirectory users, Clock clock) {
+        this.notices = notices;
+        this.events = events;
+        this.references = references;
+        this.users = users;
+        this.clock = clock;
+    }
+
+    public Page<NoticeResponse> search(NoticeSearchCriteria criteria, List<NoticeStatus> statuses, Pageable pageable) {
+        Page<RecruitmentNotice> page = notices.findAll(
+                hasValueIn("status", statuses).and(criteria.toSpecification()),
+                SortRules.restrict(pageable, SORTABLE));
+        Map<UUID, String> names = namesOf(page.map(RecruitmentNotice::getValidatedBy).getContent());
+        return page.map(notice -> NoticeResponse.of(notice, nameOf(names, notice.getValidatedBy())));
+    }
+
+    public NoticeResponse get(UUID id) {
+        return toResponse(find(id));
+    }
+
+    public Page<NoticeEventResponse> history(UUID id, Pageable pageable) {
+        find(id);
+        Page<NoticeEvent> page = events.findByNoticeId(id, SortRules.restrict(pageable, HISTORY_SORTABLE));
+        Map<UUID, String> names = namesOf(page.map(NoticeEvent::getActorId).getContent());
+        return page.map(event -> NoticeEventResponse.of(event, nameOf(names, event.getActorId())));
+    }
+
+    @Transactional
+    public NoticeResponse create(NoticeRequest request, UUID actorId) {
+        RecruitmentNotice notice = notices.saveAndFlush(new RecruitmentNotice(toContent(request, null)));
+        record(notice, NoticeEvent.CREATE, null, null, actorId, now());
+        return toResponse(notice);
+    }
+
+    @Transactional
+    public NoticeResponse update(UUID id, NoticeRequest request, UUID actorId) {
+        if (request.version() == null) {
+            throw invalid("version", "NotNull", "ne doit pas être nul");
+        }
+        RecruitmentNotice notice = find(id);
+        requireVersion(notice, request.version());
+        if (!notice.getStatus().isEditable()) {
+            throw ApiException.conflict("Cet avis n'est pas modifiable au statut " + notice.getStatus()
+                    + ". Repassez-le d'abord en brouillon si cette action est proposée.");
+        }
+        notice.update(toContent(request, notice));
+        if (notice.getStatus() != NoticeStatus.BROUILLON) {
+            requireComplete(notice);
+        }
+        notices.saveAndFlush(notice);
+        record(notice, NoticeEvent.UPDATE, notice.getStatus(), null, actorId, now());
+        return toResponse(notice);
+    }
+
+    @Transactional
+    public NoticeResponse transition(UUID id, NoticeTransitionRequest request, UUID actorId) {
+        NoticeAction action = request.action();
+        RecruitmentNotice notice = find(id);
+        requireVersion(notice, request.version());
+        NoticeStatus from = notice.getStatus();
+        if (!action.isAllowedFrom(from)) {
+            throw ApiException.conflict("L'action " + action + " est impossible au statut " + from + ".");
+        }
+        String comment = StringUtils.hasText(request.comment()) ? request.comment().strip() : null;
+        if (action.isCommentRequired() && comment == null) {
+            throw invalid("comment", "NotBlank", "Un motif est obligatoire pour cette action.");
+        }
+        if (action == NoticeAction.SUBMIT) {
+            requireComplete(notice);
+        }
+        if (action.target() == NoticeStatus.PUBLIE && notice.isDeadlinePassed(LocalDate.now(clock))) {
+            throw ApiException.conflict("La date limite de cet avis est passée : il ne peut pas être publié.");
+        }
+        Instant now = now();
+        notice.apply(action, actorId, now);
+        notices.saveAndFlush(notice);
+        record(notice, action.name(), from, comment, actorId, now);
+        return toResponse(notice);
+    }
+
+    /** Passe au statut EXPIRE les avis publiés dont la date limite est dépassée. Renvoie leur nombre. */
+    @Transactional
+    public int expireOverdue() {
+        List<RecruitmentNotice> overdue =
+                notices.findByStatusAndDeadlineBefore(NoticeStatus.PUBLIE, LocalDate.now(clock));
+        Instant now = now();
+        for (RecruitmentNotice notice : overdue) {
+            notice.expire();
+            record(notice, NoticeEvent.EXPIRE, NoticeStatus.PUBLIE, null, null, now);
+        }
+        return overdue.size();
+    }
+
+    private NoticeContent toContent(NoticeRequest request, RecruitmentNotice current) {
+        if (request.deadline() != null && request.publicationDate() != null
+                && request.deadline().isBefore(request.publicationDate())) {
+            throw invalid("deadline", "BeforePublicationDate",
+                    "La date limite ne peut pas précéder la date de publication.");
+        }
+        return new NoticeContent(request.title(), request.description(), request.language(),
+                references.organization(request.organizationId(),
+                        current == null ? null : idOf(current.getOrganization())),
+                references.country(request.countryId(), current == null ? null : idOf(current.getCountry())),
+                references.category(request.categoryId(), current == null ? null : idOf(current.getCategory())),
+                references.source(request.sourceId(), current == null ? null : idOf(current.getSource())),
+                request.sourceUrl(), request.publicationDate(), request.type(), request.deadline(),
+                request.positionCount(), request.educationLevel(), request.locality(), request.applicationUrl());
+    }
+
+    private static UUID idOf(AuditableEntity entity) {
+        return entity == null ? null : entity.getId();
+    }
+
+    private RecruitmentNotice find(UUID id) {
+        return notices.findById(id).orElseThrow(() -> ApiException.notFound("Cet avis est introuvable."));
+    }
+
+    private static void requireVersion(RecruitmentNotice notice, long version) {
+        if (notice.getVersion() != version) {
+            throw ApiException.conflict("Cet avis a été modifié depuis votre lecture. Rechargez-le.");
+        }
+    }
+
+    private static void requireComplete(RecruitmentNotice notice) {
+        List<FieldViolation> violations = notice.missingFields().stream()
+                .map(field -> new FieldViolation(field, "NotNull", "Champ obligatoire avant la vérification."))
+                .toList();
+        if (!violations.isEmpty()) {
+            throw ApiException.invalid(violations);
+        }
+    }
+
+    private static ApiException invalid(String field, String code, String message) {
+        return ApiException.invalid(List.of(new FieldViolation(field, code, message)));
+    }
+
+    private void record(RecruitmentNotice notice, String action, NoticeStatus from, String comment,
+            UUID actorId, Instant at) {
+        events.save(new NoticeEvent(notice.getId(), action, from, notice.getStatus(), comment, actorId, at));
+    }
+
+    /** Précision de PostgreSQL : la valeur renvoyée est celle enregistrée. */
+    private Instant now() {
+        return clock.instant().truncatedTo(ChronoUnit.MICROS);
+    }
+
+    private NoticeResponse toResponse(RecruitmentNotice notice) {
+        UUID validator = notice.getValidatedBy();
+        return NoticeResponse.of(notice, validator == null ? null : namesOf(List.of(validator)).get(validator));
+    }
+
+    private Map<UUID, String> namesOf(List<UUID> ids) {
+        return users.fullNames(ids.stream().filter(Objects::nonNull).distinct().toList());
+    }
+
+    private static String nameOf(Map<UUID, String> names, UUID id) {
+        return id == null ? null : names.get(id);
+    }
+}

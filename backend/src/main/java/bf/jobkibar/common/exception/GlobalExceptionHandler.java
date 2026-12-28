@@ -7,6 +7,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -16,6 +17,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -62,6 +64,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(ErrorCode.CONFLICT, new HttpHeaders(), request);
     }
 
+    /** Deux modifications simultanées de la même ressource : la seconde est refusée. */
+    @ExceptionHandler
+    ResponseEntity<Object> handleOptimisticLocking(OptimisticLockingFailureException ex, WebRequest request) {
+        return respond(ErrorCode.CONFLICT, "Cet élément vient d'être modifié. Rechargez-le avant de recommencer.",
+                List.of(), new HttpHeaders(), request);
+    }
+
     /** Tri demandé sur une propriété inexistante. */
     @ExceptionHandler
     ResponseEntity<Object> handleUnknownProperty(PropertyReferenceException ex, WebRequest request) {
@@ -105,8 +114,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .map(error -> new FieldViolation(
                         error instanceof FieldError fieldError ? fieldError.getField() : error.getObjectName(),
                         error.getCode(),
-                        error.getDefaultMessage()))
+                        messageOf(error)))
                 .toList();
+    }
+
+    /** Le message d'une conversion impossible cite des classes Java : il est remplacé. */
+    private static String messageOf(ObjectError error) {
+        return error instanceof FieldError fieldError && fieldError.isBindingFailure()
+                ? "Valeur invalide."
+                : error.getDefaultMessage();
     }
 
     private ResponseEntity<Object> respond(ErrorCode code, HttpHeaders headers, WebRequest request) {
