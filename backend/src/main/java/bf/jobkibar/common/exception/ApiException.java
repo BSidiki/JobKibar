@@ -28,8 +28,11 @@ public class ApiException extends RuntimeException {
 
     /** Un champ de la requête désigne une ressource qui n'existe pas. */
     public static ApiException unknownReference(String field, String message) {
-        return new ApiException(ErrorCode.VALIDATION_FAILED, ErrorCode.VALIDATION_FAILED.defaultMessage(),
-                List.of(new FieldViolation(field, "UnknownReference", message)));
+        return invalid(List.of(new FieldViolation(field, "UnknownReference", message)));
+    }
+
+    public static ApiException invalid(List<FieldViolation> violations) {
+        return new ApiException(ErrorCode.VALIDATION_FAILED, ErrorCode.VALIDATION_FAILED.defaultMessage(), violations);
     }
 
     public ErrorCode getCode() {

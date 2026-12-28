@@ -20,8 +20,7 @@ public class CategoryService {
     }
 
     public Page<PublicReferenceResponse> listPublic(Pageable pageable) {
-        return categories.findByActiveTrue(pageable)
-                .map(entity -> new PublicReferenceResponse(entity.getCode(), entity.getNameFr(), entity.getNameEn()));
+        return categories.findByActiveTrue(pageable).map(PublicReferenceResponse::of);
     }
 
     public Page<CategoryResponse> list(Pageable pageable) {

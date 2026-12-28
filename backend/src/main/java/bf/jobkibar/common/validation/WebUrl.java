@@ -1,4 +1,4 @@
-package bf.jobkibar.reference.application;
+package bf.jobkibar.common.validation;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.ConstraintValidator;

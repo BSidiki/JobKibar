@@ -48,6 +48,13 @@ class DatabaseIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Les 16 catégories validées sont présentes, dans les deux langues")
+    void seedsCategories() {
+        assertThat(jdbc.queryForObject("select count(*) from category where active and name_fr <> name_en",
+                Integer.class)).isEqualTo(16);
+    }
+
+    @Test
     @DisplayName("La base refuse elle-même les données incohérentes")
     void enforcesConstraints() {
         assertRejected("insert into country (code, name_fr, name_en) values ('BF', 'x', 'x')", "uk_country_code");

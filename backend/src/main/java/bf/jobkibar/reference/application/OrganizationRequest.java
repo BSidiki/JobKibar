@@ -1,5 +1,6 @@
 package bf.jobkibar.reference.application;
 
+import bf.jobkibar.common.validation.WebUrl;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;

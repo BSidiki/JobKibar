@@ -20,8 +20,7 @@ public class CountryService {
     }
 
     public Page<PublicReferenceResponse> listPublic(Pageable pageable) {
-        return countries.findByActiveTrue(pageable)
-                .map(entity -> new PublicReferenceResponse(entity.getCode(), entity.getNameFr(), entity.getNameEn()));
+        return countries.findByActiveTrue(pageable).map(PublicReferenceResponse::of);
     }
 
     public Page<CountryResponse> list(Pageable pageable) {

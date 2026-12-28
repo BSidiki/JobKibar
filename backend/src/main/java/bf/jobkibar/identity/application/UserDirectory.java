@@ -1,0 +1,26 @@
+package bf.jobkibar.identity.application;
+
+import bf.jobkibar.identity.domain.AppUser;
+import bf.jobkibar.identity.infrastructure.AppUserRepository;
+import java.util.Collection;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Noms des comptes, pour les autres modules. */
+@Service
+@Transactional(readOnly = true)
+public class UserDirectory {
+
+    private final AppUserRepository users;
+
+    UserDirectory(AppUserRepository users) {
+        this.users = users;
+    }
+
+    public Map<UUID, String> fullNames(Collection<UUID> ids) {
+        return users.findAllById(ids).stream().collect(Collectors.toMap(AppUser::getId, AppUser::getFullName));
+    }
+}
