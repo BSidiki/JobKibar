@@ -1,0 +1,11 @@
+# Poste de développement : lit le fichier .env de la racine du dépôt.
+# Une variable d'environnement du système reste prioritaire sur ce fichier.
+spring:
+  config:
+    import: "optional:file:../.env[.properties]"
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

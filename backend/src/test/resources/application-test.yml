@@ -1,0 +1,9 @@
+# Valeurs factices, réservées aux tests sur une base jetable.
+jobkibar:
+  security:
+    jwt:
+      secret: cle-factice-reservee-aux-tests-automatises
+    bootstrap-admin:
+      email: Admin@Test.JobKibar
+      password: mot-de-passe-de-test
+      full-name: Admin de test

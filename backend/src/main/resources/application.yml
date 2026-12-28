@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: jobkibar-api
+  datasource:
+    url: jdbc:postgresql://${JOBKIBAR_DB_HOST:localhost}:${JOBKIBAR_DB_PORT:5432}/${JOBKIBAR_DB_NAME:jobkibar}
+    username: ${JOBKIBAR_DB_USER:jobkibar_app}
+    password: ${JOBKIBAR_DB_PASSWORD:}
+    hikari:
+      # Base injoignable : échouer vite plutôt que bloquer chaque requête 30 secondes.
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway est seul responsable du schéma ; Hibernate se contente de le vérifier.
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    clean-disabled: true
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+  web:
+    # Messages de validation toujours en français ; les clients s'appuient sur les codes d'erreur.
+    locale: fr
+    locale-resolver: fixed
+
+server:
+  port: ${JOBKIBAR_SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: ${JOBKIBAR_OPENAPI_ENABLED:false}
+  swagger-ui:
+    enabled: ${JOBKIBAR_OPENAPI_ENABLED:false}
+
+jobkibar:
+  security:
+    jwt:
+      secret: ${JOBKIBAR_JWT_SECRET:}
+      issuer: jobkibar-api
+      access-token-ttl: ${JOBKIBAR_JWT_ACCESS_TTL:PT15M}
+      refresh-token-ttl: ${JOBKIBAR_JWT_REFRESH_TTL:P7D}
+    bootstrap-admin:
+      email: ${JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL:}
+      password: ${JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD:}
+      full-name: ${JOBKIBAR_BOOTSTRAP_ADMIN_NAME:}

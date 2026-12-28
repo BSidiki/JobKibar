@@ -1,0 +1,105 @@
+# Architecture du backend
+
+Ce document décrit le code en place. Les décisions validées restent dans [DECISIONS.md](DECISIONS.md).
+
+## Versions
+
+| Élément | Version | Fixée dans |
+|---|---|---|
+| Java | 21 | `backend/pom.xml` (contrôlée par Maven Enforcer) |
+| Spring Boot | 3.5.16 | `backend/pom.xml` |
+| springdoc-openapi | 2.10.3 | `backend/pom.xml` |
+| Maven | 3.9.16 | `backend/.mvn/wrapper/maven-wrapper.properties` |
+| PostgreSQL | 17.12 | `infrastructure/docker-compose.yml` et `PostgresTestConfiguration` |
+
+Les autres versions (Spring Security, Hibernate, Flyway, Testcontainers...) sont fixées par le parent Spring Boot.
+
+> Spring Boot 3.5 est la dernière branche 3.x et son support open source a pris fin en juin 2026.
+> Un passage à Spring Boot 4 est à décider avant la mise en production.
+
+## Modules
+
+Package racine : `bf.jobkibar`.
+
+| Module | État |
+|---|---|
+| `common` | Configuration, sécurité, erreurs, horodatage, pagination, santé |
+| `identity` | Comptes, rôles, connexion, renouvellement de jeton |
+| `reference` | Pays, catégories, organismes, sources |
+| `recruitment`, `collection`, `document`, `translation`, `notification`, `subscription`, `payment`, `advertising`, `moderation`, `reporting`, `common.storage` | Réservés : seulement un `package-info.java` décrivant leur rôle |
+
+### Couches d'un module
+
+| Couche | Contenu | Règle |
+|---|---|---|
+| `api` | Contrôleurs REST, droits d'accès, documentation OpenAPI | N'expose jamais une entité JPA |
+| `application` | Services transactionnels, DTO d'entrée et de sortie | Porte les règles métier |
+| `domain` | Entités JPA | Ne dépend d'aucune autre couche |
+| `infrastructure` | Repositories et requêtes | Utilisée par `application` uniquement |
+
+Un module n'accède jamais au repository d'un autre module : il passe par son service.
+
+## Base de données
+
+Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`ddl-auto: validate`).
+
+| Migration | Contenu |
+|---|---|
+| `V1__create_reference_tables` | `country`, `category`, `organization`, `source`, extension `pg_trgm` |
+| `V2__create_identity_tables` | `app_role`, `app_user`, `app_user_role`, `refresh_token` |
+| `V3__seed_countries_and_roles` | BF, ML, NE et les trois rôles |
+
+- Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
+- `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
+- `source.collection_authorized` vaut `false` par défaut : la collecte assistée ne devra lire que des sources autorisées.
+- Les référentiels ne se suppriment pas : on les désactive (`active = false`), car des avis y feront référence.
+- Aucune catégorie n'est préremplie : leur liste reste à valider.
+- L'utilisateur applicatif possède sa base, mais n'a aucun privilège d'administration du serveur.
+
+Ne jamais modifier une migration déjà appliquée sur un environnement partagé : en ajouter une nouvelle.
+
+## Sécurité
+
+Deux chaînes de filtres, sans session ni cookie :
+
+1. **Routes publiques** : `/api/v1/health`, `/api/v1/auth/**`, `/api/v1/public/**`, `/actuator/health`, Swagger.
+   L'en-tête `Authorization` y est ignoré, pour qu'un jeton périmé ne bloque pas la consultation.
+2. **Tout le reste** exige un jeton valide ; `/api/v1/admin/**` exige en plus un rôle administratif, puis chaque
+   contrôleur précise le sien avec `@PreAuthorize`.
+
+Une nouvelle route est donc protégée par défaut. Les futurs avis publics iront sous `/api/v1/public/`.
+
+### Droits
+
+| Ressource | SUPER_ADMIN | ADMIN_RECRUITMENT | ADMIN_COMMERCIAL |
+|---|---|---|---|
+| Pays | Lecture et écriture | Lecture | Aucun |
+| Catégories, organismes, sources | Lecture et écriture | Lecture et écriture | Aucun |
+
+`docs/specifications/MVP.md` nomme le rôle `ADMIN_RECRUTEMENT` ; le code et la base utilisent `ADMIN_RECRUITMENT`.
+
+### Jetons
+
+- **Accès** : JWT signé en HS256, 15 minutes par défaut. Il contient l'identifiant du compte et ses rôles.
+  Un compte désactivé conserve donc son accès jusqu'à l'expiration du jeton en cours.
+- **Renouvellement** : valeur aléatoire de 256 bits, 7 jours par défaut, à usage unique. Seule son empreinte SHA-256
+  est enregistrée. Réutiliser un jeton déjà échangé révoque toute la session issue de la même connexion.
+- Changer `JOBKIBAR_JWT_SECRET` invalide immédiatement tous les jetons d'accès.
+
+### Mots de passe
+
+BCrypt, coût 12. Compte inconnu, compte désactivé et mot de passe faux renvoient la même réponse.
+Le premier `SUPER_ADMIN` vient de variables d'environnement, sans aucune valeur par défaut.
+
+## Erreurs
+
+`GlobalExceptionHandler` traduit toutes les erreurs, y compris celles des filtres de sécurité, au format
+`application/problem+json`. Le détail technique reste dans les journaux. Voir [API.md](../development/API.md#erreurs).
+
+## Pas encore en place
+
+- Limitation des tentatives de connexion : à ajouter avant toute exposition sur Internet.
+- Gestion des comptes administrateurs, changement de mot de passe et déconnexion par l'API.
+- Journal d'audit des actions administratives (principe 10 de `DECISIONS.md`) ; seules les dates de création et de
+  modification sont enregistrées.
+- Configuration CORS, nécessaire à l'administration Angular si elle est servie depuis un autre domaine.

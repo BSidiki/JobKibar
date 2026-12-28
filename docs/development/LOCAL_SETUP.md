@@ -1,0 +1,146 @@
+# Installation locale sous Windows
+
+Toutes les commandes sont en PowerShell. Sauf mention contraire, elles partent de la racine du dépôt,
+par exemple `D:\Application\JobKibar`.
+
+## 1. Prérequis
+
+| Logiciel | Version | Vérification |
+|---|---|---|
+| JDK | 21 | `java -version` |
+| Docker Desktop (conteneurs Linux) | Récente | `docker version` |
+| Git | Récente | `git --version` |
+
+Maven n'est pas à installer : `mvnw.cmd` télécharge la bonne version au premier lancement.
+`JAVA_HOME` doit désigner le JDK 21 :
+
+```powershell
+$env:JAVA_HOME          # doit afficher le dossier du JDK 21
+```
+
+## 2. Configuration
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Remplacer dans `.env` chaque valeur `A_REMPLACER`. Ces lignes produisent une valeur aléatoire de
+64 caractères ; les relancer pour chaque secret :
+
+```powershell
+$octets = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($octets)
+-join ($octets | ForEach-Object { $_.ToString("x2") })
+```
+
+| Variable | Rôle |
+|---|---|
+| `POSTGRES_SUPERUSER`, `POSTGRES_SUPERUSER_PASSWORD` | Administration du serveur PostgreSQL local |
+| `JOBKIBAR_DB_HOST`, `JOBKIBAR_DB_PORT`, `JOBKIBAR_DB_NAME` | Emplacement de la base |
+| `JOBKIBAR_DB_USER`, `JOBKIBAR_DB_PASSWORD` | Utilisateur applicatif |
+| `JOBKIBAR_SERVER_PORT` | Port de l'API, 8080 par défaut |
+| `JOBKIBAR_JWT_SECRET` | Clé de signature, 32 caractères au moins |
+| `JOBKIBAR_JWT_ACCESS_TTL`, `JOBKIBAR_JWT_REFRESH_TTL` | Durées de vie des jetons (`PT15M`, `P7D`) |
+| `JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL`, `_PASSWORD`, `_NAME` | Premier administrateur (étape 5) |
+| `JOBKIBAR_OPENAPI_ENABLED` | Active Swagger hors développement ; `false` par défaut |
+
+`.env` est ignoré par Git et ne doit jamais être versionné. Une variable d'environnement Windows du même nom
+est prioritaire sur ce fichier.
+
+## 3. Démarrer PostgreSQL
+
+```powershell
+docker compose --env-file .env -f infrastructure/docker-compose.yml up -d --wait
+docker compose --env-file .env -f infrastructure/docker-compose.yml ps
+```
+
+Le conteneur doit être `healthy`. Au premier démarrage, il crée la base et l'utilisateur applicatif. Il n'écoute
+que sur `127.0.0.1`.
+
+Arrêter sans perdre les données :
+
+```powershell
+docker compose --env-file .env -f infrastructure/docker-compose.yml down
+```
+
+## 4. Démarrer l'API
+
+```powershell
+Set-Location backend
+.\mvnw.cmd spring-boot:run
+```
+
+Cette commande active le profil `dev`, qui lit `..\.env` et ouvre Swagger. Les migrations Flyway s'exécutent
+automatiquement au démarrage : il n'y a aucune commande à lancer.
+
+Vérifier, dans une autre fenêtre :
+
+```powershell
+Invoke-RestMethod http://localhost:8080/api/v1/health
+(Invoke-RestMethod http://localhost:8080/api/v1/public/countries).content
+```
+
+Consulter les migrations appliquées :
+
+```powershell
+docker exec -it jobkibar-postgres psql -U postgres -d jobkibar -c "select version, description, success from flyway_schema_history"
+```
+
+## 5. Créer le premier administrateur
+
+1. Renseigner dans `.env` `JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL` et `JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD`
+   (12 à 72 caractères). Le nom est facultatif ; l'écrire sans accent dans ce fichier.
+2. Démarrer l'API. Le journal indique « Premier SUPER_ADMIN créé ».
+3. Vider `JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD` dans `.env`.
+
+Ces variables sont ignorées dès qu'un SUPER_ADMIN existe : elles ne réinitialisent pas un mot de passe.
+
+Se connecter puis appeler une route protégée :
+
+```powershell
+$identifiants = @{ email = Read-Host "E-mail"; password = Read-Host "Mot de passe" } | ConvertTo-Json
+$session = Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/v1/auth/login -ContentType "application/json" -Body $identifiants
+Invoke-RestMethod -Uri http://localhost:8080/api/v1/admin/countries -Headers @{ Authorization = "Bearer $($session.accessToken)" }
+```
+
+## 6. Swagger
+
+Ouvrir <http://localhost:8080/swagger-ui.html>, exécuter `POST /api/v1/auth/login`, copier `accessToken`, puis le
+coller dans **Authorize**. La description brute est sur <http://localhost:8080/v3/api-docs>.
+
+## 7. Tests
+
+Docker Desktop doit être lancé : les tests d'intégration créent leur propre PostgreSQL jetable, sans toucher à la
+base de développement.
+
+```powershell
+Set-Location backend
+.\mvnw.cmd clean verify
+.\mvnw.cmd clean verify "-DskipITs"                      # sans Docker
+.\mvnw.cmd verify "-Dit.test=AuthenticationIT"           # une seule classe d'intégration
+```
+
+## 8. Dépannage
+
+| Symptôme | Solution |
+|---|---|
+| `JOBKIBAR_JWT_SECRET doit contenir au moins 32 caractères` | Renseigner la clé dans `.env`, et lancer la commande depuis `backend` |
+| `password authentication failed for user "jobkibar_app"` | Le mot de passe a changé après la création du volume : voir ci-dessous |
+| Port 5432 déjà utilisé | Changer `JOBKIBAR_DB_PORT` dans `.env`, par exemple `5433`, puis relancer Compose et l'API |
+| Port 8080 déjà utilisé | Changer `JOBKIBAR_SERVER_PORT` dans `.env` |
+| `JobKibar se compile avec Java 21` | Corriger `JAVA_HOME`, puis rouvrir PowerShell |
+| `Could not find a valid Docker environment` pendant les tests | Démarrer Docker Desktop |
+| `bad interpreter` ou `not found` dans les journaux de PostgreSQL | Le script `infrastructure/postgres/init/01-create-app-database.sh` est en CRLF : l'enregistrer en LF dans l'éditeur, puis repartir d'une base vierge |
+| 401 sur une route d'administration | Le jeton d'accès a expiré après 15 minutes : se reconnecter ou appeler `/auth/refresh` |
+
+Lire les journaux de PostgreSQL :
+
+```powershell
+docker compose --env-file .env -f infrastructure/docker-compose.yml logs postgres
+```
+
+Repartir d'une base vierge. **Cette commande supprime définitivement toutes les données locales** :
+
+```powershell
+docker compose --env-file .env -f infrastructure/docker-compose.yml down --volumes
+```

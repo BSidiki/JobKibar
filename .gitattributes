@@ -1,0 +1,5 @@
+# Les scripts exécutés sous Linux (conteneurs, CI) doivent rester en LF, même sur un poste Windows.
+* text=auto
+*.sh text eol=lf
+mvnw text eol=lf
+*.cmd text eol=crlf
