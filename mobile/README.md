@@ -20,6 +20,6 @@ flutter run --dart-define=JOBKIBAR_API_URL=http://localhost:18080
 | `flutter test` | Tests, sans API ni téléphone |
 | `flutter analyze` | Analyse du code |
 | `dart format lib test` | Mise en forme du code |
-| `flutter build apk --debug --dart-define=JOBKIBAR_API_URL=...` | APK d'essai |
+| `flutter build apk --profile --dart-define=JOBKIBAR_API_URL=...` | APK d'essai |
 
 L'organisation du code et les choix sont décrits dans [MOBILE.md](../docs/architecture/MOBILE.md).

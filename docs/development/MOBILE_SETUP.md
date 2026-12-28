@@ -52,8 +52,8 @@ Seuls les avis au statut `PUBLIE`, dont la date limite n'est pas dépassée, app
 APK d'essai, relié à l'API du PC par le câble :
 
 ```powershell
-flutter build apk --debug --dart-define=JOBKIBAR_API_URL=http://localhost:18080
-adb install -r build\app\outputs\flutter-apk\app-debug.apk
+flutter build apk --profile --dart-define=JOBKIBAR_API_URL=http://localhost:18080
+adb install -r build\app\outputs\flutter-apk\app-profile.apk
 ```
 
 APK relié à l'API en ligne, quand elle existera. L'adresse doit être en HTTPS :
@@ -84,4 +84,6 @@ flutter test
 | `more than one device/emulator` | Débrancher un appareil, ou préciser `adb -s IDENTIFIANT reverse ...` (`adb devices`) |
 | `this and base files have different roots` | Le projet et le cache de Flutter sont sur deux disques : `$env:PUB_CACHE = "D:\outils\pub-cache"`, `flutter clean`, puis relancer |
 | `Because jobkibar requires Flutter SDK version` | Installer la version 3.50.4 indiquée plus haut |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | L'application installée vient d'un autre PC : `adb uninstall bf.jobkibar.app`, puis réinstaller |
+| Échec de Gradle avec `429 Too Many Requests` | Le dépôt Maven limite les téléchargements : attendre une minute, puis relancer |
 | Liste vide | Publier au moins un avis dans l'administration web |
