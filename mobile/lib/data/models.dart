@@ -1,0 +1,125 @@
+typedef Json = Map<String, dynamic>;
+
+/// Pays ou catégorie, nommé dans les deux langues.
+class Reference {
+  const Reference({
+    required this.code,
+    required this.nameFr,
+    required this.nameEn,
+  });
+
+  Reference.fromJson(Json json)
+    : code = json['code'] as String,
+      nameFr = json['nameFr'] as String,
+      nameEn = json['nameEn'] as String;
+
+  final String code;
+  final String nameFr;
+  final String nameEn;
+
+  String name(String languageCode) => languageCode == 'en' ? nameEn : nameFr;
+}
+
+class Organization {
+  const Organization({required this.id, required this.name, this.acronym});
+
+  Organization.fromJson(Json json)
+    : id = json['id'] as String,
+      name = json['name'] as String,
+      acronym = json['acronym'] as String?;
+
+  final String id;
+  final String name;
+  final String? acronym;
+
+  String get label => acronym == null ? name : '$name ($acronym)';
+}
+
+enum NoticeType {
+  cdi('CDI'),
+  cdd('CDD'),
+  stage('STAGE'),
+  concours('CONCOURS'),
+  consultance('CONSULTANCE');
+
+  const NoticeType(this.code);
+
+  final String code;
+
+  /// Un type ajouté plus tard au serveur est ignoré par une ancienne version de l'application.
+  static NoticeType? fromCode(Object? code) =>
+      values.where((type) => type.code == code).firstOrNull;
+}
+
+/// Avis dans une liste. Une valeur nulle signifie « non communiqué par la source ».
+class NoticeSummary {
+  NoticeSummary.fromJson(Json json)
+    : id = json['id'] as String,
+      title = json['title'] as String,
+      language = json['language'] as String,
+      organization = Organization.fromJson(json['organization'] as Json),
+      country = Reference.fromJson(json['country'] as Json),
+      category = Reference.fromJson(json['category'] as Json),
+      type = NoticeType.fromCode(json['type']),
+      locality = json['locality'] as String?,
+      educationLevel = json['educationLevel'] as String?,
+      positionCount = json['positionCount'] as int?,
+      publicationDate = DateTime.parse(json['publicationDate'] as String),
+      deadline = switch (json['deadline']) {
+        final String value => DateTime.parse(value),
+        _ => null,
+      };
+
+  final String id;
+  final String title;
+
+  /// Langue du texte original : FR ou EN.
+  final String language;
+  final Organization organization;
+  final Reference country;
+  final Reference category;
+  final NoticeType? type;
+  final String? locality;
+  final String? educationLevel;
+  final int? positionCount;
+  final DateTime publicationDate;
+  final DateTime? deadline;
+}
+
+class NoticeDetail extends NoticeSummary {
+  NoticeDetail.fromJson(super.json)
+    : description = json['description'] as String,
+      sourceName = json['sourceName'] as String,
+      sourceUrl = json['sourceUrl'] as String,
+      applicationUrl = json['applicationUrl'] as String?,
+      super.fromJson();
+
+  final String description;
+  final String sourceName;
+  final String sourceUrl;
+  final String? applicationUrl;
+}
+
+class PageOf<T> {
+  const PageOf({
+    required this.content,
+    required this.page,
+    required this.totalElements,
+    required this.totalPages,
+  });
+
+  PageOf.fromJson(Json json, T Function(Json) parse)
+    : content = [
+        for (final item in json['content'] as List) parse(item as Json),
+      ],
+      page = json['page'] as int,
+      totalElements = json['totalElements'] as int,
+      totalPages = json['totalPages'] as int;
+
+  final List<T> content;
+  final int page;
+  final int totalElements;
+  final int totalPages;
+
+  bool get hasNext => page + 1 < totalPages;
+}

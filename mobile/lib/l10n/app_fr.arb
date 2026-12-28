@@ -1,0 +1,103 @@
+{
+  "@@locale": "fr",
+  "searchHint": "Métier, organisme, ville…",
+  "clearSearch": "Effacer la recherche",
+  "changeLanguage": "English",
+  "countriesLabel": "Pays",
+  "keepOneCountry": "Gardez au moins un pays.",
+  "filters": "Filtres",
+  "filtersWithCount": "Filtres ({count})",
+  "@filtersWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sortBy": "Trier",
+  "sortRecent": "Plus récents",
+  "sortDeadline": "Date limite proche",
+  "resultCount": "{count, plural, =0{Aucun avis} =1{1 avis} other{{formatted} avis}}",
+  "@resultCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "emptyTitle": "Aucun avis ne correspond",
+  "emptyFiltered": "Essayez d’autres mots-clés ou retirez des filtres.",
+  "emptyAll": "Aucun avis n’est publié pour le moment. Revenez bientôt.",
+  "resetSearch": "Tout réinitialiser",
+  "retry": "Réessayer",
+  "errorOffline": "Impossible de joindre JobKibar. Vérifiez votre connexion Internet, puis réessayez.",
+  "errorServer": "JobKibar rencontre un problème. Réessayez dans quelques minutes.",
+  "errorBusy": "Trop de demandes en peu de temps. Patientez un instant, puis réessayez.",
+  "errorNotFound": "Cet avis n’est plus disponible. Il a peut-être expiré ou été retiré.",
+  "deadlineOn": "Date limite : {date}",
+  "@deadlineOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "deadlineToday": "Dernier jour pour postuler",
+  "deadlineInDays": "{days, plural, =1{Plus que 1 jour ({date})} other{Plus que {days} jours ({date})}}",
+  "@deadlineInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "deadlineUnknown": "Date limite non communiquée",
+  "typeCdi": "CDI",
+  "typeCdd": "CDD",
+  "typeStage": "Stage",
+  "typeConcours": "Concours",
+  "typeConsultance": "Consultance",
+  "noticeTitle": "Avis",
+  "fieldCountry": "Pays",
+  "fieldLocality": "Lieu",
+  "fieldCategory": "Catégorie",
+  "fieldType": "Type",
+  "fieldLevel": "Niveau demandé",
+  "fieldPositions": "Nombre de postes",
+  "fieldPublished": "Date de publication",
+  "fieldSource": "Source",
+  "originalFrench": "Texte d’origine, en français.",
+  "originalEnglish": "Texte d’origine, en anglais. Aucune traduction n’est disponible.",
+  "descriptionTitle": "Texte de l’avis",
+  "apply": "Postuler sur le site",
+  "openSource": "Voir l’avis d’origine",
+  "linkFailed": "Impossible d’ouvrir ce lien sur ce téléphone.",
+  "filterCategory": "Catégorie",
+  "filterType": "Type d’avis",
+  "filterOrganization": "Organisme",
+  "anyOrganization": "Tous les organismes",
+  "removeOrganization": "Retirer cet organisme",
+  "filterLevel": "Niveau d’études",
+  "filterLevelHint": "Par exemple : BEPC, Licence",
+  "filterLocality": "Ville ou localité",
+  "filterDeadline": "Date limite",
+  "filterPublished": "Date de publication",
+  "dateFrom": "À partir du",
+  "dateTo": "Jusqu’au",
+  "dateAny": "Indifférent",
+  "clearDate": "Effacer la date",
+  "dateOrderError": "La date de fin précède la date de début.",
+  "clearFilters": "Effacer",
+  "showResults": "Voir les avis",
+  "referencesFailed": "Les catégories n’ont pas pu être chargées.",
+  "organizationSearch": "Nom ou sigle",
+  "organizationNone": "Aucun organisme trouvé.",
+  "organizationMore": "Précisez la recherche pour voir d’autres organismes.",
+  "configurationError": "Adresse de l’API absente ou invalide. L’application doit être construite avec JOBKIBAR_API_URL."
+}

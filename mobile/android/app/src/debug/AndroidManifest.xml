@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- HTTP sans chiffrement, uniquement hors production : l'API d'un poste de développement n'a pas de certificat. -->
+    <application android:usesCleartextTraffic="true"/>
+</manifest>

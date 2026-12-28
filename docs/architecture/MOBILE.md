@@ -1,0 +1,44 @@
+# Architecture de l'application Android
+
+## Organisation
+
+```text
+mobile/lib
+├── main.dart      Démarrage : adresse de l'API, langue mémorisée, ouverture des liens
+├── app.dart       Thème, langue et page d'accueil
+├── config.dart    Contrôle de l'adresse de l'API
+├── data/          Modèles, critères de recherche, client HTTP, état de la liste
+├── ui/            Pages et composants
+└── l10n/          Textes français (référence) et anglais, au format ARB
+```
+
+`data/` ne dépend d'aucun écran. Les pages reçoivent le client API en paramètre : les tests le remplacent par une API
+simulée (`mobile/test/fake_api.dart`).
+
+## Choix
+
+| Sujet | Choix |
+|---|---|
+| État | `ChangeNotifier` de Flutter, sans bibliothèque supplémentaire |
+| Composants | `material_ui`, qui remplace `package:flutter/material.dart`, déprécié depuis Flutter 3.50 |
+| Versions | Dépendances directes fixées dans `pubspec.yaml`, les autres dans `pubspec.lock` |
+| Identifiant Android | `bf.jobkibar.app` ; il ne pourra plus changer après la première publication sur Google Play |
+
+## Règles
+
+- **Pays** : les trois sont choisis à chaque ouverture. Le dernier pays choisi ne peut pas être retiré. La liste vient de
+  l'API.
+- **Langue** : français au premier lancement, quelle que soit la langue du téléphone, puis le dernier choix.
+- **Informations absentes** : une donnée que la source ne communique pas n'est pas affichée. Seule l'absence de date
+  limite est dite explicitement.
+- **Texte de l'avis** : affiché tel quel, avec sa langue d'origine, sans interpréter de balise.
+- **Date limite** : le jour même est inclus, en UTC, comme sur le serveur. Elle est mise en évidence les sept derniers jours.
+- **Liens** : ouverts dans le navigateur du téléphone, en `http` ou `https` seulement.
+- **Erreurs** : l'application traduit elle-même les échecs ; elle n'affiche pas les messages du serveur, rédigés en français.
+- **Réseau** : une version de production exige une adresse HTTPS. HTTP n'est accepté que dans les versions `debug` et
+  `profile`.
+
+## Restes
+
+Documents PDF, signalement d'une erreur, traductions des avis, comptes candidats, Premium, publicités et notifications.
+Avant Google Play : clé de publication, conservée hors de Git.

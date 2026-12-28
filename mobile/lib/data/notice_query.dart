@@ -1,0 +1,97 @@
+import 'models.dart';
+
+enum NoticeSort {
+  recent('publishedAt,desc'),
+  deadline('deadline,asc');
+
+  const NoticeSort(this.parameter);
+
+  final String parameter;
+}
+
+/// Critères de la page de filtres, hors mots-clés et pays qui restent visibles à l'accueil.
+class NoticeFilters {
+  const NoticeFilters({
+    this.categories = const {},
+    this.types = const {},
+    this.organization,
+    this.educationLevel = '',
+    this.locality = '',
+    this.publishedFrom,
+    this.publishedTo,
+    this.deadlineFrom,
+    this.deadlineTo,
+  });
+
+  final Set<String> categories;
+  final Set<NoticeType> types;
+  final Organization? organization;
+  final String educationLevel;
+  final String locality;
+  final DateTime? publishedFrom;
+  final DateTime? publishedTo;
+  final DateTime? deadlineFrom;
+  final DateTime? deadlineTo;
+
+  /// Nombre de rubriques utilisées, affiché sur le bouton des filtres.
+  int get activeCount => [
+    categories.isNotEmpty,
+    types.isNotEmpty,
+    organization != null,
+    educationLevel.isNotEmpty,
+    locality.isNotEmpty,
+    publishedFrom != null || publishedTo != null,
+    deadlineFrom != null || deadlineTo != null,
+  ].where((used) => used).length;
+}
+
+class NoticeQuery {
+  const NoticeQuery({
+    this.keywords = '',
+    this.countries,
+    this.filters = const NoticeFilters(),
+    this.sort = NoticeSort.recent,
+  });
+
+  final String keywords;
+
+  /// Codes des pays choisis ; `null` : tous, le choix par défaut.
+  final Set<String>? countries;
+  final NoticeFilters filters;
+  final NoticeSort sort;
+
+  bool get isDefault =>
+      keywords.isEmpty && countries == null && filters.activeCount == 0;
+
+  Map<String, List<String>> toParameters() {
+    final parameters = <String, List<String>>{
+      'sort': [sort.parameter],
+    };
+    void add(String name, String? value) {
+      if (value != null && value.isNotEmpty) parameters[name] = [value];
+    }
+
+    void addAll(String name, Iterable<String> values) {
+      if (values.isNotEmpty) parameters[name] = values.toList();
+    }
+
+    add('q', keywords);
+    addAll('country', countries ?? const {});
+    addAll('category', filters.categories);
+    addAll('type', filters.types.map((type) => type.code));
+    add('organizationId', filters.organization?.id);
+    add('educationLevel', filters.educationLevel);
+    add('locality', filters.locality);
+    add('publishedFrom', _isoDate(filters.publishedFrom));
+    add('publishedTo', _isoDate(filters.publishedTo));
+    add('deadlineFrom', _isoDate(filters.deadlineFrom));
+    add('deadlineTo', _isoDate(filters.deadlineTo));
+    return parameters;
+  }
+}
+
+String? _isoDate(DateTime? date) => date == null
+    ? null
+    : '${date.year.toString().padLeft(4, '0')}-'
+          '${date.month.toString().padLeft(2, '0')}-'
+          '${date.day.toString().padLeft(2, '0')}';
