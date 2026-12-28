@@ -1,6 +1,7 @@
 package bf.jobkibar.common.security;
 
 import jakarta.servlet.DispatcherType;
+import java.util.Map;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -8,10 +9,14 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrincipal;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.introspection.BadOpaqueTokenException;
+import org.springframework.security.oauth2.server.resource.introspection.OpaqueTokenIntrospector;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -37,9 +42,30 @@ public class SecurityConfig {
                 .build();
     }
 
-    /** Tout le reste exige un jeton ; l'espace d'administration exige en plus un rôle administratif. */
+    /**
+     * Dépôt d'offres par le collecteur externe, avec sa propre clé. Cette clé n'est pas un compte : elle n'ouvre
+     * aucune autre route, et le jeton d'un administrateur n'ouvre pas celles-ci.
+     */
     @Bean
     @Order(2)
+    public SecurityFilterChain collectionChain(HttpSecurity http, SecurityErrorHandler errorHandler,
+            CollectorProperties collector) throws Exception {
+        return stateless(http)
+                .securityMatcher("/api/v1/collection/**")
+                .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
+                .oauth2ResourceServer(server -> server
+                        .opaqueToken(token -> token.introspector(collectorKey(collector)))
+                        .authenticationEntryPoint(errorHandler)
+                        .accessDeniedHandler(errorHandler))
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(errorHandler)
+                        .accessDeniedHandler(errorHandler))
+                .build();
+    }
+
+    /** Tout le reste exige un jeton ; l'espace d'administration exige en plus un rôle administratif. */
+    @Bean
+    @Order(3)
     public SecurityFilterChain protectedChain(HttpSecurity http, SecurityErrorHandler errorHandler) throws Exception {
         return stateless(http)
                 .authorizeHttpRequests(requests -> requests
@@ -71,6 +97,16 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+    }
+
+    private static OpaqueTokenIntrospector collectorKey(CollectorProperties collector) {
+        return key -> {
+            if (!collector.accepts(key)) {
+                throw new BadOpaqueTokenException("Clé de collecte refusée");
+            }
+            return new DefaultOAuth2AuthenticatedPrincipal(
+                    "collector", Map.of("sub", "collector"), AuthorityUtils.NO_AUTHORITIES);
+        };
     }
 
     private static JwtAuthenticationConverter jwtAuthenticationConverter() {

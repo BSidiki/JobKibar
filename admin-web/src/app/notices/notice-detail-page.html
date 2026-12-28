@@ -19,6 +19,41 @@
     }
   </div>
 
+  @if (item.status === 'BROUILLON' && item.collectedAt) {
+    <div class="alert warning block">
+      Brouillon déposé par la collecte le {{ item.collectedAt | date: "d MMMM y 'à' HH:mm" }}.
+      Comparez-le avec
+      <a [href]="item.sourceUrl" target="_blank" rel="noopener noreferrer"
+        >l'avis d'origine (nouvel onglet)</a
+      >
+      avant de l'envoyer en vérification.
+    </div>
+  }
+  @if (possibleDuplicates().length) {
+    <div class="alert warning block">
+      <strong>Doublons possibles :</strong>
+      <ul>
+        @for (other of possibleDuplicates(); track other.id) {
+          <li>
+            <a [routerLink]="['/avis', other.id]">{{ other.title }}</a>
+            <app-status-badge [status]="other.status" />
+            <div class="muted">
+              {{ other.organizationName ?? 'Organisme non renseigné' }} ·
+              {{ other.sourceName ?? 'Source non renseignée' }}
+              @if (other.deadline) {
+                · date limite : {{ other.deadline | date: 'd MMMM y' }}
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  } @else if (duplicates.error()) {
+    <div class="alert warning block" role="alert">
+      Les doublons possibles n'ont pas pu être recherchés.
+      <button type="button" class="button quiet" (click)="duplicates.reload()">Réessayer</button>
+    </div>
+  }
   @if (item.status === 'BROUILLON' && missing().length) {
     <div class="alert warning block">
       <strong>À compléter avant la vérification :</strong> {{ missing().join(', ') }}.
@@ -86,6 +121,10 @@
             Non renseigné
           }
         </dd>
+        @if (item.collectedOrganization) {
+          <dt>Organisme cité par la source</dt>
+          <dd>{{ item.collectedOrganization }}</dd>
+        }
         <dt>Publié par la source le</dt>
         <dd>{{ (item.publicationDate | date: 'd MMMM y') ?? 'Non renseigné' }}</dd>
         <dt>Langue du texte</dt>

@@ -45,6 +45,7 @@ const EVENT_LABELS: Record<string, string> = {
   RETURN_TO_DRAFT: 'Retour en brouillon',
   ARCHIVE: 'Archivage',
   EXPIRE: 'Expiration automatique',
+  COLLECT: 'Dépôt par la collecte',
 };
 
 export function eventLabel(action: string): string {

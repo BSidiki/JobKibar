@@ -101,6 +101,9 @@
             describedBy="organizationId-error"
             [invalid]="fields.organizationId.touched && fields.organizationId.invalid"
           /><app-field-error id="organizationId-error" [control]="fields.organizationId" />
+          @if (notice()?.collectedOrganization; as name) {
+            <p class="hint">Nom cité par la source : {{ name }}</p>
+          }
         </div>
         <div class="field">
           <label for="countryId">Pays</label

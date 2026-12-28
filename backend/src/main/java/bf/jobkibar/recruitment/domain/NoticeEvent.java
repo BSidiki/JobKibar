@@ -19,6 +19,7 @@ public class NoticeEvent {
     public static final String CREATE = "CREATE";
     public static final String UPDATE = "UPDATE";
     public static final String EXPIRE = "EXPIRE";
+    public static final String COLLECT = "COLLECT";
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

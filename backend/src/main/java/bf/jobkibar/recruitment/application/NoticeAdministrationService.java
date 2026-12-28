@@ -1,12 +1,14 @@
 package bf.jobkibar.recruitment.application;
 
 import static bf.jobkibar.recruitment.infrastructure.NoticeSpecifications.hasValueIn;
+import static bf.jobkibar.recruitment.infrastructure.NoticeSpecifications.isCollected;
 
 import bf.jobkibar.common.api.SortRules;
 import bf.jobkibar.common.audit.AuditableEntity;
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.common.exception.FieldViolation;
 import bf.jobkibar.identity.application.UserDirectory;
+import bf.jobkibar.recruitment.domain.CollectedOrigin;
 import bf.jobkibar.recruitment.domain.NoticeAction;
 import bf.jobkibar.recruitment.domain.NoticeContent;
 import bf.jobkibar.recruitment.domain.NoticeEvent;
@@ -54,9 +56,10 @@ public class NoticeAdministrationService {
         this.clock = clock;
     }
 
-    public Page<NoticeResponse> search(NoticeSearchCriteria criteria, List<NoticeStatus> statuses, Pageable pageable) {
+    public Page<NoticeResponse> search(
+            NoticeSearchCriteria criteria, List<NoticeStatus> statuses, Boolean collected, Pageable pageable) {
         Page<RecruitmentNotice> page = notices.findAll(
-                hasValueIn("status", statuses).and(criteria.toSpecification()),
+                hasValueIn("status", statuses).and(isCollected(collected)).and(criteria.toSpecification()),
                 SortRules.restrict(pageable, SORTABLE));
         Map<UUID, String> names = namesOf(page.map(RecruitmentNotice::getValidatedBy).getContent());
         return page.map(notice -> NoticeResponse.of(notice, nameOf(names, notice.getValidatedBy())));
@@ -73,11 +76,42 @@ public class NoticeAdministrationService {
         return page.map(event -> NoticeEventResponse.of(event, nameOf(names, event.getActorId())));
     }
 
+    /** Avis qui décrivent peut-être la même offre, cinq au plus. */
+    public List<NoticeDuplicateResponse> possibleDuplicates(UUID id) {
+        find(id);
+        return notices.findPossibleDuplicates(id).stream().map(NoticeDuplicateResponse::of).toList();
+    }
+
     @Transactional
     public NoticeResponse create(NoticeRequest request, UUID actorId) {
         RecruitmentNotice notice = notices.saveAndFlush(new RecruitmentNotice(toContent(request, null)));
         record(notice, NoticeEvent.CREATE, null, null, actorId, now());
         return toResponse(notice);
+    }
+
+    /**
+     * Enregistre en brouillon une offre trouvée par la collecte, sauf si elle est déjà connue. Le brouillon suit
+     * ensuite le parcours normal : seul un administrateur peut le vérifier, le valider et le publier.
+     *
+     * @param reference        distingue plusieurs offres d'une même page ; facultatif
+     * @param organizationName nom écrit par la source ; facultatif
+     */
+    @Transactional
+    public CollectedNotice collect(NoticeRequest request, String reference, String organizationName) {
+        String offerReference = StringUtils.hasText(reference) ? reference.strip() : null;
+        var known = notices.findKnownOffer(request.sourceUrl(), offerReference == null ? "" : offerReference);
+        if (known.isPresent()) {
+            return new CollectedNotice(known.get().getId(), known.get().getTitle(), false);
+        }
+        if (request.deadline() != null && request.deadline().isBefore(LocalDate.now(clock))) {
+            throw invalid("deadline", "DeadlinePassed", "La date limite de cette offre est déjà passée.");
+        }
+        Instant now = now();
+        RecruitmentNotice notice = notices.saveAndFlush(new RecruitmentNotice(toContent(request, null),
+                new CollectedOrigin(now, request.sourceUrl(), offerReference,
+                        StringUtils.hasText(organizationName) ? organizationName.strip() : null)));
+        record(notice, NoticeEvent.COLLECT, null, null, null, now);
+        return new CollectedNotice(notice.getId(), notice.getTitle(), true);
     }
 
     @Transactional

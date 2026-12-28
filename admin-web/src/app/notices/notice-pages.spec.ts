@@ -50,6 +50,8 @@ const draft: Notice = {
   validatedByName: null,
   validatedAt: null,
   publishedAt: null,
+  collectedAt: null,
+  collectedOrganization: null,
   missingFields: [],
   allowedActions: ['SUBMIT', 'ARCHIVE'],
   createdAt: '2026-12-28T10:00:00Z',
@@ -131,6 +133,43 @@ describe('Pages des avis', () => {
     );
     expect(root().querySelector('tbody')?.textContent).toContain('Burkina Faso');
     expect(root().querySelector('tbody a')?.textContent).toBe('Infirmiers');
+  });
+
+  it('distingue les avis collectés des avis saisis', async () => {
+    await open('/avis?origine=saisie');
+    const request = await reply('GET', URL, page([draft]));
+    expect(request.params.get('collected')).toBe('false');
+    expect(root().querySelector('.collected')).toBeNull();
+
+    await harness.navigateByUrl('/avis?origine=collecte');
+    const collected = await reply('GET', URL, page([{ ...draft, collectedAt: draft.createdAt }]));
+    expect(collected.params.get('collected')).toBe('true');
+    expect(root().querySelector('tbody .collected')?.textContent).toBe('Collecte');
+  });
+
+  it('signale un brouillon collecté et ses doublons possibles', async () => {
+    await open('/avis/n1');
+    await reply('GET', `${URL}/n1`, {
+      ...draft,
+      organizationId: null,
+      organizationName: null,
+      collectedAt: draft.createdAt,
+      collectedOrganization: 'Clinique du Sahel',
+    });
+    const duplicate = { ...draft, id: 'n2', title: 'Infirmier', status: 'REJETE' };
+    await reply('GET', `${URL}/n1/duplicates`, [duplicate]);
+    expect(root().textContent).toContain('Brouillon déposé par la collecte');
+    expect(root().textContent).toContain('Clinique du Sahel');
+    const link = root().querySelector<HTMLAnchorElement>('.alert ul a');
+    expect(link?.textContent).toBe('Infirmier');
+    expect(link?.getAttribute('href')).toBe('/avis/n2');
+    expect(root().querySelector('.alert ul')?.textContent).toContain('Rejeté');
+  });
+
+  it("ne cherche pas de doublons pour un avis qui n'est plus en relecture", async () => {
+    await open('/avis/n1');
+    await reply('GET', `${URL}/n1`, { ...draft, status: 'PUBLIE' });
+    backend.expectNone(`${URL}/n1/duplicates`);
   });
 
   it('enregistre un brouillon avec son seul titre, sans inventer de valeur', async () => {

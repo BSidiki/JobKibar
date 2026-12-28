@@ -59,6 +59,15 @@
     </select>
   </div>
   <div class="field">
+    <label for="origin">Origine</label>
+    <select id="origin" #originField (change)="filter({ origine: originField.value })">
+      <option value="">Toutes</option>
+      @for (item of origins; track item.value) {
+        <option [value]="item.value" [selected]="item.value === origine()">{{ item.label }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
     <label for="sort">Trier par</label>
     <select id="sort" #sortField (change)="filter({ tri: sortField.value })">
       @for (item of sorts; track item.value) {
@@ -106,6 +115,9 @@
               <td class="title">
                 <a [routerLink]="['/avis', notice.id]">{{ notice.title }}</a>
                 <span class="muted">{{ notice.organizationName ?? 'Organisme à renseigner' }}</span>
+                @if (notice.collectedAt) {
+                  <span class="collected">Collecte</span>
+                }
               </td>
               <td data-label="Pays">{{ references.countryName(notice.countryCode) ?? '–' }}</td>
               <td data-label="Catégorie">

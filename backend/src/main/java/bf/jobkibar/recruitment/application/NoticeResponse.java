@@ -15,6 +15,8 @@ import java.util.UUID;
  *
  * @param version        à renvoyer dans la prochaine modification ou action
  * @param missingFields  champs à compléter avant de soumettre l'avis à vérification
+ * @param collectedAt           dépôt par la collecte assistée, absent pour un avis saisi à la main
+ * @param collectedOrganization nom de l'organisme tel qu'écrit par la source collectée
  * @param allowedActions actions possibles au statut actuel
  */
 public record NoticeResponse(
@@ -24,6 +26,7 @@ public record NoticeResponse(
         LocalDate publicationDate, NoticeType type, LocalDate deadline, Integer positionCount,
         String educationLevel, String locality, String applicationUrl,
         UUID validatedBy, String validatedByName, Instant validatedAt, Instant publishedAt,
+        Instant collectedAt, String collectedOrganization,
         List<String> missingFields, List<NoticeAction> allowedActions, Instant createdAt, Instant updatedAt) {
 
     static NoticeResponse of(RecruitmentNotice notice, String validatorName) {
@@ -31,6 +34,7 @@ public record NoticeResponse(
         var country = notice.getCountry();
         var category = notice.getCategory();
         var source = notice.getSource();
+        var collected = notice.getCollected();
         return new NoticeResponse(notice.getId(), notice.getVersion(), notice.getStatus(), notice.getTitle(),
                 notice.getDescription(), notice.getLanguage(),
                 organization == null ? null : organization.getId(),
@@ -41,7 +45,8 @@ public record NoticeResponse(
                 notice.getSourceUrl(), notice.getPublicationDate(), notice.getType(), notice.getDeadline(),
                 notice.getPositionCount(), notice.getEducationLevel(), notice.getLocality(),
                 notice.getApplicationUrl(), notice.getValidatedBy(), validatorName, notice.getValidatedAt(),
-                notice.getPublishedAt(), notice.missingFields(), NoticeAction.allowedFrom(notice.getStatus()),
+                notice.getPublishedAt(), collected == null ? null : collected.collectedAt(),
+                collected == null ? null : collected.organizationName(), notice.missingFields(), NoticeAction.allowedFrom(notice.getStatus()),
                 notice.getCreatedAt(), notice.getUpdatedAt());
     }
 }

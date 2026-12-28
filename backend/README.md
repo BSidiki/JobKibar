@@ -34,3 +34,4 @@ PostgreSQL jetable. Rapports : `target/surefire-reports` et `target/failsafe-rep
 - [Architecture du backend](../docs/architecture/BACKEND.md)
 - [Installation locale et dépannage](../docs/development/LOCAL_SETUP.md)
 - [Référence de l'API](../docs/development/API.md)
+- [Collecte assistée](../docs/development/COLLECTION.md)

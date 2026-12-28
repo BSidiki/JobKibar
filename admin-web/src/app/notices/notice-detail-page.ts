@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiError, toApiError } from '../core/api-error';
 import { Flash } from '../core/flash';
-import { Notice, NoticeAction, NoticeEvent, Page } from '../core/models';
+import { Notice, NoticeAction, NoticeDuplicate, NoticeEvent, Page } from '../core/models';
 import { NOTICES_URL, Notices } from '../core/notices';
 import { References } from '../core/references';
 import { ActionDialog } from './action-dialog';
@@ -54,6 +54,15 @@ export class NoticeDetailPage {
   });
   protected readonly events = computed(() =>
     this.history.hasValue() ? this.history.value().content : null,
+  );
+
+  /** Utile à la relecture seulement ; relancé à chaque version, car un titre corrigé change le résultat. */
+  protected readonly duplicates = httpResource<NoticeDuplicate[]>(() => {
+    const notice = this.notice();
+    return notice && this.editable() ? `${NOTICES_URL}/${notice.id}/duplicates` : undefined;
+  });
+  protected readonly possibleDuplicates = computed(() =>
+    this.duplicates.hasValue() ? this.duplicates.value() : [],
   );
 
   protected readonly loadError = computed(() => {

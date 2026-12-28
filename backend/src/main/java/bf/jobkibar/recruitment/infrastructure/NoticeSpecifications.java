@@ -63,6 +63,16 @@ public final class NoticeSpecifications {
                 : (root, query, cb) -> root.get(attribute).in(values);
     }
 
+    /** Vrai : avis déposés par la collecte. Faux : avis saisis à la main. */
+    public static Specification<RecruitmentNotice> isCollected(Boolean collected) {
+        return collected == null
+                ? Specification.unrestricted()
+                : (root, query, cb) -> {
+                    Path<?> collectedAt = root.get("collected").get("collectedAt");
+                    return collected ? cb.isNotNull(collectedAt) : cb.isNull(collectedAt);
+                };
+    }
+
     public static Specification<RecruitmentNotice> hasReference(String association, UUID id) {
         return id == null
                 ? Specification.unrestricted()

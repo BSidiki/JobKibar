@@ -61,3 +61,5 @@ jobkibar:
       email: ${JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL:}
       password: ${JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD:}
       full-name: ${JOBKIBAR_BOOTSTRAP_ADMIN_NAME:}
+  collection:
+    key: ${JOBKIBAR_COLLECTOR_KEY:}

@@ -23,6 +23,9 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET, POST, PUT | `/api/v1/admin/notices`, `/{id}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST | `/api/v1/admin/notices/{id}/transitions` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/notices/{id}/history` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET | `/api/v1/admin/notices/{id}/duplicates` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET | `/api/v1/collection/sources` | Clé du collecteur seulement |
+| POST | `/api/v1/collection/notices` | Clé du collecteur seulement |
 
 Il n'y a pas de suppression des référentiels : envoyer `"active": false` avec PUT. Les listes publiques ne montrent que les éléments
 actifs. PUT remplace tous les champs modifiables ; le code d'un pays ou d'une catégorie ne change jamais.
@@ -113,6 +116,14 @@ communique pas.
   on ne peut donc pas valider un contenu que l'on n'a pas relu.
 - Le jour de `deadline` est inclus, en UTC. Ensuite l'avis n'est plus public, et passe à EXPIRE dans l'heure.
 
+### Collecte et doublons
+
+Le dépôt de brouillons par un programme externe est décrit dans [COLLECTION.md](COLLECTION.md). Un avis déposé ainsi
+porte `collectedAt`, et `collectedOrganization` si la source cite un organisme.
+
+`GET /api/v1/admin/notices/{id}/duplicates` renvoie cinq avis au plus qui décrivent peut-être la même offre, quels que
+soient leur statut et leur origine. C'est un signalement : rien n'est bloqué.
+
 ### Recherche
 
 Filtres combinables de `GET /api/v1/public/notices`, également acceptés par `/api/v1/admin/notices` :
@@ -127,6 +138,7 @@ Filtres combinables de `GET /api/v1/public/notices`, également acceptés par `/
 | `publishedFrom`, `publishedTo` | Bornes incluses sur la date de publication de la source |
 | `deadlineFrom`, `deadlineTo` | Bornes incluses sur la date limite |
 | `status` | Administration seulement, répétable |
+| `collected` | Administration seulement : `true` pour les avis collectés, `false` pour les avis saisis |
 
 Les textes sont comparés sans tenir compte de la casse ni des accents. Tris publics : `publishedAt` (par défaut, du plus
 récent au plus ancien), `publicationDate`, `deadline`, `title`.
@@ -172,7 +184,7 @@ sur `code`, qui est stable.
 | 400 | `MALFORMED_REQUEST` | JSON illisible ou identifiant mal formé |
 | 401 | `INVALID_CREDENTIALS` | E-mail ou mot de passe incorrect, ou compte désactivé |
 | 401 | `INVALID_REFRESH_TOKEN` | Renouvellement refusé : se reconnecter |
-| 401 | `UNAUTHENTICATED` | Jeton d'accès absent, invalide ou expiré |
+| 401 | `UNAUTHENTICATED` | Jeton d'accès ou clé du collecteur absent, invalide ou expiré |
 | 403 | `ACCESS_DENIED` | Rôle insuffisant |
 | 404 | `NOT_FOUND` | Ressource ou route introuvable |
 | 405, 406, 415 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | Requête incompatible |

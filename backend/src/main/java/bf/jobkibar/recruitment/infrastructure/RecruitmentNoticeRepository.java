@@ -4,6 +4,7 @@ import bf.jobkibar.recruitment.domain.NoticeStatus;
 import bf.jobkibar.recruitment.domain.RecruitmentNotice;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,6 +12,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 
 public interface RecruitmentNoticeRepository
         extends JpaRepository<RecruitmentNotice, UUID>, JpaSpecificationExecutor<RecruitmentNotice> {
@@ -20,4 +22,37 @@ public interface RecruitmentNoticeRepository
     Page<RecruitmentNotice> findAll(Specification<RecruitmentNotice> spec, Pageable pageable);
 
     List<RecruitmentNotice> findByStatusAndDeadlineBefore(NoticeStatus status, LocalDate date);
+
+    /**
+     * Avis déjà connu pour cette offre, quel que soit son statut : un avis rejeté n'est pas proposé de nouveau.
+     *
+     * @param reference vide si la page ne présente qu'une offre
+     */
+    @Query(nativeQuery = true, value = """
+            select * from recruitment_notice
+            where (url_key(collected_url) = url_key(:url) and coalesce(collected_reference, '') = :reference)
+               or (:reference = '' and url_key(source_url) = url_key(:url))
+            order by created_at
+            limit 1
+            """)
+    Optional<RecruitmentNotice> findKnownOffer(String url, String reference);
+
+    /**
+     * Avis qui décrivent peut-être la même offre : même page d'origine, ou titre proche sans que le pays ni
+     * l'organisme ne se contredisent. Les plus ressemblants d'abord.
+     */
+    @Query(nativeQuery = true, value = """
+            select other.* from recruitment_notice notice
+            join recruitment_notice other on other.id <> notice.id
+            cross join lateral (select
+                coalesce(url_key(other.source_url) = url_key(notice.source_url), false) as same_page,
+                similarity(normalize_search(other.title), normalize_search(notice.title)) as likeness) as compared
+            where notice.id = :id
+              and (same_page or (likeness >= 0.5
+                  and coalesce(other.country_id = notice.country_id, true)
+                  and coalesce(other.organization_id = notice.organization_id, true)))
+            order by same_page desc, likeness desc, other.created_at desc
+            limit 5
+            """)
+    List<RecruitmentNotice> findPossibleDuplicates(UUID id);
 }

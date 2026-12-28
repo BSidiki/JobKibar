@@ -21,7 +21,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/connexion` | Connexion |
 | `/avis` | Liste, filtres et tri, conservés dans l'adresse |
 | `/avis/nouveau` | Saisie ; un organisme ou une source absents peuvent être ajoutés sans quitter la page |
-| `/avis/:id` | Relecture, actions et historique |
+| `/avis/:id` | Relecture, doublons possibles, actions et historique |
 | `/avis/:id/modifier` | Modification, aux statuts BROUILLON et A_VERIFIER |
 | `/organismes`, `/sources` | Recherche, filtres, ajout, modification, désactivation et réactivation |
 
@@ -32,6 +32,8 @@ sont fixées dans `package.json` et `package-lock.json`.
 - Un champ laissé vide est envoyé à `null` : l'interface n'invente et ne préremplit aucune information.
 - Le texte d'un avis est affiché tel quel, jamais interprété comme du HTML.
 - Une source ajoutée depuis la saisie n'est pas autorisée pour la collecte assistée. L'autorisation se donne dans `/sources`.
+- Un brouillon déposé par la collecte porte la mention « Collecte » et se filtre par origine. Le nom d'organisme cité par la
+  source est affiché à côté du champ, jamais recopié à la place de l'administrateur.
 - Un organisme ou une source ne se supprime pas : désactivé, il n'est plus proposé à la saisie, mais les avis existants le
   gardent et les avis publiés restent en ligne.
 - Corriger le nom d'un organisme ou d'une source le corrige aussi sur les avis déjà publiés, sans nouvelle validation.

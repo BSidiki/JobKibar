@@ -27,7 +27,8 @@ Package racine : `bf.jobkibar`.
 | `identity` | Comptes, rôles, connexion, renouvellement de jeton |
 | `reference` | Pays, catégories, organismes, sources |
 | `recruitment` | Avis : saisie, vérification, publication, expiration, historique, consultation publique |
-| `collection`, `document`, `translation`, `notification`, `subscription`, `payment`, `advertising`, `moderation`, `reporting`, `common.storage` | Réservés : seulement un `package-info.java` décrivant leur rôle |
+| `collection` | Dépôt de brouillons par un collecteur externe, sur les sources autorisées (voir [COLLECTION.md](../development/COLLECTION.md)) |
+| `document`, `translation`, `notification`, `subscription`, `payment`, `advertising`, `moderation`, `reporting`, `common.storage` | Réservés : seulement un `package-info.java` décrivant leur rôle |
 
 ### Couches d'un module
 
@@ -52,10 +53,13 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V3__seed_countries_and_roles` | BF, ML, NE et les trois rôles |
 | `V4__create_recruitment_notice` | `recruitment_notice`, `recruitment_notice_event`, extension `unaccent` |
 | `V5__seed_categories` | Les 16 catégories validées, en français et en anglais |
+| `V6__add_notice_collection` | Provenance des avis collectés, fonction `url_key`, unicité d'une offre collectée |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
-- `source.collection_authorized` vaut `false` par défaut : la collecte assistée ne devra lire que des sources autorisées.
+- `source.collection_authorized` vaut `false` par défaut : un dépôt de la collecte assistée est refusé sur toute autre source.
+- Les colonnes `collected_*` d'un avis gardent ce que le collecteur a déposé, même après correction : l'offre reste
+  reconnue si elle est déposée de nouveau.
 - Les référentiels ne se suppriment pas : on les désactive (`active = false`), car des avis y feront référence.
 - Les contraintes de `recruitment_notice` interdisent, quel que soit le code appelant, de mettre en ligne un avis
   incomplet ou sans administrateur validateur.
@@ -67,11 +71,13 @@ Ne jamais modifier une migration déjà appliquée sur un environnement partagé
 
 ## Sécurité
 
-Deux chaînes de filtres, sans session ni cookie :
+Trois chaînes de filtres, sans session ni cookie :
 
 1. **Routes publiques** : `/api/v1/health`, `/api/v1/auth/**`, `/api/v1/public/**`, `/actuator/health`, Swagger.
    L'en-tête `Authorization` y est ignoré, pour qu'un jeton périmé ne bloque pas la consultation.
-2. **Tout le reste** exige un jeton valide ; `/api/v1/admin/**` exige en plus un rôle administratif, puis chaque
+2. **Collecte** : `/api/v1/collection/**` n'accepte que la clé `JOBKIBAR_COLLECTOR_KEY`. Cette clé n'ouvre aucune autre
+   route et les jetons des administrateurs n'ouvrent pas celle-ci. Elle ne correspond ni à un compte ni à un rôle.
+3. **Tout le reste** exige un jeton valide ; `/api/v1/admin/**` exige en plus un rôle administratif, puis chaque
    contrôleur précise le sien avec `@PreAuthorize`.
 
 Une nouvelle route est donc protégée par défaut. Seuls les avis au statut PUBLIE et encore ouverts sont servis sous `/api/v1/public/`.

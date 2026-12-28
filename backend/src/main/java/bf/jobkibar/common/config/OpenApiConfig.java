@@ -16,7 +16,13 @@ import org.springframework.context.annotation.Configuration;
         type = SecuritySchemeType.HTTP,
         scheme = "bearer",
         bearerFormat = "JWT")
+@SecurityScheme(
+        name = OpenApiConfig.COLLECTOR_KEY,
+        type = SecuritySchemeType.HTTP,
+        scheme = "bearer",
+        description = "Valeur de JOBKIBAR_COLLECTOR_KEY")
 public class OpenApiConfig {
 
     public static final String BEARER = "bearerAuth";
+    public static final String COLLECTOR_KEY = "collectorKey";
 }

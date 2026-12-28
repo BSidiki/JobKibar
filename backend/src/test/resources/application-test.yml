@@ -7,3 +7,5 @@ jobkibar:
       email: Admin@Test.JobKibar
       password: mot-de-passe-de-test
       full-name: Admin de test
+  collection:
+    key: cle-de-collecte-factice-reservee-aux-tests

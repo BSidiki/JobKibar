@@ -4,6 +4,7 @@ import bf.jobkibar.common.api.PageResponse;
 import bf.jobkibar.common.config.OpenApiConfig;
 import bf.jobkibar.common.security.Roles;
 import bf.jobkibar.recruitment.application.NoticeAdministrationService;
+import bf.jobkibar.recruitment.application.NoticeDuplicateResponse;
 import bf.jobkibar.recruitment.application.NoticeEventResponse;
 import bf.jobkibar.recruitment.application.NoticeRequest;
 import bf.jobkibar.recruitment.application.NoticeResponse;
@@ -53,9 +54,11 @@ public class AdminNoticeController {
     public PageResponse<NoticeResponse> list(
             @ParameterObject @Valid NoticeSearchCriteria criteria,
             @RequestParam(required = false) List<NoticeStatus> status,
+            @Parameter(description = "Vrai : déposés par la collecte ; faux : saisis à la main")
+            @RequestParam(required = false) Boolean collected,
             @ParameterObject @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return PageResponse.of(service.search(criteria, status, pageable));
+        return PageResponse.of(service.search(criteria, status, collected, pageable));
     }
 
     @GetMapping("/{id}")
@@ -85,6 +88,13 @@ public class AdminNoticeController {
     public NoticeResponse transition(@PathVariable UUID id, @Valid @RequestBody NoticeTransitionRequest request,
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
         return service.transition(id, request, actor(token));
+    }
+
+    @GetMapping("/{id}/duplicates")
+    @Operation(summary = "Signaler les doublons possibles",
+            description = "Cinq avis au plus, tous statuts confondus, les plus ressemblants d'abord.")
+    public List<NoticeDuplicateResponse> duplicates(@PathVariable UUID id) {
+        return service.possibleDuplicates(id);
     }
 
     @GetMapping("/{id}/history")

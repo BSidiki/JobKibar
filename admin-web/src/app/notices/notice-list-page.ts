@@ -12,6 +12,7 @@ import { STATUS_LABELS, TYPE_LABELS } from './labels';
 import { StatusBadge } from './status-badge';
 
 const DEFAULT_SORT = 'updatedAt,desc';
+const COLLECTED: Record<string, boolean | undefined> = { collecte: true, saisie: false };
 
 /** Liste filtrable. Les filtres vivent dans l'adresse : retour arrière, favoris et partage fonctionnent. */
 @Component({
@@ -26,6 +27,7 @@ export class NoticeListPage {
   readonly country = input<string>();
   readonly category = input<string>();
   readonly type = input<string>();
+  readonly origine = input<string>();
   readonly tri = input<string>();
   /** À partir de 1 dans l'adresse, de 0 dans l'API. */
   readonly page = input<string>();
@@ -38,6 +40,10 @@ export class NoticeListPage {
     ...NOTICE_STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] })),
   ];
   protected readonly types = NOTICE_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }));
+  protected readonly origins = [
+    { value: 'collecte', label: 'Collecte' },
+    { value: 'saisie', label: 'Saisie manuelle' },
+  ];
   protected readonly sorts = [
     { value: DEFAULT_SORT, label: 'Modifiés récemment' },
     { value: 'createdAt,desc', label: 'Créés récemment' },
@@ -46,7 +52,15 @@ export class NoticeListPage {
   ];
   protected readonly sort = computed(() => this.tri() ?? DEFAULT_SORT);
   protected readonly filtered = computed(
-    () => !!(this.q() || this.status() || this.country() || this.category() || this.type()),
+    () =>
+      !!(
+        this.q() ||
+        this.status() ||
+        this.country() ||
+        this.category() ||
+        this.type() ||
+        this.origine()
+      ),
   );
 
   protected readonly notices = httpResource<Page<Notice>>(() => ({
@@ -57,6 +71,7 @@ export class NoticeListPage {
       country: this.country(),
       category: this.category(),
       type: this.type(),
+      collected: COLLECTED[this.origine() ?? ''],
       sort: this.sort(),
       page: pageIndex(this.page()),
     }),

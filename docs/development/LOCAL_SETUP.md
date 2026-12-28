@@ -43,6 +43,7 @@ $octets = New-Object byte[] 32
 | `JOBKIBAR_JWT_SECRET` | Clé de signature, 32 caractères au moins |
 | `JOBKIBAR_JWT_ACCESS_TTL`, `JOBKIBAR_JWT_REFRESH_TTL` | Durées de vie des jetons (`PT15M`, `P7D`) |
 | `JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL`, `_PASSWORD`, `_NAME` | Premier administrateur (étape 5) |
+| `JOBKIBAR_COLLECTOR_KEY` | Clé du programme de collecte, 32 caractères au moins ; vide : collecte fermée (voir [COLLECTION.md](COLLECTION.md)) |
 | `JOBKIBAR_OPENAPI_ENABLED` | Active Swagger hors développement ; `false` par défaut |
 
 `.env` est ignoré par Git et ne doit jamais être versionné. Une variable d'environnement Windows du même nom
