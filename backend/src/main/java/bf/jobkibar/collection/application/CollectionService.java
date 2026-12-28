@@ -4,6 +4,7 @@ import bf.jobkibar.collection.application.CollectionResult.Outcome;
 import bf.jobkibar.common.api.SortRules;
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.common.exception.FieldViolation;
+import bf.jobkibar.common.security.CollectorProperties;
 import bf.jobkibar.recruitment.application.CollectedNotice;
 import bf.jobkibar.recruitment.application.NoticeAdministrationService;
 import bf.jobkibar.recruitment.application.NoticeRequest;
@@ -13,6 +14,7 @@ import bf.jobkibar.reference.domain.Country;
 import bf.jobkibar.reference.domain.Organization;
 import bf.jobkibar.reference.domain.Source;
 import java.net.URI;
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -28,12 +30,17 @@ import org.springframework.util.StringUtils;
 @Transactional(readOnly = true)
 public class CollectionService {
 
+    private static final Duration LIMIT_PERIOD = Duration.ofHours(24);
+
     private final ReferenceLookup references;
     private final NoticeAdministrationService notices;
+    private final CollectorProperties properties;
 
-    CollectionService(ReferenceLookup references, NoticeAdministrationService notices) {
+    CollectionService(ReferenceLookup references, NoticeAdministrationService notices,
+            CollectorProperties properties) {
         this.references = references;
         this.notices = notices;
+        this.properties = properties;
     }
 
     public Page<CollectionSourceResponse> sources(Pageable pageable) {
@@ -59,6 +66,11 @@ public class CollectionService {
                 source.getId(), offer.sourceUrl(), offer.publicationDate(), offer.type(), offer.deadline(),
                 offer.positionCount(), offer.educationLevel(), offer.locality(), offer.applicationUrl(), null),
                 offer.reference(), offer.organizationName());
+        // Contrôlé après l'enregistrement, que l'exception annule : une offre déjà connue n'est jamais refusée.
+        if (notice.created() && notices.countCollectedWithin(LIMIT_PERIOD) > properties.dailyLimit()) {
+            throw ApiException.tooManyRequests("La limite de " + properties.dailyLimit()
+                    + " brouillons collectés en 24 heures est atteinte.", Duration.ofHours(1));
+        }
         return new CollectionResult(notice.created() ? Outcome.CREATED : Outcome.ALREADY_KNOWN,
                 notice.id(), notice.title());
     }

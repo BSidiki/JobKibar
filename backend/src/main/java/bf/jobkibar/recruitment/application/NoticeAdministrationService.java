@@ -18,6 +18,7 @@ import bf.jobkibar.recruitment.infrastructure.NoticeEventRepository;
 import bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository;
 import bf.jobkibar.reference.application.ReferenceLookup;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -112,6 +113,11 @@ public class NoticeAdministrationService {
                         StringUtils.hasText(organizationName) ? organizationName.strip() : null)));
         record(notice, NoticeEvent.COLLECT, null, null, null, now);
         return new CollectedNotice(notice.getId(), notice.getTitle(), true);
+    }
+
+    /** Brouillons déposés par la collecte pendant cette durée, jusqu'à maintenant. */
+    public long countCollectedWithin(Duration period) {
+        return notices.countCollectedSince(clock.instant().minus(period));
     }
 
     @Transactional

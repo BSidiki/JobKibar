@@ -54,6 +54,9 @@ Content-Type: application/json
 
 Envoyer ensuite `Authorization: Bearer <accessToken>`.
 
+Après 5 échecs sur un même compte, ou 20 au total, depuis une même adresse IP, la réponse est 429 pendant 15 minutes au
+plus, même avec le bon mot de passe. `Retry-After` donne l'attente en secondes.
+
 Pour renouveler, envoyer `{"refreshToken": "q3V..."}` à `/api/v1/auth/refresh` et remplacer **les deux** jetons.
 Un jeton de renouvellement ne sert qu'une fois : le présenter de nouveau ferme la session. Le client ne doit donc
 jamais lancer deux renouvellements en parallèle.
@@ -189,4 +192,5 @@ sur `code`, qui est stable.
 | 404 | `NOT_FOUND` | Ressource ou route introuvable |
 | 405, 406, 415 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | Requête incompatible |
 | 409 | `CONFLICT` | Doublon, contrainte d'intégrité, version périmée ou action impossible au statut actuel |
+| 429 | `TOO_MANY_REQUESTS` | Trop d'échecs de connexion, ou limite quotidienne de la collecte atteinte ; voir `Retry-After` |
 | 500 | `INTERNAL_ERROR` | Erreur interne, détaillée uniquement dans les journaux |

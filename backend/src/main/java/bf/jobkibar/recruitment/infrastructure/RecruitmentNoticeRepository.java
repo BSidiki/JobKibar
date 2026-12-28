@@ -2,6 +2,7 @@ package bf.jobkibar.recruitment.infrastructure;
 
 import bf.jobkibar.recruitment.domain.NoticeStatus;
 import bf.jobkibar.recruitment.domain.RecruitmentNotice;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +23,9 @@ public interface RecruitmentNoticeRepository
     Page<RecruitmentNotice> findAll(Specification<RecruitmentNotice> spec, Pageable pageable);
 
     List<RecruitmentNotice> findByStatusAndDeadlineBefore(NoticeStatus status, LocalDate date);
+
+    @Query("select count(n) from RecruitmentNotice n where n.collected.collectedAt > :since")
+    long countCollectedSince(Instant since);
 
     /**
      * Avis déjà connu pour cette offre, quel que soit son statut : un avis rejeté n'est pas proposé de nouveau.

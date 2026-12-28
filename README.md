@@ -62,6 +62,7 @@ JobKibar/
 - [Décisions d'architecture](docs/architecture/DECISIONS.md)
 - [Architecture de l'administration web](docs/architecture/ADMIN_WEB.md)
 - [Installation locale](docs/development/LOCAL_SETUP.md)
+- [Mise en ligne](docs/deployment/PRODUCTION.md)
 - [Plan de développement](docs/plan/ROADMAP.md)
 - [Spécification MVP](docs/specifications/MVP.md)
 - [Conventions de contribution](docs/CONTRIBUTING.md)

@@ -14,7 +14,7 @@ class CollectorPropertiesTest {
     @DisplayName("Sans clé configurée, aucune valeur n'ouvre la collecte")
     void closedWithoutKey() {
         for (String missing : new String[] {null, "", "  "}) {
-            CollectorProperties properties = new CollectorProperties(missing);
+            CollectorProperties properties = new CollectorProperties(missing, 1);
             assertThat(properties.accepts("")).isFalse();
             assertThat(properties.accepts(KEY)).isFalse();
         }
@@ -22,7 +22,7 @@ class CollectorPropertiesTest {
 
     @Test
     void acceptsOnlyTheExactKey() {
-        CollectorProperties properties = new CollectorProperties(KEY);
+        CollectorProperties properties = new CollectorProperties(KEY, 1);
         assertThat(properties.accepts(KEY)).isTrue();
         assertThat(properties.accepts(KEY + "0")).isFalse();
         assertThat(properties.accepts(KEY.toUpperCase())).isFalse();
@@ -30,8 +30,10 @@ class CollectorPropertiesTest {
 
     @Test
     void refusesWeakKeyAndNeverPrintsIt() {
-        assertThatIllegalArgumentException().isThrownBy(() -> new CollectorProperties("A_REMPLACER"))
+        assertThatIllegalArgumentException().isThrownBy(() -> new CollectorProperties("A_REMPLACER", 1))
                 .withMessageContaining("JOBKIBAR_COLLECTOR_KEY");
-        assertThat(new CollectorProperties(KEY).toString()).doesNotContain(KEY);
+        assertThatIllegalArgumentException().isThrownBy(() -> new CollectorProperties(KEY, 0))
+                .withMessageContaining("JOBKIBAR_COLLECTOR_DAILY_LIMIT");
+        assertThat(new CollectorProperties(KEY, 1).toString()).doesNotContain(KEY);
     }
 }

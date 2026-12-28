@@ -2,10 +2,12 @@ package bf.jobkibar.identity.api;
 
 import bf.jobkibar.identity.application.AuthService;
 import bf.jobkibar.identity.application.LoginRequest;
+import bf.jobkibar.identity.application.LoginThrottle;
 import bf.jobkibar.identity.application.RefreshRequest;
 import bf.jobkibar.identity.application.TokenResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -22,15 +24,19 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final LoginThrottle loginThrottle;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, LoginThrottle loginThrottle) {
         this.authService = authService;
+        this.loginThrottle = loginThrottle;
     }
 
     @PostMapping("/login")
-    @Operation(summary = "Connecter un administrateur")
-    public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
-        return uncached(authService.login(request));
+    @Operation(summary = "Connecter un administrateur",
+            description = "Après plusieurs échecs, répond 429 avec le délai d'attente dans l'en-tête Retry-After.")
+    public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        return uncached(loginThrottle.guard(
+                http.getRemoteAddr(), request.email(), () -> authService.login(request)));
     }
 
     @PostMapping("/refresh")
