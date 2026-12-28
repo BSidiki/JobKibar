@@ -15,6 +15,16 @@ String noticeTypeLabel(AppLocalizations l10n, NoticeType type) =>
       NoticeType.consultance => l10n.typeConsultance,
     };
 
+String reportReasonLabel(AppLocalizations l10n, ReportReason reason) =>
+    switch (reason) {
+      ReportReason.deadline => l10n.reasonDeadline,
+      ReportReason.link => l10n.reasonLink,
+      ReportReason.details => l10n.reasonDetails,
+      ReportReason.closed => l10n.reasonClosed,
+      ReportReason.fraud => l10n.reasonFraud,
+      ReportReason.other => l10n.reasonOther,
+    };
+
 /// Jours restants avant la date limite, incluse et comptée en UTC comme sur le serveur.
 int daysLeft(DateTime deadline, DateTime now) {
   final today = now.toUtc();

@@ -1,0 +1,96 @@
+<div class="page-head">
+  <h1>Signalements</h1>
+</div>
+
+<nav class="tabs" aria-label="Filtrer par état">
+  @for (tab of tabs; track tab.label) {
+    <a
+      routerLink="/signalements"
+      [queryParams]="{ status: tab.value, page: null }"
+      queryParamsHandling="merge"
+      [class.current]="status() === tab.value"
+      [attr.aria-current]="status() === tab.value ? 'true' : null"
+      >{{ tab.label }}</a
+    >
+  }
+</nav>
+
+<div class="field reason">
+  <label for="reason">Motif</label>
+  <select id="reason" #reasonField (change)="filterReason(reasonField.value)">
+    <option value="">Tous</option>
+    @for (reason of reasons; track reason) {
+      <option [value]="reason" [selected]="reason === motif()">{{ reasonLabels[reason] }}</option>
+    }
+  </select>
+</div>
+
+@if (error(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="reports.reload()">Réessayer</button></div>
+  </div>
+} @else if (shown(); as result) {
+  <p class="count muted" role="status">
+    {{ result.totalElements }} signalement{{ result.totalElements > 1 ? 's' : '' }}
+  </p>
+  @if (result.content.length) {
+    <div class="list" [class.loading]="reports.isLoading()" [attr.aria-busy]="reports.isLoading()">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Avis</th>
+            <th scope="col">Problème signalé</th>
+            <th scope="col">Reçu le</th>
+            <th scope="col">État</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (report of result.content; track report.id) {
+            <tr>
+              <td class="title">
+                <a [routerLink]="['/avis', report.noticeId]">{{ report.noticeTitle }}</a>
+                <div><app-status-badge [status]="report.noticeStatus" /></div>
+              </td>
+              <td class="problem">
+                <strong>{{ reasonLabels[report.reason] }}</strong>
+                @if (report.message) {
+                  <p [textContent]="report.message"></p>
+                }
+              </td>
+              <td data-label="Reçu le" class="date">{{ report.createdAt | date: 'd MMM y' }}</td>
+              <td data-label="État">
+                {{ statusLabels[report.status] }}
+                @if (report.handledAt) {
+                  <div class="muted">
+                    {{ report.handledByName }}, le {{ report.handledAt | date: 'd MMM y' }}
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="result" />
+  } @else {
+    <div class="card empty">
+      @if (result.totalElements > 0) {
+        <p>Cette page n'existe plus.</p>
+        <a
+          class="button"
+          routerLink="/signalements"
+          [queryParams]="{ page: null }"
+          queryParamsHandling="merge"
+          >Revenir à la première page</a
+        >
+      } @else if (!status() && !motif()) {
+        <p>Aucun signalement à traiter.</p>
+      } @else {
+        <p>Aucun signalement ne correspond à ces filtres.</p>
+      }
+    </div>
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}

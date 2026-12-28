@@ -5,6 +5,7 @@ import { Router, provideRouter, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app.routes';
 import { authInterceptor } from '../core/auth-interceptor';
+import { REPORTS_URL } from '../core/reports';
 import { Account } from '../core/models';
 
 const ACCOUNTS = '/api/v1/admin/users';
@@ -50,7 +51,11 @@ describe('Comptes', () => {
   };
 
   beforeEach(() => localStorage.clear());
-  afterEach(() => backend.verify());
+  afterEach(() => {
+    // Compteur de signalements de l'en-tête, sans rapport avec les comptes.
+    backend.match((request) => request.url === REPORTS_URL);
+    backend.verify();
+  });
 
   const root = () => harness.fixture.nativeElement as HTMLElement;
   const settle = async () => {

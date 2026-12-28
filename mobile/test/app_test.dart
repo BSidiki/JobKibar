@@ -203,6 +203,72 @@ void main() {
     expect(find.text('Réessayer'), findsNothing);
   });
 
+  Future<void> openReport(WidgetTester tester) async {
+    await tester.tap(find.text('Avis numéro 0'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Signaler une information incorrecte'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Signaler une information incorrecte'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapVisible(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('un signalement est envoyé sans précision, puis confirmé', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openReport(tester);
+    await tapVisible(tester, 'Envoyer le signalement');
+    expect(find.text('Choisissez le problème.'), findsOneWidget);
+    await tapVisible(tester, 'La date limite est fausse');
+    await tapVisible(tester, 'Envoyer le signalement');
+    expect(api.requests.last.path, '/api/v1/public/notices/0/reports');
+    expect(api.reports, [
+      {'reason': 'DATE_LIMITE', 'message': null},
+    ]);
+    expect(find.textContaining('Votre signalement a été'), findsOneWidget);
+    expect(find.text('Signaler une erreur'), findsNothing);
+  });
+
+  testWidgets('« Autre problème » exige une explication', (tester) async {
+    await pumpApp(tester);
+    await openReport(tester);
+    await tapVisible(tester, 'Autre problème');
+    await tapVisible(tester, 'Envoyer le signalement');
+    expect(find.textContaining('Expliquez le problème'), findsOneWidget);
+    expect(api.reports, isEmpty);
+    await tester.enterText(find.byType(TextField), ' Mauvais organisme ');
+    await tapVisible(tester, 'Envoyer le signalement');
+    expect(api.reports, [
+      {'reason': 'AUTRE', 'message': 'Mauvais organisme'},
+    ]);
+  });
+
+  testWidgets('un signalement refusé garde la saisie et dit pourquoi', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openReport(tester);
+    await tapVisible(tester, 'Un lien ne fonctionne pas');
+    await tester.enterText(find.byType(TextField), 'Page introuvable');
+    api.forcedStatus = 0;
+    await tapVisible(tester, 'Envoyer le signalement');
+    expect(find.textContaining('Impossible de joindre'), findsOneWidget);
+    api.forcedStatus = 409;
+    await tapVisible(tester, 'Envoyer le signalement');
+    expect(find.textContaining('déjà été signalé'), findsOneWidget);
+    expect(find.text('Page introuvable'), findsOneWidget);
+  });
+
   testWidgets('petit écran et grands caractères : rien ne déborde', (
     tester,
   ) async {
@@ -224,6 +290,14 @@ void main() {
     await tester.tap(find.text('Avis numéro 1'));
     await tester.pumpAndSettle();
     expect(find.text('Clinique Exemple'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Signaler une information incorrecte'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tapVisible(tester, 'Signaler une information incorrecte');
+    await tapVisible(tester, 'Envoyer le signalement');
+    expect(find.text('Choisissez le problème.'), findsOneWidget);
   });
 
   testWidgets('une version construite sans adresse le dit', (tester) async {

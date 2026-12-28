@@ -19,7 +19,7 @@ const COLLECTED: Record<string, boolean | undefined> = { collecte: true, saisie:
   selector: 'app-notice-list-page',
   imports: [DatePipe, Pagination, RouterLink, StatusBadge],
   templateUrl: './notice-list-page.html',
-  styleUrls: ['../shared/list.css', './notice-list-page.css'],
+  styleUrls: ['../shared/list.css', '../shared/tabs.css', './notice-list-page.css'],
 })
 export class NoticeListPage {
   readonly q = input<string>();

@@ -91,6 +91,7 @@ void main() {
       final expected = {
         0: ApiFailure.offline,
         404: ApiFailure.notFound,
+        409: ApiFailure.conflict,
         429: ApiFailure.busy,
         500: ApiFailure.server,
       };

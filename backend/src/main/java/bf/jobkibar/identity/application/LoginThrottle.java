@@ -1,16 +1,13 @@
 package bf.jobkibar.identity.application;
 
 import bf.jobkibar.common.exception.ApiException;
+import bf.jobkibar.common.security.ClientNetwork;
 import bf.jobkibar.identity.domain.AppUser;
-import java.net.InetAddress;
-import java.net.UnknownHostException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HexFormat;
 import java.util.Map;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -34,7 +31,6 @@ public class LoginThrottle {
     static final Duration PERIOD = Duration.ofMinutes(15);
 
     private static final Logger log = LoggerFactory.getLogger(LoginThrottle.class);
-    private static final int IPV6_NETWORK_BYTES = 8;
 
     private final Clock clock;
     private final Map<String, Counter> counters = new HashMap<>();
@@ -48,7 +44,7 @@ public class LoginThrottle {
      * échoué sur les identifiants : des essais simultanés ne peuvent donc pas dépasser le quota.
      */
     public <T> T guard(String address, String email, Supplier<T> login) {
-        String network = networkOf(address);
+        String network = ClientNetwork.of(address);
         String account = network + ' ' + AppUser.normalizeEmail(email);
         acquire(network, account);
         try {
@@ -105,21 +101,6 @@ public class LoginThrottle {
     private Counter current(String key, Instant now) {
         return counters.compute(key, (ignored, counter) ->
                 counter == null || counter.isOver(now) ? new Counter(now.plus(PERIOD)) : counter);
-    }
-
-    /** Un abonné IPv6 dispose d'un réseau /64 entier : compter par adresse serait sans effet. */
-    private static String networkOf(String address) {
-        if (!address.contains(":")) {
-            return address;
-        }
-        try {
-            byte[] bytes = InetAddress.getByName(address).getAddress();
-            return bytes.length > IPV6_NETWORK_BYTES
-                    ? HexFormat.of().formatHex(Arrays.copyOf(bytes, IPV6_NETWORK_BYTES)) + "/64"
-                    : address;
-        } catch (UnknownHostException ex) {
-            return address;
-        }
     }
 
     private static final class Counter {

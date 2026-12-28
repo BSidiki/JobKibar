@@ -1,0 +1,16 @@
+.reason {
+  max-width: 20rem;
+}
+.problem {
+  width: 35%;
+  overflow-wrap: anywhere;
+}
+.problem p {
+  margin: 0.2rem 0 0;
+  white-space: pre-wrap;
+}
+@media (max-width: 48rem) {
+  .problem {
+    width: auto;
+  }
+}

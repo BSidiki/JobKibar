@@ -51,6 +51,22 @@ enum NoticeType {
       values.where((type) => type.code == code).firstOrNull;
 }
 
+/// Ce qui est incorrect dans un avis, selon le visiteur.
+enum ReportReason {
+  deadline('DATE_LIMITE'),
+  link('LIEN'),
+  details('CONTENU'),
+  closed('OFFRE_CLOSE'),
+  fraud('FRAUDE'),
+
+  /// Le serveur exige des précisions.
+  other('AUTRE');
+
+  const ReportReason(this.code);
+
+  final String code;
+}
+
 /// Avis dans une liste. Une valeur nulle signifie « non communiqué par la source ».
 class NoticeSummary {
   NoticeSummary.fromJson(Json json)

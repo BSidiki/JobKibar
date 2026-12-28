@@ -191,3 +191,38 @@ export interface SourceRequest {
   collectionAuthorized: boolean;
   active: boolean;
 }
+
+export const REPORT_STATUSES = ['A_TRAITER', 'CORRIGE', 'SANS_SUITE'] as const;
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+
+export const REPORT_REASONS = [
+  'DATE_LIMITE',
+  'LIEN',
+  'CONTENU',
+  'OFFRE_CLOSE',
+  'FRAUDE',
+  'AUTRE',
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/** Signalement anonyme d'un visiteur. */
+export interface Report {
+  id: string;
+  noticeId: string;
+  noticeTitle: string;
+  noticeStatus: NoticeStatus;
+  reason: ReportReason;
+  message: string | null;
+  status: ReportStatus;
+  /** Note de l'administrateur. */
+  comment: string | null;
+  handledByName: string | null;
+  handledAt: string | null;
+  createdAt: string;
+}
+
+export interface ReportHandling {
+  ids: string[];
+  outcome: Exclude<ReportStatus, 'A_TRAITER'>;
+  comment: string | null;
+}
