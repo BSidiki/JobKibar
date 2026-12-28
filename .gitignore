@@ -1,0 +1,36 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+
+# Java / Maven / IDE
+**/target/
+.mvn/wrapper/maven-wrapper.jar
+.idea/
+*.iml
+
+# Flutter / Dart
+**/.dart_tool/
+**/.packages
+**/build/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/android/local.properties
+**/ios/Flutter/.last_build_id
+
+# Angular / Node
+**/node_modules/
+**/dist/
+**/.angular/
+
+# Logs and OS
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
