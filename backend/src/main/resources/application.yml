@@ -63,3 +63,4 @@ jobkibar:
       full-name: ${JOBKIBAR_BOOTSTRAP_ADMIN_NAME:}
   collection:
     key: ${JOBKIBAR_COLLECTOR_KEY:}
+    daily-limit: ${JOBKIBAR_COLLECTOR_DAILY_LIMIT:200}

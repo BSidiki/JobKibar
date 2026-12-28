@@ -112,6 +112,29 @@ class AuthenticationIT extends IntegrationTest {
         logout("").andExpect(status().isBadRequest());
     }
 
+    @Test
+    @DisplayName("Après cinq échecs, la connexion est fermée à cette adresse, même avec le bon mot de passe")
+    void throttlesRepeatedFailures() throws Exception {
+        String email = createUser(Roles.ADMIN_RECRUITMENT);
+        for (int i = 0; i < 5; i++) {
+            assertInvalidCredentials(loginFrom("203.0.113.7", email, "mauvais-mot-de-passe"));
+        }
+        loginFrom("203.0.113.7", email, ADMIN_PASSWORD).andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"))
+                .andExpect(jsonPath("$.detail").value("Trop de tentatives de connexion. Réessayez dans 15 minutes."));
+        loginFrom("203.0.113.8", email, ADMIN_PASSWORD).andExpect(status().isOk());
+    }
+
+    private ResultActions loginFrom(String address, String email, String password) throws Exception {
+        return mvc.perform(json(post("/api/v1/auth/login"),
+                "{\"email\": \"" + email + "\", \"password\": \"" + password + "\"}")
+                .with(request -> {
+                    request.setRemoteAddr(address);
+                    return request;
+                }));
+    }
+
     private void disable(String email) {
         AppUser user = users.findByEmail(email).orElseThrow();
         user.disable();

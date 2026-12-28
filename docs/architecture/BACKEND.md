@@ -105,6 +105,17 @@ Une nouvelle route est donc protégée par défaut. Seuls les avis au statut PUB
 BCrypt, coût 12. Compte inconnu, compte désactivé et mot de passe faux renvoient la même réponse.
 Le premier `SUPER_ADMIN` vient de variables d'environnement, sans aucune valeur par défaut.
 
+### Tentatives de connexion
+
+`LoginThrottle` ferme la connexion à une adresse IP pendant 15 minutes au plus, avec une réponse 429, après 5 échecs sur un
+même compte ou 20 échecs tous comptes confondus. Un compte n'est jamais bloqué pour tout le monde : connaître l'e-mail
+d'un administrateur suffirait sinon à l'empêcher de travailler.
+
+- Les compteurs sont en mémoire : avec plusieurs instances de l'API, il faudrait les partager.
+- Plusieurs personnes derrière la même adresse IP partagent le quota de 20 échecs.
+- Derrière un reverse proxy, `SERVER_FORWARD_HEADERS_STRATEGY=native` est indispensable pour lire la véritable adresse. Sans
+  proxy, ne pas l'activer : un client pourrait alors choisir l'adresse annoncée.
+
 ## Erreurs
 
 `GlobalExceptionHandler` traduit toutes les erreurs, y compris celles des filtres de sécurité, au format
@@ -112,7 +123,7 @@ Le premier `SUPER_ADMIN` vient de variables d'environnement, sans aucune valeur 
 
 ## Pas encore en place
 
-- Limitation des tentatives de connexion : à ajouter avant toute exposition sur Internet.
+- Limitation du nombre de requêtes sur la consultation publique.
 - Gestion des comptes administrateurs et changement de mot de passe.
 - Journal d'audit général (principe 10 de `DECISIONS.md`). Les avis ont leur historique (auteur, action, motif, date),
   sans le détail des champs modifiés ; les référentiels n'ont que leurs dates de création et de modification.

@@ -17,6 +17,8 @@ en **brouillon**. Un administrateur les relit, les valide et les publie. JobKiba
   ou saisi à la main. `www.`, `http` ou `https`, les paramètres de suivi (`utm_...`) et l'ancre simple sont ignorés.
 - **Doublons possibles.** La même offre vue sur un autre site est acceptée, puis signalée à l'administrateur sur la page
   de l'avis : même lien d'origine, ou titre proche sans contradiction de pays ni d'organisme.
+- **Quantité limitée.** 200 brouillons créés par période de 24 heures, modifiable avec `JOBKIBAR_COLLECTOR_DAILY_LIMIT`.
+  Au-delà, une nouvelle offre est refusée ; une offre déjà connue est toujours reconnue et ne compte pas.
 
 Avant d'autoriser une source, vérifier ses conditions d'utilisation. L'autorisation est un choix de l'administrateur :
 aucune source n'est autorisée par défaut.
@@ -81,10 +83,10 @@ répond `ALREADY_KNOWN`, sans créer de second brouillon.
 | 400, `errors[].code` = `OutsideSource` | L'adresse n'est pas sur le site de la source |
 | 400, `errors[].code` = `DeadlinePassed` | Offre déjà close |
 | 401 | Clé absente, fausse, ou collecte fermée |
+| 429 | Limite quotidienne atteinte : arrêter et reprendre plus tard |
 | 409 | Dépôt simultané de la même offre : elle est enregistrée une seule fois |
 
 ## Pas encore en place
 
 - La recherche des offres elle-même. Elle demande une API hébergée et accessible du collecteur, en HTTPS.
-- Une limite du nombre de dépôts : à prévoir avant la mise en ligne, avec celle des tentatives de connexion.
 - Le document original (PDF) : il attend le choix du fournisseur S3.

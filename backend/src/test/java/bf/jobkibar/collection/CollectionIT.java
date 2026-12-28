@@ -10,6 +10,7 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -52,6 +53,8 @@ class CollectionIT extends IntegrationTest {
     private EntityManager entityManager;
     @Value("${jobkibar.collection.key}")
     private String key;
+    @Value("${jobkibar.collection.daily-limit}")
+    private int dailyLimit;
 
     private String admin;
     private String sourceId;
@@ -257,6 +260,29 @@ class CollectionIT extends IntegrationTest {
         assertThatThrownBy(() -> jdbc.update("insert into recruitment_notice (status, title, collected_at, collected_url)"
                 + " values ('BROUILLON', 'x', now(), ?)", OFFER + "#haut"))
                 .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("uk_notice_collected");
+    }
+
+    @Test
+    @DisplayName("Au-delà de la limite quotidienne, une nouvelle offre est refusée et une offre connue reste reconnue")
+    void limitsDailyDeposits() throws Exception {
+        deposit(offer("Infirmier")).andExpect(status().isCreated());
+        flush();
+        fillCollection(dailyLimit - 2, "now() - interval '23 hours'");
+        fillCollection(50, "now() - interval '25 hours'");
+        Map<String, Object> last = from(sourceId, "https://exemple.test/derniere");
+        deposit(last).andExpect(status().isCreated());
+        flush();
+
+        deposit(last).andExpect(status().isOk());
+        deposit(from(sourceId, "https://exemple.test/en-trop")).andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "3600"))
+                .andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
+    }
+
+    private void fillCollection(int count, String collectedAt) {
+        jdbc.update("insert into recruitment_notice (status, title, collected_at, collected_url)"
+                + " select 'BROUILLON', 'x', " + collectedAt + ", 'https://exemple.test/' || gen_random_uuid()"
+                + " from generate_series(1, ?)", count);
     }
 
     private void assertOrganization(String name, String countryCode, String expected) throws Exception {

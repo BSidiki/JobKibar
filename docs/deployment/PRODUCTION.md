@@ -1,0 +1,194 @@
+# Mise en ligne
+
+JobKibar tient sur un seul serveur (VPS). Rien n'est déployé automatiquement : chaque mise à jour est lancée à la main.
+
+```text
+Internet ── 443 ── web (Caddy : HTTPS, administration) ── /api ── api (Spring Boot) ── postgres
+                                                                                          │
+                                         stockage S3 d'un autre fournisseur ── chiffré ── backup
+```
+
+Seuls les ports 80 et 443 sont ouverts par JobKibar. La base n'est pas joignable d'Internet.
+
+## 1. À réunir
+
+| Élément | Minimum |
+|---|---|
+| VPS | 2 vCPU, 4 Go de mémoire, 40 Go de disque, Ubuntu 24.04 LTS, une adresse IPv4 et l'accès root |
+| Nom de domaine | Un enregistrement DNS de type **A** vers l'adresse IPv4 du VPS, par exemple `admin.mondomaine.com` |
+| Stockage S3 | Chez un fournisseur **différent** du VPS : un bucket privé et une clé limitée à ce bucket |
+
+Ne pas créer d'enregistrement DNS **AAAA** (IPv6) : JobKibar n'écoute qu'en IPv4.
+
+Avec Backblaze B2, choisir pour le bucket la règle de cycle de vie « Keep only the last version of the file », sinon les
+sauvegardes supprimées continuent d'occuper de la place.
+
+## 2. Préparer le serveur
+
+### Clé SSH, depuis Windows (PowerShell)
+
+```powershell
+ssh-keygen -t ed25519                              # accepter l'emplacement, choisir une phrase secrète
+Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub   # clé publique à donner au fournisseur à la commande
+ssh ubuntu@ADRESSE_IP                              # utilisateur « ubuntu » ou « root » selon le fournisseur
+```
+
+Toutes les commandes qui suivent se tapent sur le serveur, dans cette fenêtre.
+
+### Mises à jour, pare-feu et mémoire d'échange
+
+```bash
+sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y ca-certificates curl git ufw unattended-upgrades
+sudo dpkg-reconfigure -plow unattended-upgrades    # répondre « Yes »
+
+sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+### Connexion par clé seulement
+
+Vérifier d'abord, dans une **seconde** fenêtre PowerShell, que la connexion par clé fonctionne. Sinon, l'accès au serveur
+serait perdu.
+
+```bash
+echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-jobkibar.conf
+sudo sshd -t && sudo systemctl restart ssh
+```
+
+### Docker
+
+Dépôt officiel de Docker ([documentation](https://docs.docker.com/engine/install/ubuntu/)) :
+
+```bash
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" | sudo tee /etc/apt/sources.list.d/docker.list
+sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker $USER
+exit
+```
+
+Se reconnecter pour que l'ajout au groupe `docker` prenne effet. Docker contourne `ufw` pour les ports qu'il publie :
+ne jamais ajouter de ligne `ports` à `postgres` ou à `api`.
+
+## 3. Installer JobKibar
+
+```bash
+git clone https://github.com/BSidiki/JobKibar.git
+cd JobKibar/infrastructure/production
+sh init-env.sh
+nano .env
+```
+
+`init-env.sh` tire tous les secrets au hasard. Il reste à remplir dans `.env` :
+
+| Variable | Valeur |
+|---|---|
+| `JOBKIBAR_DOMAIN` | Le nom de domaine, sans `https://` |
+| `JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL` | E-mail du premier administrateur |
+| `BACKUP_REPOSITORY` | `s3:https://ADRESSE_DU_FOURNISSEUR/NOM_DU_BUCKET/jobkibar` |
+| `BACKUP_S3_KEY_ID`, `BACKUP_S3_SECRET` | Clé d'accès au bucket |
+
+Noter dans un gestionnaire de mots de passe, **hors du serveur** :
+
+- `JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD`, le mot de passe du premier administrateur. L'administration ne permet pas encore
+  de le changer : le remplacer dans `.env` avant le premier démarrage si l'on en préfère un autre (12 à 72 caractères) ;
+- `BACKUP_PASSWORD`, `BACKUP_REPOSITORY` et la clé S3. Sans `BACKUP_PASSWORD`, **aucune sauvegarde n'est lisible**.
+
+Vérifier que le domaine désigne le serveur, puis démarrer. La première fois, compter plusieurs minutes de compilation :
+
+```bash
+getent ahostsv4 admin.mondomaine.com      # doit afficher l'adresse IPv4 du VPS
+sh deploy.sh
+```
+
+`api`, `backup` et `postgres` doivent être `healthy`. Caddy obtient alors le certificat HTTPS tout seul, et le renouvelle.
+
+## 4. Vérifier
+
+1. Ouvrir `https://DOMAINE` et se connecter avec le premier administrateur.
+2. Vider `JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD` dans `.env`, puis lancer `docker compose up -d`.
+3. Lancer `sh restore.sh verify` : la première sauvegarde doit être restaurable.
+4. Surveiller `https://DOMAINE/api/v1/health` avec un service externe : 200 si tout va bien, 503 sinon.
+
+Pour ouvrir la collecte assistée, mettre dans `JOBKIBAR_COLLECTOR_KEY` le résultat de `openssl rand -hex 32`, puis lancer
+`docker compose up -d`. Voir [COLLECTION.md](../development/COLLECTION.md).
+
+## 5. Mettre à jour
+
+```bash
+cd ~/JobKibar && git pull --ff-only
+cd infrastructure/production && sh deploy.sh
+```
+
+`deploy.sh` compile, sauvegarde la base, puis remplace les services, avec une courte coupure, le temps que l'API
+redémarre. Si la sauvegarde échoue, rien n'est remplacé. N'installer que des versions dont `mvnw clean verify` a réussi.
+
+Pour revenir en arrière : `git checkout IDENTIFIANT_DU_COMMIT` puis `sh deploy.sh`. Une migration de base ne s'annule pas :
+si la version retirée en contenait une, restaurer aussi la sauvegarde faite avant la mise à jour.
+
+Une fois par mois : `sudo apt update && sudo apt upgrade`, puis `sudo reboot` si demandé. Les services redémarrent seuls.
+
+## 6. Sauvegardes
+
+Chaque nuit à 2 h (UTC, heure de Ouagadougou), la base est exportée, chiffrée, puis envoyée chez le fournisseur S3. On garde
+les 10 dernières sauvegardes, puis une par jour sur 7 jours, une par semaine sur 4 semaines et une par mois sur 12 mois.
+
+```bash
+docker compose ps backup                          # unhealthy : aucune sauvegarde réussie depuis 26 heures
+docker compose logs --tail 50 backup
+docker compose exec backup backup.sh              # sauvegarder maintenant
+docker compose exec backup restic snapshots       # lister
+```
+
+**Tester la restauration chaque mois**, sans toucher aux données en ligne :
+
+```bash
+sh restore.sh verify
+```
+
+**Revenir à une sauvegarde**, la dernière ou celle dont on donne l'identifiant :
+
+```bash
+sh restore.sh replace
+sh restore.sh replace b4a3fcfc
+```
+
+La base remplacée est conservée sous le nom `jobkibar_avant_DATE`. L'effacer une fois le résultat vérifié :
+`docker compose exec postgres dropdb -U postgres NOM`.
+
+**Serveur perdu** : refaire les étapes 2 et 3 sur un nouveau VPS, en remettant dans `.env` les anciennes valeurs
+`BACKUP_*`, puis lancer aussitôt `sh restore.sh replace`. Modifier enfin l'enregistrement DNS.
+
+## 7. Dépannage
+
+| Symptôme | Vérification |
+|---|---|
+| Le navigateur refuse le certificat | `docker compose logs web` : le DNS doit désigner le serveur, ports 80 et 443 ouverts, y compris chez le fournisseur |
+| `api` reste `unhealthy` | `docker compose logs api` |
+| `backup` est `unhealthy` | `docker compose logs backup` : adresse du dépôt, clé S3, `BACKUP_PASSWORD` |
+| « Trop de tentatives de connexion » | Attendre 15 minutes, ou `docker compose restart api` |
+| Disque plein | `docker system df`, puis `docker image prune` et `docker builder prune` |
+
+Ne **jamais** lancer `docker compose down --volumes` : cette option efface la base.
+
+## Protections en place
+
+- HTTPS obligatoire (HSTS), politique `Content-Security-Policy` sans script externe ni en ligne.
+- Swagger et les routes techniques (`/actuator`) ne sont pas exposés.
+- Conteneurs `web` et `api` sans privilège, en lecture seule ; l'API ne s'exécute pas en root.
+- [Limitation des connexions](../architecture/BACKEND.md#tentatives-de-connexion) et
+  [des dépôts de la collecte](../development/COLLECTION.md#règles-appliquées-par-lapi).
+
+## Pas encore en place
+
+- Changement de mot de passe et gestion des comptes administrateurs.
+- Alerte automatique en cas d'échec de sauvegarde : seul l'état `unhealthy` le signale.
+- Protection des sauvegardes contre un serveur piraté : la clé S3 du serveur permet aussi de les effacer.
+- Environnement STAGING distinct, prévu par [DECISIONS.md](../architecture/DECISIONS.md).

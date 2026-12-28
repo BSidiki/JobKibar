@@ -43,8 +43,9 @@ sont fixées dans `package.json` et `package-lock.json`.
 ## Session
 
 Les deux jetons sont gardés dans `localStorage`, pour que la session soit commune aux onglets. En contrepartie, un script
-malveillant exécuté dans la page pourrait les lire : ne jamais insérer de HTML non maîtrisé ni de script tiers, et prévoir
-une politique `Content-Security-Policy` stricte à la mise en ligne.
+malveillant exécuté dans la page pourrait les lire : ne jamais insérer de HTML non maîtrisé ni de script tiers, et garder
+la politique `Content-Security-Policy` stricte appliquée en production. Elle interdit les scripts en ligne : c'est pourquoi
+`inlineCritical` est désactivé dans `angular.json`.
 
 Un jeton de renouvellement ne sert qu'une fois. Un verrou commun aux onglets (Web Locks) garantit un seul renouvellement
 à la fois. Il n'existe qu'en HTTPS ou sur `localhost`.
@@ -52,7 +53,8 @@ Un jeton de renouvellement ne sert qu'une fois. Un verrou commun aux onglets (We
 ## Accès à l'API
 
 Les appels utilisent des adresses relatives (`/api/v1/...`). En développement, `ng serve` les relaie vers le backend
-(`proxy.conf.mjs`). En production, le reverse proxy devra servir l'administration et l'API sur la même origine et renvoyer
+(`proxy.conf.mjs`). En production, le reverse proxy
+([Caddyfile](../../infrastructure/production/Caddyfile)) sert l'administration et l'API sur la même origine et renvoie
 `index.html` pour toute adresse inconnue hors `/api`. Aucune configuration CORS n'est alors nécessaire.
 
 ## Pas encore en place

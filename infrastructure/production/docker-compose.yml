@@ -1,0 +1,124 @@
+# Production, sur un serveur unique. Procédure : docs/deployment/PRODUCTION.md
+# Toutes les commandes se lancent depuis ce dossier, où se trouve le fichier .env.
+name: jobkibar-production
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "5"}
+
+services:
+  # Seul service joignable depuis Internet. Écoute en IPv4 seulement : Docker masquerait sinon l'adresse des
+  # visiteurs IPv6, dont dépend la limitation des tentatives de connexion.
+  web:
+    <<: *service
+    image: jobkibar-web
+    build: ../../admin-web
+    depends_on:
+      api: {condition: service_healthy}
+    environment:
+      JOBKIBAR_DOMAIN: ${JOBKIBAR_DOMAIN:?Définir JOBKIBAR_DOMAIN dans .env}
+    ports:
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [front]
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+
+  api:
+    <<: *service
+    image: jobkibar-api
+    build: ../../backend
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      JOBKIBAR_DB_HOST: postgres
+      JOBKIBAR_DB_PORT: 5432
+      JOBKIBAR_DB_NAME: ${JOBKIBAR_DB_NAME:-jobkibar}
+      JOBKIBAR_DB_USER: ${JOBKIBAR_DB_USER:-jobkibar_app}
+      JOBKIBAR_DB_PASSWORD: ${JOBKIBAR_DB_PASSWORD:?Définir JOBKIBAR_DB_PASSWORD dans .env}
+      JOBKIBAR_JWT_SECRET: ${JOBKIBAR_JWT_SECRET:?Définir JOBKIBAR_JWT_SECRET dans .env}
+      JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL: ${JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL:-}
+      JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD: ${JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD:-}
+      JOBKIBAR_BOOTSTRAP_ADMIN_NAME: ${JOBKIBAR_BOOTSTRAP_ADMIN_NAME:-}
+      JOBKIBAR_COLLECTOR_KEY: ${JOBKIBAR_COLLECTOR_KEY:-}
+      JOBKIBAR_COLLECTOR_DAILY_LIMIT: ${JOBKIBAR_COLLECTOR_DAILY_LIMIT:-200}
+      # L'adresse du visiteur est lue dans X-Forwarded-For, que Caddy réécrit. À n'activer que derrière un proxy.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    networks: [front, data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
+
+  postgres:
+    <<: *service
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?Définir POSTGRES_SUPERUSER_PASSWORD dans .env}
+      POSTGRES_DB: postgres
+      JOBKIBAR_DB_NAME: ${JOBKIBAR_DB_NAME:-jobkibar}
+      JOBKIBAR_DB_USER: ${JOBKIBAR_DB_USER:-jobkibar_app}
+      JOBKIBAR_DB_PASSWORD: ${JOBKIBAR_DB_PASSWORD:?Définir JOBKIBAR_DB_PASSWORD dans .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    stop_grace_period: 1m
+    healthcheck:
+      # Connexion TCP : le serveur temporaire d'initialisation n'écoute que sur le socket Unix.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$JOBKIBAR_DB_USER\" -d \"$$JOBKIBAR_DB_NAME\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # Une sauvegarde par nuit. « unhealthy » : dépôt inaccessible, ou aucune sauvegarde réussie depuis 26 heures.
+  backup:
+    <<: *service
+    image: jobkibar-backup
+    build: ./backup
+    init: true
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${JOBKIBAR_DB_NAME:-jobkibar}
+      PGUSER: ${JOBKIBAR_DB_USER:-jobkibar_app}
+      PGPASSWORD: ${JOBKIBAR_DB_PASSWORD:?Définir JOBKIBAR_DB_PASSWORD dans .env}
+      RESTIC_REPOSITORY: ${BACKUP_REPOSITORY:?Définir BACKUP_REPOSITORY dans .env}
+      RESTIC_PASSWORD: ${BACKUP_PASSWORD:?Définir BACKUP_PASSWORD dans .env}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET:-}
+    networks: [data, outside]
+    healthcheck:
+      test: ["CMD-SHELL", "find /tmp/last-success -mmin -1560 | grep -q ."]
+      interval: 1m
+      start_period: 3m
+      start_interval: 5s
+
+networks:
+  front:
+  # Sans accès à Internet : la base n'est joignable que par l'API et la sauvegarde.
+  data:
+    internal: true
+  outside:
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:
