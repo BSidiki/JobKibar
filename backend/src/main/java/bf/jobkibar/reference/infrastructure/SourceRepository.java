@@ -16,5 +16,8 @@ public interface SourceRepository extends JpaRepository<Source, UUID>, JpaSpecif
     @EntityGraph(attributePaths = {"country", "organization"})
     Page<Source> findAll(Specification<Source> spec, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"country", "organization"})
+    Page<Source> findByActiveTrueAndCollectionAuthorizedTrue(Pageable pageable);
+
     Optional<Source> findByUrl(String url);
 }

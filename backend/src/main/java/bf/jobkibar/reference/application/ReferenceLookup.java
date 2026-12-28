@@ -1,6 +1,7 @@
 package bf.jobkibar.reference.application;
 
 import bf.jobkibar.common.exception.ApiException;
+import bf.jobkibar.common.exception.FieldViolation;
 import bf.jobkibar.reference.domain.Category;
 import bf.jobkibar.reference.domain.Country;
 import bf.jobkibar.reference.domain.Organization;
@@ -9,8 +10,12 @@ import bf.jobkibar.reference.infrastructure.CategoryRepository;
 import bf.jobkibar.reference.infrastructure.CountryRepository;
 import bf.jobkibar.reference.infrastructure.OrganizationRepository;
 import bf.jobkibar.reference.infrastructure.SourceRepository;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +58,42 @@ public class ReferenceLookup {
     public Source source(UUID id, UUID currentId) {
         return find(sources, Source::isActive, id, currentId,
                 "sourceId", "Cette source n'existe pas ou est désactivée.");
+    }
+
+    /** Sources actives sur lesquelles un administrateur a autorisé la collecte assistée. */
+    public Page<Source> collectableSources(Pageable pageable) {
+        return sources.findByActiveTrueAndCollectionAuthorizedTrue(pageable);
+    }
+
+    public Source collectableSource(UUID id) {
+        return sources.findById(id)
+                .filter(source -> source.isActive() && source.isCollectionAuthorized())
+                .orElseThrow(() -> ApiException.invalid(List.of(new FieldViolation("sourceId",
+                        "CollectionNotAuthorized", "La collecte n'est pas autorisée sur cette source."))));
+    }
+
+    public Country countryByCode(String code) {
+        return code == null ? null : countries.findByCode(code).filter(Country::isActive)
+                .orElseThrow(() -> ApiException.unknownReference(
+                        "countryCode", "Ce pays n'existe pas ou est désactivé."));
+    }
+
+    public Category categoryByCode(String code) {
+        return code == null ? null : categories.findByCode(code).filter(Category::isActive)
+                .orElseThrow(() -> ApiException.unknownReference(
+                        "categoryCode", "Cette catégorie n'existe pas ou est désactivée."));
+    }
+
+    /**
+     * Organisme actif portant exactement ce nom ou ce sigle, et compatible avec le pays s'il est connu.
+     * Vide en cas d'absence ou d'hésitation : c'est alors à un administrateur de choisir.
+     */
+    public Optional<Organization> organizationNamed(String name, Country country) {
+        List<Organization> matches = organizations.findActiveNamed(name.strip()).stream()
+                .filter(organization -> country == null || organization.getCountry() == null
+                        || organization.getCountry().getId().equals(country.getId()))
+                .toList();
+        return matches.size() == 1 ? Optional.of(matches.getFirst()) : Optional.empty();
     }
 
     private static <T> T find(JpaRepository<T, UUID> repository, Predicate<T> active, UUID id, UUID currentId,

@@ -6,6 +6,7 @@ import bf.jobkibar.reference.domain.Country;
 import bf.jobkibar.reference.domain.Organization;
 import bf.jobkibar.reference.domain.Source;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -89,6 +90,10 @@ public class RecruitmentNotice extends AuditableEntity {
     @Column(name = "published_at")
     private Instant publishedAt;
 
+    /** Absent pour un avis saisi à la main. */
+    @Embedded
+    private CollectedOrigin collected;
+
     /** Titre, localité et description normalisés, calculés par PostgreSQL ; sert uniquement à la recherche. */
     @Column(name = "search_text", insertable = false, updatable = false)
     private String searchText;
@@ -98,6 +103,12 @@ public class RecruitmentNotice extends AuditableEntity {
 
     public RecruitmentNotice(NoticeContent content) {
         update(content);
+    }
+
+    /** Brouillon déposé par la collecte assistée. */
+    public RecruitmentNotice(NoticeContent content, CollectedOrigin collected) {
+        this(content);
+        this.collected = collected;
     }
 
     public final void update(NoticeContent content) {
@@ -240,6 +251,10 @@ public class RecruitmentNotice extends AuditableEntity {
 
     public String getApplicationUrl() {
         return applicationUrl;
+    }
+
+    public CollectedOrigin getCollected() {
+        return collected;
     }
 
     public UUID getValidatedBy() {

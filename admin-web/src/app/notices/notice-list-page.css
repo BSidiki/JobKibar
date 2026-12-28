@@ -25,14 +25,23 @@
 }
 .filters {
   display: grid;
-  grid-template-columns: minmax(17rem, 1.8fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.75rem 1rem;
+}
+.search {
+  grid-column: 1 / -1;
+}
+.title .collected {
+  display: inline-block;
+  margin-top: 0.25rem;
+  padding: 0 0.5rem;
+  color: var(--primary-dark);
+  font-size: 0.8125rem;
+  background: var(--primary-soft);
+  border-radius: 99px;
 }
 @media (max-width: 62rem) {
   .filters {
     grid-template-columns: 1fr 1fr;
-  }
-  .search {
-    grid-column: 1 / -1;
   }
 }

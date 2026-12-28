@@ -76,10 +76,24 @@ export interface Notice extends NoticeRequest {
   validatedByName: string | null;
   validatedAt: string | null;
   publishedAt: string | null;
+  /** Dépôt par la collecte assistée ; absent pour un avis saisi à la main. */
+  collectedAt: string | null;
+  /** Nom de l'organisme tel qu'écrit par la source collectée. */
+  collectedOrganization: string | null;
   missingFields: string[];
   allowedActions: NoticeAction[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** Avis qui décrit peut-être la même offre. */
+export interface NoticeDuplicate {
+  id: string;
+  title: string;
+  status: NoticeStatus;
+  organizationName: string | null;
+  sourceName: string | null;
+  deadline: string | null;
 }
 
 export interface NoticeEvent {
