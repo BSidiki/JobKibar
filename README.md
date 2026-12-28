@@ -84,4 +84,4 @@ JobKibar/
 
 Le backend (référentiels, authentification, avis de recrutement) et une première administration web (connexion, saisie,
 vérification et publication des avis) sont en place. L'application Android permet la consultation sans compte : recherche,
-filtres et détail des avis. Le stockage des documents, les traductions et les comptes candidats restent à développer.
+filtres, détail des avis et signalement d'une information incorrecte. Le stockage des documents, les traductions et les comptes candidats restent à développer.

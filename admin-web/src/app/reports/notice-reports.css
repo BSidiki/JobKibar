@@ -1,0 +1,47 @@
+:host {
+  display: block;
+}
+:host:has(section, .alert) {
+  margin-bottom: 1.25rem;
+}
+section > p {
+  margin: 0 0 1rem;
+}
+form {
+  display: grid;
+  gap: 1rem;
+}
+ul {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.7rem;
+}
+input[type='checkbox'] {
+  width: 1.15rem;
+  min-height: 1.15rem;
+  height: 1.15rem;
+  margin: 0.2rem 0 0;
+}
+.message {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+summary {
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+details.after {
+  margin-top: 1.25rem;
+}
+details ul {
+  margin-top: 0.9rem;
+}

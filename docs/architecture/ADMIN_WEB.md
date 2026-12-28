@@ -13,6 +13,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `auth` | Connexion, compte de la personne connectée |
 | `notices` | Liste, saisie, relecture et changements de statut des avis |
 | `accounts` | Comptes administrateurs, réservés au SUPER_ADMIN |
+| `reports` | Liste des signalements, et leur traitement sur la page d'un avis |
 | `references` | Listes, ajout, modification et désactivation des organismes et des sources |
 
 ## Écrans
@@ -22,8 +23,9 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/connexion` | Connexion |
 | `/avis` | Liste, filtres et tri, conservés dans l'adresse |
 | `/avis/nouveau` | Saisie ; un organisme ou une source absents peuvent être ajoutés sans quitter la page |
-| `/avis/:id` | Relecture, doublons possibles, actions et historique |
+| `/avis/:id` | Relecture, doublons possibles, signalements, actions et historique |
 | `/avis/:id/modifier` | Modification, aux statuts BROUILLON et A_VERIFIER |
+| `/signalements` | Signalements des visiteurs, d'abord ceux à traiter ; leur nombre est affiché dans le menu |
 | `/organismes`, `/sources` | Recherche, filtres, ajout, modification, désactivation et réactivation |
 | `/comptes`, `/comptes/:id` | Comptes : création, rôles, mot de passe provisoire, désactivation, historique |
 | `/mon-compte` | Changement de son mot de passe ; seule page ouverte tant qu'il est provisoire |
@@ -42,6 +44,8 @@ sont fixées dans `package.json` et `package-lock.json`.
 - Corriger le nom d'un organisme ou d'une source le corrige aussi sur les avis déjà publiés, sans nouvelle validation.
 - L'API ne contrôle pas de version pour les organismes et les sources : si deux personnes modifient la même fiche en même
   temps, le dernier enregistrement l'emporte. La désactivation relit la fiche juste avant l'envoi.
+- Un signalement se traite sur la page de son avis. Le marquer comme corrigé ne corrige pas l'avis : il faut suspendre
+  celui-ci, le corriger, puis le valider de nouveau.
 
 ## Session
 

@@ -18,6 +18,9 @@ class FakeApi {
   Future<void> Function(Uri uri)? gate;
   final List<Uri> requests = [];
 
+  /// Corps des signalements acceptés.
+  final List<Object?> reports = [];
+
   late final ApiClient client = ApiClient(
     Uri.parse('https://api.exemple.test'),
     httpClient: MockClient(_handle),
@@ -59,6 +62,12 @@ class FakeApi {
         'sourceUrl': 'https://exemple.test/avis/$id',
         'applicationUrl': null,
       }),
+      ['api', 'v1', 'public', 'notices', _, 'reports']
+          when request.method == 'POST' =>
+        () {
+          reports.add(jsonDecode(request.body));
+          return http.Response('', 204);
+        }(),
       _ => http.Response('{}', 404),
     };
   }

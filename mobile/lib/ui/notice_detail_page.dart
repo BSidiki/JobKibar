@@ -7,6 +7,7 @@ import 'deadline_text.dart';
 import 'formats.dart';
 import 'links.dart';
 import 'message_view.dart';
+import 'report_page.dart';
 
 class NoticeDetailPage extends StatefulWidget {
   const NoticeDetailPage({
@@ -44,6 +45,20 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
     }
   }
 
+  Future<void> _report() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ReportPage(api: widget.api, noticeId: widget.noticeId),
+      ),
+    );
+    if ((sent ?? false) && mounted) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).reportSent)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final notice = _notice;
@@ -52,7 +67,11 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
       appBar: AppBar(title: Text(AppLocalizations.of(context).noticeTitle)),
       body: SafeArea(
         child: notice != null
-            ? _NoticeBody(notice: notice, openLink: widget.openLink)
+            ? _NoticeBody(
+                notice: notice,
+                openLink: widget.openLink,
+                onReport: _report,
+              )
             : failure != null
             ? FailureView(failure: failure, onRetry: _load)
             : const Center(child: CircularProgressIndicator()),
@@ -62,10 +81,15 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
 }
 
 class _NoticeBody extends StatelessWidget {
-  const _NoticeBody({required this.notice, required this.openLink});
+  const _NoticeBody({
+    required this.notice,
+    required this.openLink,
+    required this.onReport,
+  });
 
   final NoticeDetail notice;
   final OpenLink openLink;
+  final VoidCallback onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -122,6 +146,19 @@ class _NoticeBody extends StatelessWidget {
           ),
         const SizedBox(height: 24),
         for (final (label, value) in facts) _Fact(label: label, value: value),
+        const SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: onReport,
+            // Aligné sur le texte de la page.
+            style: TextButton.styleFrom(
+              padding: const EdgeInsetsDirectional.only(end: 12),
+            ),
+            icon: const Icon(Icons.flag_outlined),
+            label: Text(l10n.reportAction),
+          ),
+        ),
         const SizedBox(height: 24),
         Text(
           l10n.descriptionTitle,

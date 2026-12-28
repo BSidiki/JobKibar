@@ -16,6 +16,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET | `/api/v1/public/categories` | Public |
 | GET | `/api/v1/public/organizations` | Public |
 | GET | `/api/v1/public/notices`, `/{id}` | Public : avis publiés et encore ouverts |
+| POST | `/api/v1/public/notices/{id}/reports` | Public : signaler une information incorrecte |
 | GET | `/api/v1/admin/countries`, `/{id}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST, PUT | `/api/v1/admin/countries`, `/{id}` | SUPER_ADMIN |
 | GET, POST, PUT | `/api/v1/admin/categories`, `/{id}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
@@ -25,6 +26,8 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/admin/notices/{id}/transitions` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/notices/{id}/history` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/notices/{id}/duplicates` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET | `/api/v1/admin/reports` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| POST | `/api/v1/admin/reports/handling` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, POST, PUT | `/api/v1/admin/users`, `/{id}` | SUPER_ADMIN |
 | POST | `/api/v1/admin/users/{id}/deactivate`, `/reactivate`, `/reset-password` | SUPER_ADMIN |
 | GET | `/api/v1/admin/users/{id}/history` | SUPER_ADMIN |
@@ -186,6 +189,22 @@ Filtres combinables de `GET /api/v1/public/notices`, également acceptés par `/
 Les textes sont comparés sans tenir compte de la casse ni des accents. Tris publics : `publishedAt` (par défaut, du plus
 récent au plus ancien), `publicationDate`, `deadline`, `title`.
 
+## Signalements
+
+`POST /api/v1/public/notices/{id}/reports`, sans compte, avec `{"reason": "DATE_LIMITE", "message": null}`. Réponse 204.
+
+- `reason` : `DATE_LIMITE`, `LIEN`, `CONTENU` (autre information fausse), `OFFRE_CLOSE`, `FRAUDE` ou `AUTRE`.
+- `message` : texte brut, 1 000 caractères au plus, obligatoire pour `AUTRE`.
+- 404 si l'avis n'est pas visible du public ; 409 s'il a déjà 20 signalements à traiter ; 429 après 20 signalements en une
+  heure depuis la même adresse IP.
+
+`GET /api/v1/admin/reports` accepte les filtres `status` et `reason`, répétables, et `noticeId`. Tris : `createdAt` (par
+défaut, du plus récent au plus ancien) et `handledAt`.
+
+`POST /api/v1/admin/reports/handling` avec `{"ids": ["..."], "outcome": "CORRIGE", "comment": null}` : `CORRIGE` ou
+`SANS_SUITE`. Réponse 204. Le traitement est définitif et ne modifie pas l'avis. Si l'un des signalements est déjà traité,
+la réponse est 409 et aucun n'est changé.
+
 ## Pagination, tri et filtres
 
 | Paramètre | Rôle |
@@ -230,6 +249,6 @@ sur `code`, qui est stable.
 | 403 | `ACCESS_DENIED` | Rôle insuffisant |
 | 404 | `NOT_FOUND` | Ressource ou route introuvable |
 | 405, 406, 415 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | Requête incompatible |
-| 409 | `CONFLICT` | Doublon, contrainte d'intégrité, version périmée ou action impossible au statut actuel |
-| 429 | `TOO_MANY_REQUESTS` | Trop d'échecs de connexion, ou limite quotidienne de la collecte atteinte ; voir `Retry-After` |
+| 409 | `CONFLICT` | Doublon, contrainte d'intégrité, version périmée, action impossible au statut actuel, ou avis déjà très signalé |
+| 429 | `TOO_MANY_REQUESTS` | Trop d'échecs de connexion ou de signalements, ou limite quotidienne de la collecte atteinte ; voir `Retry-After` |
 | 500 | `INTERNAL_ERROR` | Erreur interne, détaillée uniquement dans les journaux |

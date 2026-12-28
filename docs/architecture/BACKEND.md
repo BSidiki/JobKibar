@@ -28,7 +28,8 @@ Package racine : `bf.jobkibar`.
 | `reference` | Pays, catégories, organismes, sources |
 | `recruitment` | Avis : saisie, vérification, publication, expiration, historique, consultation publique |
 | `collection` | Dépôt de brouillons par un collecteur externe, sur les sources autorisées (voir [COLLECTION.md](../development/COLLECTION.md)) |
-| `document`, `translation`, `notification`, `subscription`, `payment`, `advertising`, `moderation`, `reporting`, `common.storage` | Réservés : seulement un `package-info.java` décrivant leur rôle |
+| `moderation` | Signalements anonymes d'informations incorrectes et leur traitement |
+| `document`, `translation`, `notification`, `subscription`, `payment`, `advertising`, `reporting`, `common.storage` | Réservés : seulement un `package-info.java` décrivant leur rôle |
 
 ### Couches d'un module
 
@@ -55,6 +56,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V5__seed_categories` | Les 16 catégories validées, en français et en anglais |
 | `V6__add_notice_collection` | Provenance des avis collectés, fonction `url_key`, unicité d'une offre collectée |
 | `V7__add_account_administration` | Mot de passe provisoire, version des jetons, `app_user_event` |
+| `V8__create_notice_report` | `notice_report` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -88,7 +90,7 @@ Une nouvelle route est donc protégée par défaut. Seuls les avis au statut PUB
 | Ressource | SUPER_ADMIN | ADMIN_RECRUITMENT | ADMIN_COMMERCIAL |
 |---|---|---|---|
 | Pays | Lecture et écriture | Lecture | Aucun |
-| Catégories, organismes, sources, avis | Lecture et écriture | Lecture et écriture | Aucun |
+| Catégories, organismes, sources, avis, signalements | Lecture et écriture | Lecture et écriture | Aucun |
 | Comptes | Lecture et écriture | Aucun | Aucun |
 
 Personne ne peut se désactiver ni changer ses propres rôles, et il reste toujours un SUPER_ADMIN actif.
@@ -127,6 +129,13 @@ d'un administrateur suffirait sinon à l'empêcher de travailler.
 - Plusieurs personnes derrière la même adresse IP partagent le quota de 20 échecs.
 - Derrière un reverse proxy, `SERVER_FORWARD_HEADERS_STRATEGY=native` est indispensable pour lire la véritable adresse. Sans
   proxy, ne pas l'activer : un client pourrait alors choisir l'adresse annoncée.
+
+### Signalements
+
+Un signalement ne retire ni ne modifie jamais un avis : un administrateur décide. Ni l'adresse IP ni aucun identifiant du
+visiteur n'est enregistré ; l'adresse sert seulement au compteur en mémoire de `ReportThrottle` (20 signalements par heure,
+seuil large car les opérateurs mobiles partagent une adresse entre beaucoup d'abonnés). Un avis accepte au plus 20
+signalements à traiter. Les réserves indiquées pour les tentatives de connexion valent aussi ici.
 
 ## Erreurs
 

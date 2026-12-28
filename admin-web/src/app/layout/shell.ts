@@ -3,6 +3,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Flash } from '../core/flash';
+import { Reports } from '../core/reports';
 import { Session } from '../core/session';
 
 @Component({
@@ -14,6 +15,8 @@ import { Session } from '../core/session';
 export class Shell {
   protected readonly session = inject(Session);
   protected readonly flash = inject(Flash);
+  private readonly reports = inject(Reports);
+  protected readonly pendingReports = this.reports.pendingCount;
   private readonly router = inject(Router);
 
   constructor() {
@@ -35,6 +38,7 @@ export class Shell {
           this.flash.clear();
         }
         shown = this.flash.message();
+        this.reports.refreshCount();
       });
   }
 

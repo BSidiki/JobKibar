@@ -50,6 +50,12 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'signalements',
+        title: 'Signalements',
+        canActivate: [canManageNotices],
+        loadComponent: () => import('./reports/report-list-page').then((m) => m.ReportListPage),
+      },
+      {
         path: 'organismes',
         title: 'Organismes',
         canActivate: [canManageNotices],

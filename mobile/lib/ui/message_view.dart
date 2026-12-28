@@ -83,5 +83,6 @@ String failureText(AppLocalizations l10n, ApiFailure failure) =>
       ApiFailure.offline => l10n.errorOffline,
       ApiFailure.notFound => l10n.errorNotFound,
       ApiFailure.busy => l10n.errorBusy,
-      ApiFailure.server => l10n.errorServer,
+      // Seul un signalement peut être refusé ainsi, et sa page l'explique elle-même.
+      ApiFailure.conflict || ApiFailure.server => l10n.errorServer,
     };

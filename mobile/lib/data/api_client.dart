@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import 'models.dart';
 import 'notice_query.dart';
 
-enum ApiFailure { offline, notFound, busy, server }
+enum ApiFailure { offline, notFound, conflict, busy, server }
 
 class ApiException implements Exception {
   const ApiException(this.failure);
@@ -17,7 +17,7 @@ class ApiException implements Exception {
   String toString() => 'ApiException(${failure.name})';
 }
 
-/// Consultation publique de l'API JobKibar, sans compte.
+/// Consultation publique et signalements, sans compte.
 class ApiClient {
   ApiClient(
     this.baseUrl, {
@@ -59,6 +59,29 @@ class ApiClient {
   Future<NoticeDetail> notice(String id) =>
       _get(['notices', id], const {}, NoticeDetail.fromJson);
 
+  /// Signale une information incorrecte, sans compte.
+  Future<void> report(
+    String noticeId,
+    ReportReason reason,
+    String message,
+  ) async {
+    final body = jsonEncode({
+      'reason': reason.code,
+      'message': message.isEmpty ? null : message,
+    });
+    await _send(
+      () => _http.post(
+        _uri(['notices', noticeId, 'reports']),
+        headers: const {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: body,
+      ),
+      expectedStatus: 204,
+    );
+  }
+
   Future<List<Reference>> _references(String path) => _get(
     [path],
     const {
@@ -67,40 +90,31 @@ class ApiClient {
     (json) => PageOf.fromJson(json, Reference.fromJson).content,
   );
 
+  Uri _uri(
+    List<String> path, [
+    Map<String, List<String>> parameters = const {},
+  ]) => baseUrl.replace(
+    pathSegments: [
+      ...baseUrl.pathSegments.where((segment) => segment.isNotEmpty),
+      'api',
+      'v1',
+      'public',
+      ...path,
+    ],
+    queryParameters: parameters.isEmpty ? null : parameters,
+  );
+
   Future<T> _get<T>(
     List<String> path,
     Map<String, List<String>> parameters,
     T Function(Json) parse,
   ) async {
-    final uri = baseUrl.replace(
-      pathSegments: [
-        ...baseUrl.pathSegments.where((segment) => segment.isNotEmpty),
-        'api',
-        'v1',
-        'public',
-        ...path,
-      ],
-      queryParameters: parameters.isEmpty ? null : parameters,
+    final response = await _send(
+      () => _http.get(
+        _uri(path, parameters),
+        headers: const {'Accept': 'application/json'},
+      ),
     );
-    final http.Response response;
-    try {
-      response = await _http
-          .get(uri, headers: const {'Accept': 'application/json'})
-          .timeout(timeout);
-    } on Exception {
-      // Pas de réseau, serveur injoignable, délai dépassé ou certificat refusé.
-      throw const ApiException(ApiFailure.offline);
-    }
-    switch (response.statusCode) {
-      case 200:
-        break;
-      case 404:
-        throw const ApiException(ApiFailure.notFound);
-      case 429:
-        throw const ApiException(ApiFailure.busy);
-      default:
-        throw const ApiException(ApiFailure.server);
-    }
     try {
       return parse(jsonDecode(utf8.decode(response.bodyBytes)) as Json);
     } on FormatException {
@@ -109,5 +123,25 @@ class ApiClient {
       // Réponse d'une autre forme, par exemple un portail Wi-Fi ou un autre serveur.
       throw const ApiException(ApiFailure.server);
     }
+  }
+
+  Future<http.Response> _send(
+    Future<http.Response> Function() request, {
+    int expectedStatus = 200,
+  }) async {
+    final http.Response response;
+    try {
+      response = await request().timeout(timeout);
+    } on Exception {
+      // Pas de réseau, serveur injoignable, délai dépassé ou certificat refusé.
+      throw const ApiException(ApiFailure.offline);
+    }
+    if (response.statusCode == expectedStatus) return response;
+    throw ApiException(switch (response.statusCode) {
+      404 => ApiFailure.notFound,
+      409 => ApiFailure.conflict,
+      429 => ApiFailure.busy,
+      _ => ApiFailure.server,
+    });
   }
 }

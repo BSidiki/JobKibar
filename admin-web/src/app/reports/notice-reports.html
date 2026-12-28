@@ -1,0 +1,104 @@
+@if (pending().length || handled().length) {
+  <section class="card" aria-labelledby="reports-title">
+    <h2 id="reports-title">Signalements des visiteurs</h2>
+    @if (pending().length) {
+      <p>
+        Vérifiez ces remarques sur l'avis d'origine. Elles viennent de visiteurs anonymes et ne
+        changent rien à l'avis.
+      </p>
+      <form (submit)="$event.preventDefault()">
+        <ul>
+          @for (report of pending(); track report.id) {
+            <li>
+              <label>
+                <input
+                  type="checkbox"
+                  [checked]="selected().has(report.id)"
+                  (change)="toggle(report.id)"
+                />
+                <span>
+                  <strong>{{ reasonLabels[report.reason] }}</strong>
+                  <span class="muted">
+                    le {{ report.createdAt | date: "d MMMM y 'à' HH:mm" }}
+                  </span>
+                  @if (report.message) {
+                    <span class="message" [textContent]="report.message"></span>
+                  }
+                </span>
+              </label>
+            </li>
+          }
+        </ul>
+        <div class="field">
+          <label for="report-comment">Note (facultatif)</label>
+          <textarea
+            #comment
+            id="report-comment"
+            rows="2"
+            maxlength="1000"
+            aria-describedby="report-comment-hint"
+          ></textarea>
+          <p class="hint" id="report-comment-hint">
+            Conservée avec votre nom. Le traitement est définitif.
+          </p>
+        </div>
+        @if (error(); as failure) {
+          <div class="alert" role="alert">
+            {{ failure.message }}
+            <div>
+              <button type="button" class="button" (click)="reload()">
+                Recharger les signalements
+              </button>
+            </div>
+          </div>
+        }
+        <div class="buttons">
+          <button
+            type="button"
+            class="button"
+            [disabled]="sending() || !selected().size"
+            (click)="handle('CORRIGE', comment.value)"
+          >
+            Marquer comme corrigé
+          </button>
+          <button
+            type="button"
+            class="button"
+            [disabled]="sending() || !selected().size"
+            (click)="handle('SANS_SUITE', comment.value)"
+          >
+            Classer sans suite
+          </button>
+        </div>
+      </form>
+    }
+    @if (handled().length) {
+      <details [class.after]="pending().length">
+        <summary>Signalements déjà traités ({{ handled().length }})</summary>
+        <ul>
+          @for (report of handled(); track report.id) {
+            <li>
+              <strong>{{ reasonLabels[report.reason] }}</strong>
+              <span class="muted"> le {{ report.createdAt | date: 'd MMMM y' }}</span>
+              @if (report.message) {
+                <span class="message" [textContent]="report.message"></span>
+              }
+              <div class="muted">
+                {{ statusLabels[report.status] }} par {{ report.handledByName }}, le
+                {{ report.handledAt | date: "d MMMM y 'à' HH:mm" }}
+              </div>
+              @if (report.comment) {
+                <span class="message" [textContent]="report.comment"></span>
+              }
+            </li>
+          }
+        </ul>
+      </details>
+    }
+  </section>
+} @else if (resource.error()) {
+  <div class="alert warning" role="alert">
+    Les signalements des visiteurs n'ont pas pu être chargés.
+    <button type="button" class="button quiet" (click)="reload()">Réessayer</button>
+  </div>
+}
