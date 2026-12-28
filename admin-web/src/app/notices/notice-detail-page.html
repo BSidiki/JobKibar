@@ -1,0 +1,173 @@
+<p class="back"><a routerLink="/avis">← Tous les avis</a></p>
+
+@if (loadError(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="reload()">Réessayer</button></div>
+  </div>
+} @else if (notice(); as item) {
+  <div class="page-head">
+    <div>
+      <h1>{{ item.title }}</h1>
+      <p class="summary">
+        <app-status-badge [status]="item.status" />
+        <span class="muted">{{ item.organizationName ?? 'Organisme à renseigner' }}</span>
+      </p>
+    </div>
+    @if (editable()) {
+      <a class="button" [routerLink]="['/avis', item.id, 'modifier']">Modifier</a>
+    }
+  </div>
+
+  @if (item.status === 'BROUILLON' && missing().length) {
+    <div class="alert warning block">
+      <strong>À compléter avant la vérification :</strong> {{ missing().join(', ') }}.
+    </div>
+  }
+  @if (item.status === 'A_VERIFIER') {
+    <div class="alert warning block">
+      Comparez chaque information avec
+      <a [href]="item.sourceUrl" target="_blank" rel="noopener noreferrer"
+        >l'avis d'origine (nouvel onglet)</a
+      >
+      avant de valider.
+    </div>
+  }
+  @if (actionError(); as failure) {
+    <div class="alert block" role="alert">
+      {{ failure.message }}
+      <div><button type="button" class="button" (click)="reload()">Recharger l'avis</button></div>
+    </div>
+  }
+
+  @if (item.allowedActions.length) {
+    <div class="buttons block" role="group" aria-label="Actions sur l'avis">
+      @for (action of item.allowedActions; track action) {
+        <button
+          type="button"
+          class="button"
+          [class.primary]="actionViews[action].style === 'primary'"
+          [class.danger]="actionViews[action].style === 'danger'"
+          [disabled]="pending() || (action === 'SUBMIT' && missing().length > 0)"
+          (click)="start(action)"
+        >
+          {{ actionViews[action].label }}
+        </button>
+      }
+    </div>
+  }
+
+  <div class="columns">
+    <section class="card" aria-labelledby="text-title">
+      <h2 id="text-title">Texte de l'avis</h2>
+      @if (item.description) {
+        <p
+          class="description"
+          [lang]="(item.language ?? 'FR').toLowerCase()"
+          [textContent]="item.description"
+        ></p>
+      } @else {
+        <p class="muted">Non renseigné</p>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="facts-title">
+      <h2 id="facts-title">Informations</h2>
+      <dl>
+        <dt>Source</dt>
+        <dd>{{ item.sourceName ?? 'Non renseignée' }}</dd>
+        <dt>Avis d'origine</dt>
+        <dd>
+          @if (item.sourceUrl) {
+            <a [href]="item.sourceUrl" target="_blank" rel="noopener noreferrer">{{
+              item.sourceUrl
+            }}</a>
+          } @else {
+            Non renseigné
+          }
+        </dd>
+        <dt>Publié par la source le</dt>
+        <dd>{{ (item.publicationDate | date: 'd MMMM y') ?? 'Non renseigné' }}</dd>
+        <dt>Langue du texte</dt>
+        <dd>{{ item.language ? languageLabels[item.language] : 'Non renseignée' }}</dd>
+        <dt>Pays</dt>
+        <dd>{{ references.countryName(item.countryCode) ?? 'Non renseigné' }}</dd>
+        <dt>Catégorie</dt>
+        <dd>{{ references.categoryName(item.categoryCode) ?? 'Non renseignée' }}</dd>
+        <dt>Type</dt>
+        <dd>{{ item.type ? typeLabels[item.type] : 'Non communiqué' }}</dd>
+        <dt>Date limite</dt>
+        <dd>{{ (item.deadline | date: 'd MMMM y') ?? 'Non communiquée' }}</dd>
+        <dt>Nombre de postes</dt>
+        <dd>{{ item.positionCount ?? 'Non communiqué' }}</dd>
+        <dt>Niveau</dt>
+        <dd>{{ item.educationLevel ?? 'Non communiqué' }}</dd>
+        <dt>Localité</dt>
+        <dd>{{ item.locality ?? 'Non communiquée' }}</dd>
+        <dt>Lien de candidature</dt>
+        <dd>
+          @if (item.applicationUrl) {
+            <a [href]="item.applicationUrl" target="_blank" rel="noopener noreferrer">{{
+              item.applicationUrl
+            }}</a>
+          } @else {
+            Non communiqué
+          }
+        </dd>
+        @if (item.validatedAt) {
+          <dt>Validé par</dt>
+          <dd>
+            {{ item.validatedByName }}, le {{ item.validatedAt | date: "d MMMM y 'à' HH:mm" }}
+          </dd>
+        }
+        @if (item.publishedAt) {
+          <dt>Mis en ligne le</dt>
+          <dd>{{ item.publishedAt | date: "d MMMM y 'à' HH:mm" }}</dd>
+        }
+      </dl>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="history-title">
+    <h2 id="history-title">Historique</h2>
+    @if (events(); as list) {
+      <ol>
+        @for (event of list; track $index) {
+          <li>
+            <strong>{{ eventLabel(event.action) }}</strong>
+            @if (event.fromStatus && event.fromStatus !== event.toStatus) {
+              <span class="muted">
+                {{ statusLabels[event.fromStatus] }} → {{ statusLabels[event.toStatus] }}
+              </span>
+            }
+            <div class="muted">
+              {{ event.actorName ?? 'Automatique' }}, le
+              {{ event.createdAt | date: "d MMMM y 'à' HH:mm" }}
+            </div>
+            @if (event.comment) {
+              <p class="comment" [textContent]="event.comment"></p>
+            }
+          </li>
+        }
+      </ol>
+    } @else if (history.error()) {
+      <p role="alert">
+        L'historique n'a pas pu être chargé.
+        <button type="button" class="button quiet" (click)="history.reload()">Réessayer</button>
+      </p>
+    } @else {
+      <p class="muted">Chargement…</p>
+    }
+  </section>
+
+  @if (confirming(); as action) {
+    <app-action-dialog
+      [notice]="item"
+      [action]="action"
+      (done)="applied(action, $event)"
+      (closed)="confirming.set(null)"
+    />
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}

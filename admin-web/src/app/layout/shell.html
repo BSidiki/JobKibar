@@ -1,0 +1,30 @@
+<a class="skip-link" href="#contenu" (click)="$event.preventDefault(); main.focus()">
+  Aller au contenu
+</a>
+<header>
+  <div class="bar">
+    <a class="brand" routerLink="/avis">JobKibar <span>Administration</span></a>
+    @if (session.canManageNotices()) {
+      <nav aria-label="Navigation principale">
+        <a routerLink="/avis" routerLinkActive="current" ariaCurrentWhenActive="page">Avis</a>
+      </nav>
+    }
+    @if (session.user(); as user) {
+      <div class="account">
+        <span class="name" [title]="user.email">{{ user.fullName }}</span>
+        <button type="button" class="button quiet" (click)="logout()">Se déconnecter</button>
+      </div>
+    }
+  </div>
+</header>
+<main #main id="contenu" tabindex="-1">
+  <div aria-live="polite">
+    @if (flash.message(); as message) {
+      <div class="notice-bar" [class.error]="message.kind === 'error'">
+        <p>{{ message.text }}</p>
+        <button type="button" class="button quiet" (click)="flash.clear()">Fermer</button>
+      </div>
+    }
+  </div>
+  <router-outlet />
+</main>

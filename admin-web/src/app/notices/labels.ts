@@ -1,0 +1,120 @@
+import { NoticeAction, NoticeLanguage, NoticeStatus, NoticeType } from '../core/models';
+
+export const STATUS_LABELS: Record<NoticeStatus, string> = {
+  BROUILLON: 'Brouillon',
+  A_VERIFIER: 'À vérifier',
+  VALIDE: 'Validé',
+  PUBLIE: 'Publié',
+  SUSPENDU: 'Suspendu',
+  EXPIRE: 'Expiré',
+  REJETE: 'Rejeté',
+  ARCHIVE: 'Archivé',
+};
+
+export const TYPE_LABELS: Record<NoticeType, string> = {
+  CDI: 'CDI',
+  CDD: 'CDD',
+  STAGE: 'Stage',
+  CONCOURS: 'Concours',
+  CONSULTANCE: 'Consultance',
+};
+
+export const LANGUAGE_LABELS: Record<NoticeLanguage, string> = { FR: 'Français', EN: 'Anglais' };
+
+export const FIELD_LABELS: Record<string, string> = {
+  title: 'Titre',
+  description: 'Texte de l’avis',
+  language: 'Langue du texte',
+  organizationId: 'Organisme',
+  countryId: 'Pays',
+  categoryId: 'Catégorie',
+  sourceId: 'Source',
+  sourceUrl: 'Lien vers l’avis d’origine',
+  publicationDate: 'Date de publication',
+};
+
+const EVENT_LABELS: Record<string, string> = {
+  CREATE: 'Création',
+  UPDATE: 'Modification',
+  SUBMIT: 'Envoi en vérification',
+  VALIDATE: 'Validation',
+  REJECT: 'Rejet',
+  PUBLISH: 'Publication',
+  SUSPEND: 'Suspension',
+  RESUME: 'Remise en ligne',
+  RETURN_TO_DRAFT: 'Retour en brouillon',
+  ARCHIVE: 'Archivage',
+  EXPIRE: 'Expiration automatique',
+};
+
+export function eventLabel(action: string): string {
+  return EVENT_LABELS[action] ?? action;
+}
+
+export interface ActionView {
+  /** Libellé du bouton. */
+  label: string;
+  /** Message affiché une fois l'action faite. */
+  done: string;
+  style: 'primary' | 'secondary' | 'danger';
+  /** Demande de confirmation ; sans elle, l'action part au premier clic. */
+  confirm?: { text: string; comment?: 'required' | 'optional' };
+}
+
+export const ACTIONS: Record<NoticeAction, ActionView> = {
+  SUBMIT: {
+    label: 'Envoyer en vérification',
+    done: 'Avis envoyé en vérification.',
+    style: 'primary',
+  },
+  VALIDATE: {
+    label: 'Valider',
+    done: 'Avis validé. Il reste à le publier.',
+    style: 'primary',
+    confirm: {
+      text: 'Confirmez que vous avez comparé cet avis avec l’avis d’origine. Votre nom sera enregistré comme validateur.',
+    },
+  },
+  PUBLISH: {
+    label: 'Publier',
+    done: 'Avis publié : il est maintenant visible du public.',
+    style: 'primary',
+    confirm: { text: 'L’avis sera immédiatement visible du public.' },
+  },
+  RESUME: {
+    label: 'Remettre en ligne',
+    done: 'Avis remis en ligne.',
+    style: 'primary',
+    confirm: { text: 'L’avis sera de nouveau visible du public.' },
+  },
+  RETURN_TO_DRAFT: {
+    label: 'Repasser en brouillon',
+    done: 'Avis repassé en brouillon.',
+    style: 'secondary',
+    confirm: {
+      text: 'L’avis redevient modifiable, mais devra être vérifié et validé de nouveau avant publication.',
+      comment: 'optional',
+    },
+  },
+  REJECT: {
+    label: 'Rejeter',
+    done: 'Avis rejeté.',
+    style: 'danger',
+    confirm: { text: 'L’avis ne sera pas publié.', comment: 'required' },
+  },
+  SUSPEND: {
+    label: 'Suspendre',
+    done: 'Avis suspendu : il n’est plus visible du public.',
+    style: 'danger',
+    confirm: { text: 'L’avis ne sera plus visible du public.', comment: 'required' },
+  },
+  ARCHIVE: {
+    label: 'Archiver',
+    done: 'Avis archivé.',
+    style: 'danger',
+    confirm: {
+      text: 'L’archivage est définitif : l’avis ne pourra plus être modifié ni republié.',
+      comment: 'optional',
+    },
+  },
+};

@@ -1,0 +1,167 @@
+<div class="page-head">
+  <h1>Avis de recrutement</h1>
+  <a class="button primary" routerLink="/avis/nouveau">Saisir un avis</a>
+</div>
+
+<nav class="tabs" aria-label="Filtrer par statut">
+  @for (tab of statusTabs; track tab.label) {
+    <a
+      routerLink="/avis"
+      [queryParams]="{ status: tab.value, page: null }"
+      queryParamsHandling="merge"
+      [class.current]="status() === tab.value"
+      [attr.aria-current]="status() === tab.value ? 'true' : null"
+      >{{ tab.label }}</a
+    >
+  }
+</nav>
+
+<form class="filters" role="search" (submit)="$event.preventDefault(); filter({ q: search.value })">
+  <div class="field search">
+    <label for="q">Rechercher</label>
+    <div class="search-row">
+      <input
+        #search
+        id="q"
+        type="search"
+        maxlength="100"
+        placeholder="Titre, organisme, localité…"
+        [value]="q() ?? ''"
+      />
+      <button type="submit" class="button">Chercher</button>
+    </div>
+  </div>
+  <div class="field">
+    <label for="country">Pays</label>
+    <select id="country" #countryField (change)="filter({ country: countryField.value })">
+      <option value="">Tous</option>
+      @for (item of references.countries(); track item.id) {
+        <option [value]="item.code" [selected]="item.code === country()">{{ item.nameFr }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="category">Catégorie</label>
+    <select id="category" #categoryField (change)="filter({ category: categoryField.value })">
+      <option value="">Toutes</option>
+      @for (item of references.categories(); track item.id) {
+        <option [value]="item.code" [selected]="item.code === category()">{{ item.nameFr }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="type">Type</label>
+    <select id="type" #typeField (change)="filter({ type: typeField.value })">
+      <option value="">Tous</option>
+      @for (item of types; track item.value) {
+        <option [value]="item.value" [selected]="item.value === type()">{{ item.label }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="sort">Trier par</label>
+    <select id="sort" #sortField (change)="filter({ tri: sortField.value })">
+      @for (item of sorts; track item.value) {
+        <option [value]="item.value" [selected]="item.value === sort()">{{ item.label }}</option>
+      }
+    </select>
+  </div>
+</form>
+
+@if (references.failed()) {
+  <div class="alert warning" role="alert">
+    Les pays et les catégories n'ont pas pu être chargés.
+    <button type="button" class="button quiet" (click)="references.retry()">Réessayer</button>
+  </div>
+}
+
+@if (error(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="notices.reload()">Réessayer</button></div>
+  </div>
+} @else if (shown(); as result) {
+  <p class="count muted" role="status">
+    {{ result.totalElements }} avis
+    @if (filtered()) {
+      <a routerLink="/avis">Effacer les filtres</a>
+    }
+  </p>
+  @if (result.content.length) {
+    <div class="list" [class.loading]="notices.isLoading()" [attr.aria-busy]="notices.isLoading()">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Avis</th>
+            <th scope="col">Pays</th>
+            <th scope="col">Catégorie</th>
+            <th scope="col">Date limite</th>
+            <th scope="col">Modifié le</th>
+            <th scope="col">Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (notice of result.content; track notice.id) {
+            <tr>
+              <td class="title">
+                <a [routerLink]="['/avis', notice.id]">{{ notice.title }}</a>
+                <span class="muted">{{ notice.organizationName ?? 'Organisme à renseigner' }}</span>
+              </td>
+              <td data-label="Pays">{{ references.countryName(notice.countryCode) ?? '–' }}</td>
+              <td data-label="Catégorie">
+                {{ references.categoryName(notice.categoryCode) ?? '–' }}
+              </td>
+              <td data-label="Date limite" class="date">
+                {{ (notice.deadline | date: 'd MMM y') ?? '–' }}
+              </td>
+              <td data-label="Modifié le" class="date">{{ notice.updatedAt | date: 'd MMM y' }}</td>
+              <td><app-status-badge [status]="notice.status" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (result.totalPages > 1) {
+      <nav class="pages" aria-label="Pages">
+        @if (result.page > 0) {
+          <a
+            class="button"
+            routerLink="/avis"
+            [queryParams]="{ page: result.page }"
+            queryParamsHandling="merge"
+            >Précédent</a
+          >
+        }
+        <span>Page {{ result.page + 1 }} sur {{ result.totalPages }}</span>
+        @if (result.page + 1 < result.totalPages) {
+          <a
+            class="button"
+            routerLink="/avis"
+            [queryParams]="{ page: result.page + 2 }"
+            queryParamsHandling="merge"
+            >Suivant</a
+          >
+        }
+      </nav>
+    }
+  } @else {
+    <div class="card empty">
+      @if (result.totalElements > 0) {
+        <p>Cette page n'existe plus.</p>
+        <a
+          class="button"
+          routerLink="/avis"
+          [queryParams]="{ page: null }"
+          queryParamsHandling="merge"
+          >Revenir à la première page</a
+        >
+      } @else if (filtered()) {
+        <p>Aucun avis ne correspond à ces filtres.</p>
+      } @else {
+        <p>Aucun avis pour le moment. Commencez par en saisir un.</p>
+      }
+    </div>
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}

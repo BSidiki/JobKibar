@@ -97,6 +97,21 @@ class AuthenticationIT extends IntegrationTest {
         assertInvalidRefresh(refresh(token));
     }
 
+    @Test
+    @DisplayName("La déconnexion révoque la session, sans toucher aux autres connexions du compte")
+    void logoutRevokesOnlyThisSession() throws Exception {
+        String email = createUser(Roles.ADMIN_RECRUITMENT);
+        String token = refreshTokenOf(email);
+        String otherSession = refreshTokenOf(email);
+
+        logout(token).andExpect(status().isNoContent());
+
+        assertInvalidRefresh(refresh(token));
+        refresh(otherSession).andExpect(status().isOk());
+        logout("jeton-inconnu").andExpect(status().isNoContent());
+        logout("").andExpect(status().isBadRequest());
+    }
+
     private void disable(String email) {
         AppUser user = users.findByEmail(email).orElseThrow();
         user.disable();
@@ -109,6 +124,10 @@ class AuthenticationIT extends IntegrationTest {
 
     private ResultActions refresh(String token) throws Exception {
         return mvc.perform(json(post("/api/v1/auth/refresh"), "{\"refreshToken\": \"" + token + "\"}"));
+    }
+
+    private ResultActions logout(String token) throws Exception {
+        return mvc.perform(json(post("/api/v1/auth/logout"), "{\"refreshToken\": \"" + token + "\"}"));
     }
 
     private static void assertInvalidCredentials(ResultActions result) throws Exception {

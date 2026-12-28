@@ -86,6 +86,13 @@ public class AuthService {
         return issueTokens(user, token.getFamilyId(), now);
     }
 
+    /** Révoque toute la session. Un jeton inconnu est ignoré : le client est déjà déconnecté. */
+    @Transactional
+    public void logout(RefreshRequest request) {
+        refreshTokens.findByTokenHash(hash(request.refreshToken()))
+                .ifPresent(token -> refreshTokens.revokeFamily(token.getFamilyId(), clock.instant()));
+    }
+
     private TokenResponse issueTokens(AppUser user, UUID familyId, Instant now) {
         String refreshToken = randomToken();
         refreshTokens.save(new RefreshToken(

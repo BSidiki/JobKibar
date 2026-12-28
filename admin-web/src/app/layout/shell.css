@@ -1,0 +1,96 @@
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 2rem;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 0 1.25rem;
+  min-height: 3.75rem;
+}
+.brand {
+  color: var(--primary);
+  font-size: 1.2rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.brand span {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+nav {
+  align-self: stretch;
+  display: flex;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  padding: 0 0.25rem;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  border-block: 3px solid transparent;
+}
+nav a.current {
+  color: var(--ink);
+  border-bottom-color: var(--primary);
+}
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+.name {
+  color: var(--muted);
+}
+main {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 4rem;
+}
+main:focus {
+  outline: none;
+}
+.skip-link {
+  position: absolute;
+  left: -999px;
+}
+.skip-link:focus {
+  left: 1rem;
+  top: 0.5rem;
+  z-index: 20;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+}
+.notice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding: 0.35rem 0.5rem 0.35rem 1rem;
+  background: var(--primary-soft);
+  border-radius: var(--radius);
+}
+.notice-bar p {
+  margin: 0;
+}
+.notice-bar.error {
+  background: var(--danger-soft);
+}
+@media (max-width: 40rem) {
+  .brand span,
+  .name {
+    display: none;
+  }
+  .bar {
+    gap: 1.25rem;
+  }
+}
