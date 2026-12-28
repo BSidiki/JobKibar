@@ -1,0 +1,131 @@
+/** Contrats de l'API, décrits dans docs/development/API.md. Les dates sans heure sont au format AAAA-MM-JJ. */
+
+export interface Page<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface User {
+  email: string;
+  fullName: string;
+  roles: string[];
+}
+
+export interface TokenResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: User;
+}
+
+export const NOTICE_STATUSES = [
+  'BROUILLON',
+  'A_VERIFIER',
+  'VALIDE',
+  'PUBLIE',
+  'SUSPENDU',
+  'EXPIRE',
+  'REJETE',
+  'ARCHIVE',
+] as const;
+export type NoticeStatus = (typeof NOTICE_STATUSES)[number];
+
+export const NOTICE_TYPES = ['CDI', 'CDD', 'STAGE', 'CONCOURS', 'CONSULTANCE'] as const;
+export type NoticeType = (typeof NOTICE_TYPES)[number];
+
+export type NoticeLanguage = 'FR' | 'EN';
+
+export type NoticeAction =
+  | 'SUBMIT'
+  | 'VALIDATE'
+  | 'REJECT'
+  | 'PUBLISH'
+  | 'SUSPEND'
+  | 'RESUME'
+  | 'RETURN_TO_DRAFT'
+  | 'ARCHIVE';
+
+export interface NoticeRequest {
+  title: string;
+  description: string | null;
+  language: NoticeLanguage | null;
+  organizationId: string | null;
+  countryId: string | null;
+  categoryId: string | null;
+  sourceId: string | null;
+  sourceUrl: string | null;
+  publicationDate: string | null;
+  type: NoticeType | null;
+  deadline: string | null;
+  positionCount: number | null;
+  educationLevel: string | null;
+  locality: string | null;
+  applicationUrl: string | null;
+}
+
+export interface Notice extends NoticeRequest {
+  id: string;
+  version: number;
+  status: NoticeStatus;
+  organizationName: string | null;
+  countryCode: string | null;
+  categoryCode: string | null;
+  sourceName: string | null;
+  validatedByName: string | null;
+  validatedAt: string | null;
+  publishedAt: string | null;
+  missingFields: string[];
+  allowedActions: NoticeAction[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NoticeEvent {
+  action: string;
+  fromStatus: NoticeStatus | null;
+  toStatus: NoticeStatus;
+  comment: string | null;
+  /** Absent pour une action automatique. */
+  actorName: string | null;
+  createdAt: string;
+}
+
+/** Pays ou catégorie. */
+export interface Reference {
+  id: string;
+  code: string;
+  nameFr: string;
+  active: boolean;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+  acronym: string | null;
+  countryCode: string | null;
+}
+
+export interface OrganizationRequest {
+  name: string;
+  acronym: string | null;
+  countryId: string | null;
+  websiteUrl: string | null;
+  active: boolean;
+}
+
+export interface Source {
+  id: string;
+  name: string;
+  url: string;
+}
+
+export interface SourceRequest {
+  name: string;
+  url: string;
+  countryId: string | null;
+  organizationId: string | null;
+  collectionAuthorized: boolean;
+  active: boolean;
+}

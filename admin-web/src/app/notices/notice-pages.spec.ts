@@ -1,0 +1,201 @@
+import { registerLocaleData } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import localeFr from '@angular/common/locales/fr';
+import { LOCALE_ID } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { Notice } from '../core/models';
+import { NoticeDetailPage } from './notice-detail-page';
+import { NoticeFormPage } from './notice-form-page';
+import { NoticeListPage } from './notice-list-page';
+
+registerLocaleData(localeFr);
+
+const URL = '/api/v1/admin/notices';
+const page = <T>(content: T[]) => ({
+  content,
+  page: 0,
+  size: 20,
+  totalElements: content.length,
+  totalPages: 1,
+});
+const country = { id: 'bf', code: 'BF', nameFr: 'Burkina Faso', active: true };
+const category = { id: 'sante', code: 'SANTE_SOCIAL', nameFr: 'Santé', active: true };
+
+const draft: Notice = {
+  id: 'n1',
+  version: 3,
+  status: 'BROUILLON',
+  title: 'Infirmiers',
+  description: '<b>Texte</b> original',
+  language: 'FR',
+  organizationId: 'o1',
+  organizationName: 'Ministère de la Santé',
+  countryId: 'bf',
+  countryCode: 'BF',
+  categoryId: 'sante',
+  categoryCode: 'SANTE_SOCIAL',
+  sourceId: 's1',
+  sourceName: 'Journal officiel',
+  sourceUrl: 'https://exemple.test/avis/1',
+  publicationDate: '2026-12-28',
+  type: null,
+  deadline: null,
+  positionCount: null,
+  educationLevel: null,
+  locality: null,
+  applicationUrl: null,
+  validatedByName: null,
+  validatedAt: null,
+  publishedAt: null,
+  missingFields: [],
+  allowedActions: ['SUBMIT', 'ARCHIVE'],
+  createdAt: '2026-12-28T10:00:00Z',
+  updatedAt: '2026-12-28T10:00:00Z',
+};
+const inReview: Notice = {
+  ...draft,
+  status: 'A_VERIFIER',
+  allowedActions: ['VALIDATE', 'REJECT', 'RETURN_TO_DRAFT'],
+};
+
+describe('Pages des avis', () => {
+  let backend: HttpTestingController;
+  let harness: RouterTestingHarness;
+
+  beforeEach(async () => {
+    // jsdom ne sait pas ouvrir une fenêtre de dialogue.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter(
+          [
+            { path: 'avis', component: NoticeListPage },
+            { path: 'avis/nouveau', component: NoticeFormPage },
+            { path: 'avis/:id', component: NoticeDetailPage },
+            { path: 'avis/:id/modifier', component: NoticeFormPage },
+          ],
+          withComponentInputBinding(),
+        ),
+        { provide: LOCALE_ID, useValue: 'fr' },
+      ],
+    });
+    backend = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+  });
+
+  const root = () => harness.routeNativeElement!;
+  /** Laisse Angular émettre ses requêtes et mettre à jour l'écran. */
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve));
+    harness.detectChanges();
+  };
+  const reply = async (method: string, url: string, body: object, status = 200) => {
+    await settle();
+    const request = backend.expectOne((r) => r.method === method && r.url === url);
+    request.flush(body, { status, statusText: String(status) });
+    await settle();
+    return request.request;
+  };
+  const open = async (url: string) => {
+    await harness.navigateByUrl(url);
+    await reply('GET', '/api/v1/admin/countries', page([country]));
+    await reply('GET', '/api/v1/admin/categories', page([category]));
+  };
+  const click = async (label: string, within = '') => {
+    const button = [...root().querySelectorAll<HTMLElement>(`${within} button`)].find(
+      (element) => element.textContent?.trim() === label,
+    );
+    expect(button, label).toBeDefined();
+    button!.click();
+    await settle();
+  };
+  const type = (selector: string, value: string) => {
+    const field = root().querySelector<HTMLInputElement>(selector)!;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    field.dispatchEvent(new Event('change'));
+  };
+
+  it("traduit les filtres de l'adresse en requête et affiche les avis", async () => {
+    await open('/avis?status=BROUILLON&country=BF&q=infirmier&page=2');
+    const request = await reply('GET', URL, page([draft]));
+    expect(request.params.toString()).toBe(
+      'q=infirmier&status=BROUILLON&country=BF&sort=updatedAt,desc&page=1',
+    );
+    expect(root().querySelector('tbody')?.textContent).toContain('Burkina Faso');
+    expect(root().querySelector('tbody a')?.textContent).toBe('Infirmiers');
+  });
+
+  it('enregistre un brouillon avec son seul titre, sans inventer de valeur', async () => {
+    await open('/avis/nouveau');
+    type('#title', '  Infirmiers ');
+    type('#locality', '  ');
+    await click('Enregistrer le brouillon');
+    const { body } = await reply('POST', URL, draft, 201);
+    const { title, ...others } = body as Record<string, unknown>;
+    expect(title).toBe('Infirmiers');
+    expect(Object.values(others).every((value) => value === null)).toBe(true);
+  });
+
+  it("n'envoie pas un avis incomplet en vérification", async () => {
+    await open('/avis/nouveau');
+    type('#title', 'Infirmiers');
+    await click('Enregistrer et envoyer en vérification');
+    backend.expectNone((request) => request.method === 'POST');
+    expect(root().querySelectorAll('.field-error').length).toBe(8);
+  });
+
+  it('modifie la version relue et signale un conflit sans perdre la saisie', async () => {
+    await open('/avis/n1/modifier');
+    await reply('GET', `${URL}/n1`, draft);
+    type('#title', 'Sages-femmes');
+    await click('Enregistrer le brouillon');
+    const conflict = { code: 'CONFLICT', detail: 'Cet avis a été modifié.', errors: [] };
+    const { body } = await reply('PUT', `${URL}/n1`, conflict, 409);
+    expect(body).toMatchObject({ version: 3, organizationId: 'o1', sourceId: 's1' });
+    expect(root().textContent).toContain('Cet avis a été modifié.');
+    expect(root().querySelector<HTMLInputElement>('#title')!.value).toBe('Sages-femmes');
+  });
+
+  it("empêche de modifier un avis publié depuis l'adresse", async () => {
+    await open('/avis/n1/modifier');
+    await reply('GET', `${URL}/n1`, { ...draft, status: 'PUBLIE' });
+    expect(root().querySelector('form')).toBeNull();
+  });
+
+  it("affiche le texte sans l'interpréter et bloque l'envoi d'un avis incomplet", async () => {
+    await open('/avis/n1');
+    await reply('GET', `${URL}/n1`, { ...draft, missingFields: ['sourceUrl'] });
+    expect(root().querySelector('.description')?.textContent).toBe('<b>Texte</b> original');
+    expect(root().querySelector('.warning')?.textContent).toContain('Lien vers l’avis d’origine');
+    const submit = [...root().querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Envoyer en vérification'),
+    );
+    expect(submit?.disabled).toBe(true);
+  });
+
+  it('exige un motif de rejet, puis transmet la version relue', async () => {
+    await open('/avis/n1');
+    await reply('GET', `${URL}/n1`, inReview);
+    await reply('GET', `${URL}/n1/history`, page([]));
+    await click('Rejeter');
+    await click('Rejeter', 'dialog');
+    backend.expectNone((request) => request.method === 'POST');
+    expect(root().textContent).toContain('Indiquez un motif.');
+
+    type('#comment', ' Doublon ');
+    await click('Rejeter', 'dialog');
+    const rejected = { ...inReview, version: 4, status: 'REJETE', allowedActions: ['ARCHIVE'] };
+    const { body } = await reply('POST', `${URL}/n1/transitions`, rejected);
+    expect(body).toEqual({ action: 'REJECT', version: 3, comment: 'Doublon' });
+    expect(root().querySelector('dialog')).toBeNull();
+    expect(root().querySelector('app-status-badge')?.textContent).toBe('Rejeté');
+  });
+});

@@ -10,6 +10,7 @@ par exemple `D:\Application\JobKibar`.
 | JDK | 21 | `java -version` |
 | Docker Desktop (conteneurs Linux) | Récente | `docker version` |
 | Git | Récente | `git --version` |
+| Node.js (administration web) | 24 LTS, 24.15 au minimum | `node --version` |
 
 Maven n'est pas à installer : `mvnw.cmd` télécharge la bonne version au premier lancement.
 `JAVA_HOME` doit désigner le JDK 21 :
@@ -108,7 +109,21 @@ Invoke-RestMethod -Uri http://localhost:8080/api/v1/admin/countries -Headers @{ 
 Ouvrir <http://localhost:8080/swagger-ui.html>, exécuter `POST /api/v1/auth/login`, copier `accessToken`, puis le
 coller dans **Authorize**. La description brute est sur <http://localhost:8080/v3/api-docs>.
 
-## 7. Tests
+## 7. Administration web
+
+L'API doit être démarrée (étape 4) et le premier administrateur créé (étape 5). Dans une autre fenêtre, depuis la
+racine du dépôt :
+
+```powershell
+Set-Location admin-web
+npm.cmd ci          # la première fois, et après chaque mise à jour des dépendances
+npm.cmd start
+```
+
+Ouvrir <http://localhost:4200> et se connecter avec le compte administrateur. Si l'API n'utilise pas le port 8080,
+l'indiquer avant `npm.cmd start` : `$env:JOBKIBAR_SERVER_PORT = "8081"`.
+
+## 8. Tests
 
 Docker Desktop doit être lancé : les tests d'intégration créent leur propre PostgreSQL jetable, sans toucher à la
 base de développement.
@@ -120,7 +135,15 @@ Set-Location backend
 .\mvnw.cmd verify "-Dit.test=AuthenticationIT"           # une seule classe d'intégration
 ```
 
-## 8. Dépannage
+Administration web, sans Docker ni API :
+
+```powershell
+Set-Location admin-web
+npm.cmd test
+npm.cmd run build
+```
+
+## 9. Dépannage
 
 | Symptôme | Solution |
 |---|---|
@@ -131,6 +154,9 @@ Set-Location backend
 | `JobKibar se compile avec Java 21` | Corriger `JAVA_HOME`, puis rouvrir PowerShell |
 | `Could not find a valid Docker environment` pendant les tests | Démarrer Docker Desktop |
 | `bad interpreter` ou `not found` dans les journaux de PostgreSQL | Le script `infrastructure/postgres/init/01-create-app-database.sh` est en CRLF : l'enregistrer en LF dans l'éditeur, puis repartir d'une base vierge |
+| `npm.ps1 cannot be loaded because running scripts is disabled` | Taper `npm.cmd` au lieu de `npm` |
+| « Le serveur est injoignable » dans l'administration | Démarrer l'API, et vérifier `JOBKIBAR_SERVER_PORT` dans la fenêtre de `npm.cmd start` |
+| Port 4200 déjà utilisé | `npm.cmd start -- --port 4300` |
 | 401 sur une route d'administration | Le jeton d'accès a expiré après 15 minutes : se reconnecter ou appeler `/auth/refresh` |
 
 Lire les journaux de PostgreSQL :

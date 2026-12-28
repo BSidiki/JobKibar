@@ -1,0 +1,279 @@
+<p class="back">
+  @if (id(); as noticeId) {
+    <a [routerLink]="['/avis', noticeId]">← Retour à l'avis</a>
+  } @else {
+    <a routerLink="/avis">← Tous les avis</a>
+  }
+</p>
+<h1>{{ id() ? "Modifier l'avis" : 'Nouvel avis' }}</h1>
+
+@if (loadError(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="resource.reload()">Réessayer</button></div>
+  </div>
+} @else if (id() && !notice()) {
+  <p class="muted" role="status">Chargement…</p>
+} @else if (locked()) {
+  <p class="alert warning">
+    Cet avis n'est pas modifiable à son statut actuel. Revenez à l'avis pour le repasser en
+    brouillon.
+  </p>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (references.failed()) {
+      <div class="alert warning" role="alert">
+        Les pays et les catégories n'ont pas pu être chargés.
+        <button type="button" class="button quiet" (click)="references.retry()">Réessayer</button>
+      </div>
+    }
+    <fieldset class="card">
+      <legend>Avis d'origine</legend>
+      <p class="intro">Ces informations permettent de vérifier l'avis avant sa publication.</p>
+      <div class="grid">
+        <div class="field">
+          <div class="label-row">
+            <label for="sourceId">Source</label
+            ><button type="button" class="link" (click)="creating.set('source')">
+              Nouvelle source
+            </button>
+          </div>
+          <app-search-select
+            inputId="sourceId"
+            label="Source"
+            formControlName="sourceId"
+            placeholder="Rechercher une source"
+            [search]="searchSources"
+            describedBy="sourceId-error"
+            [invalid]="fields.sourceId.touched && fields.sourceId.invalid"
+          /><app-field-error id="sourceId-error" [control]="fields.sourceId" />
+        </div>
+        <div class="field">
+          <label for="publicationDate">Date de publication par la source</label
+          ><input
+            type="date"
+            id="publicationDate"
+            formControlName="publicationDate"
+            aria-describedby="publicationDate-error"
+            [attr.aria-invalid]="fields.publicationDate.touched && fields.publicationDate.invalid"
+          /><app-field-error id="publicationDate-error" [control]="fields.publicationDate" />
+        </div>
+        <div class="field wide">
+          <label for="sourceUrl">Lien vers l'avis d'origine</label
+          ><input
+            type="url"
+            id="sourceUrl"
+            formControlName="sourceUrl"
+            aria-describedby="sourceUrl-error"
+            [attr.aria-invalid]="fields.sourceUrl.touched && fields.sourceUrl.invalid"
+            placeholder="https://"
+          /><app-field-error id="sourceUrl-error" [control]="fields.sourceUrl" />
+        </div>
+      </div>
+    </fieldset>
+    <fieldset class="card">
+      <legend>Recrutement</legend>
+      <p class="intro">Seul le titre est nécessaire pour enregistrer un brouillon.</p>
+      <div class="grid">
+        <div class="field wide">
+          <label for="title">Titre</label
+          ><input
+            type="text"
+            id="title"
+            formControlName="title"
+            aria-describedby="title-error"
+            [attr.aria-invalid]="fields.title.touched && fields.title.invalid"
+          /><app-field-error id="title-error" [control]="fields.title" />
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="organizationId">Organisme qui recrute</label
+            ><button type="button" class="link" (click)="creating.set('organization')">
+              Nouvel organisme
+            </button>
+          </div>
+          <app-search-select
+            inputId="organizationId"
+            label="Organisme qui recrute"
+            formControlName="organizationId"
+            placeholder="Rechercher un organisme"
+            [search]="searchOrganizations"
+            describedBy="organizationId-error"
+            [invalid]="fields.organizationId.touched && fields.organizationId.invalid"
+          /><app-field-error id="organizationId-error" [control]="fields.organizationId" />
+        </div>
+        <div class="field">
+          <label for="countryId">Pays</label
+          ><select
+            id="countryId"
+            formControlName="countryId"
+            aria-describedby="countryId-error"
+            [attr.aria-invalid]="fields.countryId.touched && fields.countryId.invalid"
+          >
+            <option [ngValue]="null">À renseigner</option>
+            @for (item of countries(); track item.id) {
+              <option [ngValue]="item.id">{{ item.nameFr }}</option>
+            }</select
+          ><app-field-error id="countryId-error" [control]="fields.countryId" />
+        </div>
+        <div class="field">
+          <label for="categoryId">Catégorie</label
+          ><select
+            id="categoryId"
+            formControlName="categoryId"
+            aria-describedby="categoryId-error"
+            [attr.aria-invalid]="fields.categoryId.touched && fields.categoryId.invalid"
+          >
+            <option [ngValue]="null">À renseigner</option>
+            @for (item of categories(); track item.id) {
+              <option [ngValue]="item.id">{{ item.nameFr }}</option>
+            }</select
+          ><app-field-error id="categoryId-error" [control]="fields.categoryId" />
+        </div>
+        <div class="field">
+          <label for="language">Langue du texte</label
+          ><select
+            id="language"
+            formControlName="language"
+            aria-describedby="language-error"
+            [attr.aria-invalid]="fields.language.touched && fields.language.invalid"
+          >
+            <option [ngValue]="null">À renseigner</option>
+            <option value="FR">Français</option>
+            <option value="EN">Anglais</option></select
+          ><app-field-error id="language-error" [control]="fields.language" />
+        </div>
+        <div class="field wide">
+          <label for="description">Texte de l'avis</label
+          ><textarea
+            rows="14"
+            id="description"
+            formControlName="description"
+            aria-describedby="description-hint description-error"
+            [attr.aria-invalid]="fields.description.touched && fields.description.invalid"
+          ></textarea>
+          <p class="hint" id="description-hint">
+            Reprenez le texte original, sans le traduire ni le compléter.
+          </p>
+          <app-field-error id="description-error" [control]="fields.description" />
+        </div>
+      </div>
+    </fieldset>
+    <fieldset class="card">
+      <legend>Si la source le précise</legend>
+      <p class="intro">Laissez vide ce que l'avis d'origine n'indique pas.</p>
+      <div class="grid">
+        <div class="field">
+          <label for="type">Type</label
+          ><select
+            id="type"
+            formControlName="type"
+            aria-describedby="type-error"
+            [attr.aria-invalid]="fields.type.touched && fields.type.invalid"
+          >
+            <option [ngValue]="null">Non communiqué</option>
+            @for (item of types; track item.value) {
+              <option [value]="item.value">{{ item.label }}</option>
+            }</select
+          ><app-field-error id="type-error" [control]="fields.type" />
+        </div>
+        <div class="field">
+          <label for="deadline">Date limite</label
+          ><input
+            type="date"
+            id="deadline"
+            formControlName="deadline"
+            aria-describedby="deadline-error"
+            [attr.aria-invalid]="fields.deadline.touched && fields.deadline.invalid"
+          /><app-field-error id="deadline-error" [control]="fields.deadline" />
+        </div>
+        <div class="field">
+          <label for="positionCount">Nombre de postes</label
+          ><input
+            type="number"
+            id="positionCount"
+            formControlName="positionCount"
+            aria-describedby="positionCount-error"
+            [attr.aria-invalid]="fields.positionCount.touched && fields.positionCount.invalid"
+            min="1"
+            step="1"
+            inputmode="numeric"
+          /><app-field-error id="positionCount-error" [control]="fields.positionCount" />
+        </div>
+        <div class="field">
+          <label for="educationLevel">Niveau demandé</label
+          ><input
+            type="text"
+            id="educationLevel"
+            formControlName="educationLevel"
+            aria-describedby="educationLevel-error"
+            [attr.aria-invalid]="fields.educationLevel.touched && fields.educationLevel.invalid"
+            placeholder="BEPC, Bac+3…"
+          /><app-field-error id="educationLevel-error" [control]="fields.educationLevel" />
+        </div>
+        <div class="field">
+          <label for="locality">Localité</label
+          ><input
+            type="text"
+            id="locality"
+            formControlName="locality"
+            aria-describedby="locality-error"
+            [attr.aria-invalid]="fields.locality.touched && fields.locality.invalid"
+          /><app-field-error id="locality-error" [control]="fields.locality" />
+        </div>
+        <div class="field">
+          <label for="applicationUrl">Lien de candidature</label
+          ><input
+            type="url"
+            id="applicationUrl"
+            formControlName="applicationUrl"
+            aria-describedby="applicationUrl-error"
+            [attr.aria-invalid]="fields.applicationUrl.touched && fields.applicationUrl.invalid"
+            placeholder="https://"
+          /><app-field-error id="applicationUrl-error" [control]="fields.applicationUrl" />
+        </div>
+      </div>
+    </fieldset>
+    @if (error(); as failure) {
+      <div class="alert" role="alert">
+        {{ failure.message }}
+        @if (failure.code === 'CONFLICT' && id()) {
+          <div>
+            <button type="button" class="button" (click)="reload()">
+              Recharger la version enregistrée
+            </button>
+          </div>
+        }
+      </div>
+    }
+    <div class="buttons">
+      @if (inReview()) {
+        <button type="submit" class="button primary" [disabled]="pending()">Enregistrer</button>
+      } @else {
+        <button type="submit" class="button" [disabled]="pending()">
+          Enregistrer le brouillon
+        </button>
+        <button type="button" class="button primary" [disabled]="pending()" (click)="save(true)">
+          Enregistrer et envoyer en vérification
+        </button>
+      }
+    </div>
+  </form>
+}
+
+@switch (creating()) {
+  @case ('organization') {
+    <app-organization-dialog
+      [countries]="countries()"
+      (created)="created('organizationId', $event)"
+      (closed)="creating.set(null)"
+    />
+  }
+  @case ('source') {
+    <app-source-dialog
+      [countries]="countries()"
+      (created)="created('sourceId', $event)"
+      (closed)="creating.set(null)"
+    />
+  }
+}

@@ -10,6 +10,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET | `/api/v1/health` | Public |
 | POST | `/api/v1/auth/login` | Public |
 | POST | `/api/v1/auth/refresh` | Public, avec un jeton de renouvellement |
+| POST | `/api/v1/auth/logout` | Public, avec un jeton de renouvellement |
 | GET | `/api/v1/public/countries` | Public |
 | GET | `/api/v1/public/categories` | Public |
 | GET | `/api/v1/public/organizations` | Public |
@@ -53,6 +54,9 @@ Envoyer ensuite `Authorization: Bearer <accessToken>`.
 Pour renouveler, envoyer `{"refreshToken": "q3V..."}` à `/api/v1/auth/refresh` et remplacer **les deux** jetons.
 Un jeton de renouvellement ne sert qu'une fois : le présenter de nouveau ferme la session. Le client ne doit donc
 jamais lancer deux renouvellements en parallèle.
+
+Pour se déconnecter, envoyer `{"refreshToken": "q3V..."}` à `/api/v1/auth/logout` (réponse 204). Toute la session est
+révoquée ; le dernier jeton d'accès reste valable jusqu'à son expiration, 15 minutes au plus par défaut.
 
 ## Avis de recrutement
 

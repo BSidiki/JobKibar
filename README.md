@@ -60,6 +60,8 @@ JobKibar/
 ## Documents de référence
 
 - [Décisions d'architecture](docs/architecture/DECISIONS.md)
+- [Architecture de l'administration web](docs/architecture/ADMIN_WEB.md)
+- [Installation locale](docs/development/LOCAL_SETUP.md)
 - [Plan de développement](docs/plan/ROADMAP.md)
 - [Spécification MVP](docs/specifications/MVP.md)
 - [Conventions de contribution](docs/CONTRIBUTING.md)
@@ -77,4 +79,6 @@ JobKibar/
 
 ## Statut
 
-Initialisation du dépôt et documentation de conception. Les applications, migrations et pipelines applicatifs seront ajoutés progressivement.
+Le backend (référentiels, authentification, avis de recrutement) et une première administration web (connexion, saisie,
+vérification et publication des avis) sont en place. Le stockage des documents, les traductions, les comptes candidats et
+l'application mobile restent à développer.

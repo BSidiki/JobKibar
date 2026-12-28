@@ -90,7 +90,8 @@ Une nouvelle route est donc protégée par défaut. Seuls les avis au statut PUB
 - **Accès** : JWT signé en HS256, 15 minutes par défaut. Il contient l'identifiant du compte et ses rôles.
   Un compte désactivé conserve donc son accès jusqu'à l'expiration du jeton en cours.
 - **Renouvellement** : valeur aléatoire de 256 bits, 7 jours par défaut, à usage unique. Seule son empreinte SHA-256
-  est enregistrée. Réutiliser un jeton déjà échangé révoque toute la session issue de la même connexion.
+  est enregistrée. Réutiliser un jeton déjà échangé, ou se déconnecter, révoque toute la session issue de la même
+  connexion.
 - Changer `JOBKIBAR_JWT_SECRET` invalide immédiatement tous les jetons d'accès.
 
 ### Mots de passe
@@ -106,10 +107,11 @@ Le premier `SUPER_ADMIN` vient de variables d'environnement, sans aucune valeur 
 ## Pas encore en place
 
 - Limitation des tentatives de connexion : à ajouter avant toute exposition sur Internet.
-- Gestion des comptes administrateurs, changement de mot de passe et déconnexion par l'API.
+- Gestion des comptes administrateurs et changement de mot de passe.
 - Journal d'audit général (principe 10 de `DECISIONS.md`). Les avis ont leur historique (auteur, action, motif, date),
   sans le détail des champs modifiés ; les référentiels n'ont que leurs dates de création et de modification.
 - Conservation du document original d'un avis : elle attend le choix du fournisseur S3. D'ici là, seul le lien
   `source_url` permet de retrouver l'original.
 - Traductions des avis : le texte original est servi avec sa langue.
-- Configuration CORS, nécessaire à l'administration Angular si elle est servie depuis un autre domaine.
+- Configuration CORS : inutile tant que l'administration est servie sur la même origine que l'API (voir
+  [ADMIN_WEB.md](ADMIN_WEB.md)).
