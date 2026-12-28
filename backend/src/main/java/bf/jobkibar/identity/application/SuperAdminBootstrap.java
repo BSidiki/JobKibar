@@ -5,7 +5,6 @@ import bf.jobkibar.identity.domain.AppRole;
 import bf.jobkibar.identity.domain.AppUser;
 import bf.jobkibar.identity.infrastructure.AppRoleRepository;
 import bf.jobkibar.identity.infrastructure.AppUserRepository;
-import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,9 +23,6 @@ import org.springframework.util.StringUtils;
 public class SuperAdminBootstrap implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(SuperAdminBootstrap.class);
-    private static final int MIN_PASSWORD_LENGTH = 12;
-    /** BCrypt ne prend en compte que les 72 premiers octets. */
-    private static final int MAX_PASSWORD_BYTES = 72;
 
     private final BootstrapAdminProperties properties;
     private final AppUserRepository users;
@@ -66,11 +62,9 @@ public class SuperAdminBootstrap implements ApplicationRunner {
         if (!StringUtils.hasText(email) || !email.strip().matches("[^@\\s]+@[^@\\s]+")) {
             throw new IllegalStateException("JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL n'est pas une adresse e-mail valide.");
         }
-        String password = properties.password();
-        if (!StringUtils.hasText(password) || password.length() < MIN_PASSWORD_LENGTH
-                || password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+        if (!PasswordPolicy.accepts(properties.password())) {
             throw new IllegalStateException("JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD doit contenir entre "
-                    + MIN_PASSWORD_LENGTH + " et " + MAX_PASSWORD_BYTES + " caractères.");
+                    + PasswordPolicy.MIN_LENGTH + " et " + PasswordPolicy.MAX_BYTES + " caractères.");
         }
     }
 }

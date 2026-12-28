@@ -24,7 +24,7 @@ Package racine : `bf.jobkibar`.
 | Module | État |
 |---|---|
 | `common` | Configuration, sécurité, erreurs, horodatage, pagination, santé |
-| `identity` | Comptes, rôles, connexion, renouvellement de jeton |
+| `identity` | Comptes, rôles, connexion, renouvellement de jeton, mots de passe |
 | `reference` | Pays, catégories, organismes, sources |
 | `recruitment` | Avis : saisie, vérification, publication, expiration, historique, consultation publique |
 | `collection` | Dépôt de brouillons par un collecteur externe, sur les sources autorisées (voir [COLLECTION.md](../development/COLLECTION.md)) |
@@ -54,6 +54,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V4__create_recruitment_notice` | `recruitment_notice`, `recruitment_notice_event`, extension `unaccent` |
 | `V5__seed_categories` | Les 16 catégories validées, en français et en anglais |
 | `V6__add_notice_collection` | Provenance des avis collectés, fonction `url_key`, unicité d'une offre collectée |
+| `V7__add_account_administration` | Mot de passe provisoire, version des jetons, `app_user_event` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -88,13 +89,18 @@ Une nouvelle route est donc protégée par défaut. Seuls les avis au statut PUB
 |---|---|---|---|
 | Pays | Lecture et écriture | Lecture | Aucun |
 | Catégories, organismes, sources, avis | Lecture et écriture | Lecture et écriture | Aucun |
+| Comptes | Lecture et écriture | Aucun | Aucun |
+
+Personne ne peut se désactiver ni changer ses propres rôles, et il reste toujours un SUPER_ADMIN actif.
 
 `docs/specifications/MVP.md` nomme le rôle `ADMIN_RECRUTEMENT` ; le code et la base utilisent `ADMIN_RECRUITMENT`.
 
 ### Jetons
 
 - **Accès** : JWT signé en HS256, 15 minutes par défaut. Il contient l'identifiant du compte et ses rôles.
-  Un compte désactivé conserve donc son accès jusqu'à l'expiration du jeton en cours.
+  Il contient aussi `ver`, comparée à `app_user.token_version` à chaque requête protégée (`AccessTokenGuard`). Désactiver un
+  compte, changer ses rôles ou son mot de passe retire donc aussitôt ses jetons, au prix d'une lecture en base.
+  Une simple déconnexion ne retire pas le jeton d'accès en cours.
 - **Renouvellement** : valeur aléatoire de 256 bits, 7 jours par défaut, à usage unique. Seule son empreinte SHA-256
   est enregistrée. Réutiliser un jeton déjà échangé, ou se déconnecter, révoque toute la session issue de la même
   connexion.
@@ -104,6 +110,12 @@ Une nouvelle route est donc protégée par défaut. Seuls les avis au statut PUB
 
 BCrypt, coût 12. Compte inconnu, compte désactivé et mot de passe faux renvoient la même réponse.
 Le premier `SUPER_ADMIN` vient de variables d'environnement, sans aucune valeur par défaut.
+
+Faute de service d'e-mail, un compte est créé ou réinitialisé avec un mot de passe provisoire tiré au hasard, affiché une
+seule fois et valable 7 jours. Tant qu'il n'est pas remplacé, le jeton d'accès ne porte aucun rôle.
+
+Chaque opération sur un compte ou ses sessions verrouille d'abord sa ligne dans `app_user` : une connexion en cours ne peut
+ni annuler une désactivation, ni survivre à un changement de mot de passe.
 
 ### Tentatives de connexion
 
@@ -124,9 +136,8 @@ d'un administrateur suffirait sinon à l'empêcher de travailler.
 ## Pas encore en place
 
 - Limitation du nombre de requêtes sur la consultation publique.
-- Gestion des comptes administrateurs et changement de mot de passe.
 - Journal d'audit général (principe 10 de `DECISIONS.md`). Les avis ont leur historique (auteur, action, motif, date),
-  sans le détail des champs modifiés ; les référentiels n'ont que leurs dates de création et de modification.
+  sans le détail des champs modifiés ; les comptes ont le leur, avec les anciennes et nouvelles valeurs ; les référentiels n'ont que leurs dates de création et de modification.
 - Conservation du document original d'un avis : elle attend le choix du fournisseur S3. D'ici là, seul le lien
   `source_url` permet de retrouver l'original.
 - Traductions des avis : le texte original est servi avec sa langue.

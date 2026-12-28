@@ -1,0 +1,128 @@
+<p class="back"><a routerLink="/comptes">← Tous les comptes</a></p>
+
+@if (loadError(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="account.reload()">Réessayer</button></div>
+  </div>
+} @else if (account.hasValue()) {
+  @let item = account.value();
+  <div class="page-head">
+    <h1>{{ item.fullName }}</h1>
+    <app-active-badge [active]="item.active" />
+  </div>
+
+  <section class="card" aria-label="Compte">
+    <dl>
+      <dt>Adresse e-mail</dt>
+      <dd>{{ item.email }}</dd>
+      <dt>Rôles</dt>
+      <dd>{{ roleNames(item.roles) }}</dd>
+      <dt>Dernière connexion</dt>
+      <dd>{{ (item.lastLoginAt | date: "d MMMM y 'à' HH:mm") ?? 'Jamais' }}</dd>
+      <dt>Mot de passe</dt>
+      <dd>
+        @if (!item.temporaryPasswordExpiresAt) {
+          Choisi par la personne
+        } @else if (expired(item)) {
+          Provisoire, expiré : remettez-en un nouveau
+        } @else {
+          Provisoire, valable jusqu'au
+          {{ item.temporaryPasswordExpiresAt | date: "d MMMM 'à' HH:mm" }}
+        }
+      </dd>
+    </dl>
+    <div class="buttons">
+      <button type="button" class="button" (click)="open('edit')">Modifier</button>
+      @if (own()) {
+        <a class="button" routerLink="/mon-compte">Changer mon mot de passe</a>
+      } @else {
+        <button type="button" class="button" (click)="open('reset')">
+          Remettre un mot de passe provisoire
+        </button>
+        @if (item.active) {
+          <button type="button" class="button danger" (click)="open('deactivate')">
+            Désactiver
+          </button>
+        } @else {
+          <button type="button" class="button" [disabled]="pending()" (click)="setActive(true)">
+            Réactiver
+          </button>
+        }
+      }
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="history-title">
+    <h2 id="history-title">Historique</h2>
+    @if (history.hasValue()) {
+      <ol>
+        @for (event of history.value().content; track $index) {
+          <li>
+            <strong>{{ eventLabel(event.action) }}</strong>
+            @if (event.detail) {
+              <p class="detail" [textContent]="event.detail"></p>
+            }
+            <div class="muted">
+              {{ event.actorName }}, le {{ event.createdAt | date: "d MMMM y 'à' HH:mm" }}
+            </div>
+          </li>
+        } @empty {
+          <li class="muted">Aucune action enregistrée.</li>
+        }
+      </ol>
+    } @else if (history.error()) {
+      <p role="alert">
+        L'historique n'a pas pu être chargé.
+        <button type="button" class="button quiet" (click)="history.reload()">Réessayer</button>
+      </p>
+    } @else {
+      <p class="muted">Chargement…</p>
+    }
+  </section>
+
+  @if (issued(); as secret) {
+    <app-temporary-password-dialog [issued]="secret" (closed)="issued.set(null)" />
+  }
+  @switch (dialog()) {
+    @case ('edit') {
+      <app-account-dialog
+        [account]="item"
+        (updated)="onUpdated($event)"
+        (closed)="dialog.set(null)"
+      />
+    }
+    @case ('deactivate') {
+      <app-confirm-dialog
+        [heading]="'Désactiver le compte de ' + item.fullName + ' ?'"
+        action="Désactiver"
+        [pending]="pending()"
+        [error]="actionError()"
+        (confirmed)="setActive(false)"
+        (closed)="dialog.set(null)"
+      >
+        <p>
+          Son accès sera coupé immédiatement. Les avis traités par cette personne restent en place,
+          avec son nom. Vous pourrez réactiver le compte.
+        </p>
+      </app-confirm-dialog>
+    }
+    @case ('reset') {
+      <app-confirm-dialog
+        heading="Remettre un mot de passe provisoire ?"
+        action="Remplacer le mot de passe"
+        [pending]="pending()"
+        [error]="actionError()"
+        (confirmed)="resetPassword()"
+        (closed)="dialog.set(null)"
+      >
+        <p>
+          L'ancien mot de passe de {{ item.fullName }} ne fonctionnera plus et ses sessions seront
+          fermées. Vous devrez lui transmettre le nouveau.
+        </p>
+      </app-confirm-dialog>
+    }
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}

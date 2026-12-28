@@ -81,5 +81,5 @@ JobKibar/
 ## Statut
 
 Le backend (référentiels, authentification, avis de recrutement) et une première administration web (connexion, saisie,
-vérification et publication des avis) sont en place. Le stockage des documents, les traductions, les comptes candidats et
+vérification et publication des avis, gestion des comptes administrateurs) sont en place. Le stockage des documents, les traductions, les comptes candidats et
 l'application mobile restent à développer.

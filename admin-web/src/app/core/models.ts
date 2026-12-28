@@ -8,10 +8,49 @@ export interface Page<T> {
   totalPages: number;
 }
 
+export const ROLES = ['SUPER_ADMIN', 'ADMIN_RECRUITMENT', 'ADMIN_COMMERCIAL'] as const;
+export type Role = (typeof ROLES)[number];
+
+/** Personne connectée. */
 export interface User {
+  id: string;
   email: string;
   fullName: string;
   roles: string[];
+  /** Mot de passe provisoire : l'API n'accepte que son remplacement. */
+  mustChangePassword: boolean;
+}
+
+/** Compte administrateur, vu par un super administrateur. */
+export interface Account {
+  id: string;
+  email: string;
+  fullName: string;
+  roles: Role[];
+  active: boolean;
+  /** Absent dès que la personne a choisi son propre mot de passe. */
+  temporaryPasswordExpiresAt: string | null;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface AccountRequest {
+  email: string;
+  fullName: string;
+  roles: Role[];
+}
+
+/** Le mot de passe n'est communiqué que dans cette réponse. */
+export interface TemporaryPassword {
+  user: Account;
+  temporaryPassword: string;
+}
+
+export interface AccountEvent {
+  action: string;
+  detail: string | null;
+  actorName: string | null;
+  createdAt: string;
 }
 
 export interface TokenResponse {

@@ -11,6 +11,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/auth/login` | Public |
 | POST | `/api/v1/auth/refresh` | Public, avec un jeton de renouvellement |
 | POST | `/api/v1/auth/logout` | Public, avec un jeton de renouvellement |
+| POST | `/api/v1/account/password` | Toute personne connectée |
 | GET | `/api/v1/public/countries` | Public |
 | GET | `/api/v1/public/categories` | Public |
 | GET | `/api/v1/public/organizations` | Public |
@@ -24,6 +25,9 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/admin/notices/{id}/transitions` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/notices/{id}/history` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/notices/{id}/duplicates` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET, POST, PUT | `/api/v1/admin/users`, `/{id}` | SUPER_ADMIN |
+| POST | `/api/v1/admin/users/{id}/deactivate`, `/reactivate`, `/reset-password` | SUPER_ADMIN |
+| GET | `/api/v1/admin/users/{id}/history` | SUPER_ADMIN |
 | GET | `/api/v1/collection/sources` | Clé du collecteur seulement |
 | POST | `/api/v1/collection/notices` | Clé du collecteur seulement |
 
@@ -48,7 +52,13 @@ Content-Type: application/json
   "tokenType": "Bearer",
   "expiresIn": 900,
   "refreshExpiresIn": 604800,
-  "user": {"email": "admin@exemple.test", "fullName": "Super administrateur", "roles": ["SUPER_ADMIN"]}
+  "user": {
+    "id": "...",
+    "email": "admin@exemple.test",
+    "fullName": "Super administrateur",
+    "roles": ["SUPER_ADMIN"],
+    "mustChangePassword": false
+  }
 }
 ```
 
@@ -63,6 +73,36 @@ jamais lancer deux renouvellements en parallèle.
 
 Pour se déconnecter, envoyer `{"refreshToken": "q3V..."}` à `/api/v1/auth/logout` (réponse 204). Toute la session est
 révoquée ; le dernier jeton d'accès reste valable jusqu'à son expiration, 15 minutes au plus par défaut.
+
+### Changer son mot de passe
+
+`POST /api/v1/account/password` avec `{"currentPassword": "...", "newPassword": "..."}` : 12 caractères au moins, 72 octets
+au plus, différent de l'actuel. La réponse a le format de la connexion : remplacer **les deux** jetons, car tous les
+précédents sont retirés et les autres sessions fermées. Un mot de passe actuel incorrect donne 400 sur le champ
+`currentPassword`, et compte dans la limite des échecs de connexion.
+
+Si `mustChangePassword` vaut `true`, le mot de passe est provisoire : les jetons n'ouvrent que cette route, et
+l'administration répond 403.
+
+## Comptes administrateurs
+
+```http
+POST /api/v1/admin/users
+
+{"email": "awa@exemple.test", "fullName": "Awa Traoré", "roles": ["ADMIN_RECRUITMENT"]}
+```
+
+La réponse est `{"user": {...}, "temporaryPassword": "k7mp-x2hd-9wqa-tr4e"}`. Aucun e-mail n'est envoyé : ce mot de passe
+est à transmettre par un moyen privé. Il n'est affiché que cette fois et n'est plus accepté à la connexion après 7 jours
+(`temporaryPasswordExpiresAt`). `POST /{id}/reset-password`, sans corps, en remet un nouveau au même format.
+
+- PUT remplace l'e-mail, le nom et les rôles. L'état se change avec `/deactivate` et `/reactivate`. Un compte ne se supprime
+  pas : l'historique des avis garde son nom.
+- Désactivation, changement de rôles et nouveau mot de passe s'appliquent dès la requête suivante de la personne.
+- 409 si l'on se désactive, change ses propres rôles ou réinitialise son propre mot de passe, et s'il ne restait plus de
+  SUPER_ADMIN actif.
+- Filtres : `q` (nom ou e-mail, sans casse ni accents), `role`, `active`. Tris : `fullName`, `email`, `lastLoginAt`,
+  `createdAt`.
 
 ## Avis de recrutement
 
@@ -185,9 +225,9 @@ sur `code`, qui est stable.
 |---|---|---|
 | 400 | `VALIDATION_FAILED` | Champ, tri ou référence invalide ; voir `errors` |
 | 400 | `MALFORMED_REQUEST` | JSON illisible ou identifiant mal formé |
-| 401 | `INVALID_CREDENTIALS` | E-mail ou mot de passe incorrect, ou compte désactivé |
+| 401 | `INVALID_CREDENTIALS` | E-mail ou mot de passe incorrect, compte désactivé, ou mot de passe provisoire expiré |
 | 401 | `INVALID_REFRESH_TOKEN` | Renouvellement refusé : se reconnecter |
-| 401 | `UNAUTHENTICATED` | Jeton d'accès ou clé du collecteur absent, invalide ou expiré |
+| 401 | `UNAUTHENTICATED` | Jeton d'accès ou clé du collecteur absent, invalide, expiré ou retiré |
 | 403 | `ACCESS_DENIED` | Rôle insuffisant |
 | 404 | `NOT_FOUND` | Ressource ou route introuvable |
 | 405, 406, 415 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | Requête incompatible |

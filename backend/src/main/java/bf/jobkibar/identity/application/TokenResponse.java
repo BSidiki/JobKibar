@@ -1,6 +1,7 @@
 package bf.jobkibar.identity.application;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Jetons remis après une connexion ou un renouvellement.
@@ -16,7 +17,9 @@ public record TokenResponse(
         long refreshExpiresIn,
         UserSummary user) {
 
-    public record UserSummary(String email, String fullName, List<String> roles) {
+    /** @param mustChangePassword vrai : les jetons ne permettent que de changer le mot de passe provisoire */
+    public record UserSummary(
+            UUID id, String email, String fullName, List<String> roles, boolean mustChangePassword) {
     }
 
     @Override

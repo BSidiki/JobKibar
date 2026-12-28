@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup } from '@angular/forms';
 import { toApiError } from '../core/api-error';
-import { applyServerErrors, notBlank, textOrNull, webUrl } from './forms';
+import { applyServerErrors, newPassword, notBlank, textOrNull, webUrl } from './forms';
 
 describe('Règles de saisie', () => {
   it.each(['', '  ', 'https://exemple.test/avis?id=1', 'HTTP://exemple.test'])(
@@ -18,6 +18,15 @@ describe('Règles de saisie', () => {
     expect(notBlank(new FormControl('   '))).toEqual({ required: true });
     expect(textOrNull('   ')).toBeNull();
     expect(textOrNull(' Niamey ')).toBe('Niamey');
+  });
+
+  it('mesure un mot de passe en caractères, puis en octets', () => {
+    const accepted = (value: string) => newPassword(new FormControl(value)) === null;
+    expect(accepted('a'.repeat(11))).toBe(false);
+    expect(accepted('a'.repeat(12))).toBe(true);
+    expect(accepted('é'.repeat(36))).toBe(true);
+    expect(accepted('é'.repeat(37))).toBe(false);
+    expect(accepted(' '.repeat(12))).toBe(false);
   });
 
   it("rattache les erreurs de l'API à leur champ et rend les autres", () => {

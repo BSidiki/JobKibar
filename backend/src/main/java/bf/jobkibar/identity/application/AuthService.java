@@ -2,11 +2,16 @@ package bf.jobkibar.identity.application;
 
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.common.exception.ErrorCode;
+import bf.jobkibar.common.exception.FieldViolation;
 import bf.jobkibar.common.security.JwtProperties;
 import bf.jobkibar.identity.domain.AppUser;
 import bf.jobkibar.identity.domain.RefreshToken;
+import bf.jobkibar.identity.domain.UserAction;
+import bf.jobkibar.identity.domain.UserEvent;
 import bf.jobkibar.identity.infrastructure.AppUserRepository;
+import bf.jobkibar.identity.infrastructure.AppUserRepository.Credentials;
 import bf.jobkibar.identity.infrastructure.RefreshTokenRepository;
+import bf.jobkibar.identity.infrastructure.UserEventRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -15,6 +20,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +37,8 @@ public class AuthService {
 
     private final AppUserRepository users;
     private final RefreshTokenRepository refreshTokens;
+    private final UserEventRepository events;
+    private final LoginThrottle loginThrottle;
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenIssuer accessTokenIssuer;
     private final JwtProperties properties;
@@ -37,10 +46,13 @@ public class AuthService {
     private final SecureRandom random = new SecureRandom();
     private final String decoyHash;
 
-    AuthService(AppUserRepository users, RefreshTokenRepository refreshTokens, PasswordEncoder passwordEncoder,
-            AccessTokenIssuer accessTokenIssuer, JwtProperties properties, Clock clock) {
+    AuthService(AppUserRepository users, RefreshTokenRepository refreshTokens, UserEventRepository events,
+            LoginThrottle loginThrottle, PasswordEncoder passwordEncoder, AccessTokenIssuer accessTokenIssuer,
+            JwtProperties properties, Clock clock) {
         this.users = users;
         this.refreshTokens = refreshTokens;
+        this.events = events;
+        this.loginThrottle = loginThrottle;
         this.passwordEncoder = passwordEncoder;
         this.accessTokenIssuer = accessTokenIssuer;
         this.properties = properties;
@@ -51,13 +63,18 @@ public class AuthService {
     /** Compte inconnu, désactivé ou mot de passe faux : la réponse et le temps de calcul sont les mêmes. */
     @Transactional
     public TokenResponse login(LoginRequest request) {
-        AppUser user = users.findByEmail(AppUser.normalizeEmail(request.email())).orElse(null);
+        Credentials credentials = users.findCredentialsByEmail(AppUser.normalizeEmail(request.email())).orElse(null);
         boolean passwordMatches = passwordEncoder.matches(
-                request.password(), user == null ? decoyHash : user.getPasswordHash());
-        if (user == null || !passwordMatches || !user.isEnabled()) {
+                request.password(), credentials == null ? decoyHash : credentials.getPasswordHash());
+        if (credentials == null || !passwordMatches) {
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS);
         }
+        AppUser user = lockUnchanged(credentials).orElseThrow(() -> new ApiException(ErrorCode.INVALID_CREDENTIALS));
         Instant now = clock.instant();
+        if (user.isTemporaryPasswordExpired(now)) {
+            throw ApiException.invalidCredentials(
+                    "Ce mot de passe provisoire a expiré. Demandez-en un nouveau à un super administrateur.");
+        }
         user.recordLogin(now);
         refreshTokens.deleteExpired(user.getId(), now);
         return issueTokens(user, UUID.randomUUID(), now);
@@ -70,7 +87,7 @@ public class AuthService {
      */
     @Transactional(noRollbackFor = ApiException.class)
     public TokenResponse refresh(RefreshRequest request) {
-        RefreshToken token = refreshTokens.findByTokenHash(hash(request.refreshToken()))
+        RefreshToken token = lockAccountAndFind(request)
                 .orElseThrow(() -> new ApiException(ErrorCode.INVALID_REFRESH_TOKEN));
         Instant now = clock.instant();
         AppUser user = token.getUser();
@@ -89,8 +106,59 @@ public class AuthService {
     /** Révoque toute la session. Un jeton inconnu est ignoré : le client est déjà déconnecté. */
     @Transactional
     public void logout(RefreshRequest request) {
-        refreshTokens.findByTokenHash(hash(request.refreshToken()))
+        lockAccountAndFind(request)
                 .ifPresent(token -> refreshTokens.revokeFamily(token.getFamilyId(), clock.instant()));
+    }
+
+    /**
+     * Remplace le mot de passe de la personne connectée, ferme toutes ses sessions et en ouvre une nouvelle. Les essais
+     * du mot de passe actuel sont limités comme ceux de la connexion : un jeton volé ne permet pas de le deviner.
+     */
+    @Transactional
+    public TokenResponse changePassword(UUID userId, PasswordChangeRequest request, String address) {
+        if (!PasswordPolicy.accepts(request.newPassword())) {
+            throw refused("newPassword", "PasswordPolicy", "Choisissez entre " + PasswordPolicy.MIN_LENGTH + " et "
+                    + PasswordPolicy.MAX_BYTES + " caractères ; une lettre accentuée compte double.");
+        }
+        if (request.newPassword().equals(request.currentPassword())) {
+            throw refused("newPassword", "Unchanged", "Choisissez un mot de passe différent de l'actuel.");
+        }
+        Credentials credentials = users.findCredentialsById(userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED));
+        loginThrottle.guard(address, credentials.getEmail(), () -> {
+            if (!passwordEncoder.matches(request.currentPassword(), credentials.getPasswordHash())) {
+                throw refused("currentPassword", "WrongPassword", "Le mot de passe actuel est incorrect.");
+            }
+            return null;
+        });
+        String newHash = passwordEncoder.encode(request.newPassword());
+        AppUser user = lockUnchanged(credentials).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED));
+        Instant now = clock.instant();
+        user.changePassword(newHash);
+        refreshTokens.revokeAll(userId, now);
+        events.save(new UserEvent(userId, UserAction.CHANGE_PASSWORD, null, userId, now));
+        return issueTokens(user, UUID.randomUUID(), now);
+    }
+
+    /**
+     * Le calcul de l'empreinte dure une fraction de seconde : le compte n'est verrouillé qu'ensuite, et refusé s'il a
+     * été désactivé ou si son mot de passe a changé entre-temps.
+     */
+    private Optional<AppUser> lockUnchanged(Credentials credentials) {
+        return users.findAndLock(credentials.getId())
+                .filter(user -> user.isEnabled() && user.getPasswordHash().equals(credentials.getPasswordHash()));
+    }
+
+    /** Le verrou du compte empêche aussi d'échanger deux fois un même jeton en parallèle. */
+    private Optional<RefreshToken> lockAccountAndFind(RefreshRequest request) {
+        String tokenHash = hash(request.refreshToken());
+        return refreshTokens.findUserIdByTokenHash(tokenHash)
+                .flatMap(users::findAndLock)
+                .flatMap(user -> refreshTokens.findByTokenHash(tokenHash));
+    }
+
+    private static ApiException refused(String field, String code, String message) {
+        return ApiException.invalid(List.of(new FieldViolation(field, code, message)));
     }
 
     private TokenResponse issueTokens(AppUser user, UUID familyId, Instant now) {
@@ -103,7 +171,8 @@ public class AuthService {
                 "Bearer",
                 properties.accessTokenTtl().toSeconds(),
                 properties.refreshTokenTtl().toSeconds(),
-                new TokenResponse.UserSummary(user.getEmail(), user.getFullName(), user.getRoleCodes()));
+                new TokenResponse.UserSummary(user.getId(), user.getEmail(), user.getFullName(), user.getRoleCodes(),
+                        user.mustChangePassword()));
     }
 
     private String randomToken() {
