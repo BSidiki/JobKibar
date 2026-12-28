@@ -301,10 +301,6 @@ class CollectionIT extends IntegrationTest {
                 .andExpect(jsonPath("$.errors[*].code", contains(code)));
     }
 
-    private static void assertUnauthenticated(ResultActions result) throws Exception {
-        result.andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
-    }
-
     private Map<String, Object> offer(String title) {
         return new HashMap<>(Map.of("sourceId", sourceId, "sourceUrl", OFFER, "title", title));
     }

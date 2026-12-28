@@ -63,7 +63,10 @@ public class SecurityConfig {
                 .build();
     }
 
-    /** Tout le reste exige un jeton ; l'espace d'administration exige en plus un rôle administratif. */
+    /**
+     * Tout le reste exige un jeton ; l'espace d'administration exige en plus un rôle administratif. Un compte dont le
+     * mot de passe est provisoire n'a aucun rôle dans son jeton : il ne peut que changer ce mot de passe.
+     */
     @Bean
     @Order(3)
     public SecurityFilterChain protectedChain(HttpSecurity http, SecurityErrorHandler errorHandler) throws Exception {

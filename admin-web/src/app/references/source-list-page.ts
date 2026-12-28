@@ -4,7 +4,7 @@ import { Source } from '../core/models';
 import { SOURCES_URL } from '../core/references';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { Pagination } from '../shared/pagination';
-import { ActiveBadge } from './active-badge';
+import { ActiveBadge } from '../shared/active-badge';
 import { SourceDialog } from './source-dialog';
 import { ReferenceList } from './reference-list';
 

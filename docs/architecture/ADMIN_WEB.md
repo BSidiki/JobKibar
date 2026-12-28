@@ -10,8 +10,9 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `core` | Contrats de l'API, session, intercepteur, gardes, appels HTTP |
 | `shared` | Éléments réutilisables : recherche avec suggestions, fenêtre de dialogue, erreurs de saisie |
 | `layout` | En-tête, pages « accès refusé » et « introuvable » |
-| `auth` | Connexion |
+| `auth` | Connexion, compte de la personne connectée |
 | `notices` | Liste, saisie, relecture et changements de statut des avis |
+| `accounts` | Comptes administrateurs, réservés au SUPER_ADMIN |
 | `references` | Listes, ajout, modification et désactivation des organismes et des sources |
 
 ## Écrans
@@ -24,6 +25,8 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/avis/:id` | Relecture, doublons possibles, actions et historique |
 | `/avis/:id/modifier` | Modification, aux statuts BROUILLON et A_VERIFIER |
 | `/organismes`, `/sources` | Recherche, filtres, ajout, modification, désactivation et réactivation |
+| `/comptes`, `/comptes/:id` | Comptes : création, rôles, mot de passe provisoire, désactivation, historique |
+| `/mon-compte` | Changement de son mot de passe ; seule page ouverte tant qu'il est provisoire |
 
 ## Règles
 
@@ -60,6 +63,5 @@ Les appels utilisent des adresses relatives (`/api/v1/...`). En développement, 
 ## Pas encore en place
 
 - Pages de gestion des catégories et des pays.
-- Gestion des comptes administrateurs et changement de mot de passe.
 - Version anglaise de l'interface.
 - Document original (PDF) d'un avis : il attend le choix du fournisseur S3.

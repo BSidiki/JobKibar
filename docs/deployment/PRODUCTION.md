@@ -97,8 +97,7 @@ nano .env
 
 Noter dans un gestionnaire de mots de passe, **hors du serveur** :
 
-- `JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD`, le mot de passe du premier administrateur. L'administration ne permet pas encore
-  de le changer : le remplacer dans `.env` avant le premier démarrage si l'on en préfère un autre (12 à 72 caractères) ;
+- `JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD`, le mot de passe du premier administrateur, à changer dès la première connexion ;
 - `BACKUP_PASSWORD`, `BACKUP_REPOSITORY` et la clé S3. Sans `BACKUP_PASSWORD`, **aucune sauvegarde n'est lisible**.
 
 Vérifier que le domaine désigne le serveur, puis démarrer. La première fois, compter plusieurs minutes de compilation :
@@ -112,7 +111,8 @@ sh deploy.sh
 
 ## 4. Vérifier
 
-1. Ouvrir `https://DOMAINE` et se connecter avec le premier administrateur.
+1. Ouvrir `https://DOMAINE`, se connecter avec le premier administrateur et changer son mot de passe dans **Mon compte**.
+   Créer aussi un second super administrateur dans **Comptes** : lui seul pourra vous dépanner si vous oubliez le vôtre.
 2. Vider `JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD` dans `.env`, puis lancer `docker compose up -d`.
 3. Lancer `sh restore.sh verify` : la première sauvegarde doit être restaurable.
 4. Surveiller `https://DOMAINE/api/v1/health` avec un service externe : 200 si tout va bien, 503 sinon.
@@ -166,7 +166,22 @@ La base remplacée est conservée sous le nom `jobkibar_avant_DATE`. L'effacer u
 **Serveur perdu** : refaire les étapes 2 et 3 sur un nouveau VPS, en remettant dans `.env` les anciennes valeurs
 `BACKUP_*`, puis lancer aussitôt `sh restore.sh replace`. Modifier enfin l'enregistrement DNS.
 
-## 7. Dépannage
+## 7. Mot de passe oublié
+
+Un super administrateur remet un mot de passe provisoire depuis la page **Comptes**. Si plus aucun super administrateur ne
+peut se connecter, retirer ce rôle à tous les comptes, puis en créer un nouveau comme au premier démarrage :
+
+```bash
+docker compose exec postgres sh -c 'psql -U postgres -d "$JOBKIBAR_DB_NAME" -c "delete from app_user_role where role_id = (select id from app_role where code = '"'SUPER_ADMIN'"')"'
+```
+
+1. Mettre dans `.env` `JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL`, avec une adresse **qu'aucun compte n'utilise**, et
+   `JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD`, puis lancer `docker compose up -d`.
+2. Se connecter avec ce compte et, dans **Comptes**, rendre son rôle à l'ancien compte et lui remettre un mot de passe
+   provisoire.
+3. Vider `JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD`, puis relancer `docker compose up -d`.
+
+## 8. Dépannage
 
 | Symptôme | Vérification |
 |---|---|
@@ -188,7 +203,6 @@ Ne **jamais** lancer `docker compose down --volumes` : cette option efface la ba
 
 ## Pas encore en place
 
-- Changement de mot de passe et gestion des comptes administrateurs.
 - Alerte automatique en cas d'échec de sauvegarde : seul l'état `unhealthy` le signale.
 - Protection des sauvegardes contre un serveur piraté : la clé S3 du serveur permet aussi de les effacer.
 - Environnement STAGING distinct, prévu par [DECISIONS.md](../architecture/DECISIONS.md).

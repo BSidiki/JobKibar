@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, CanDeactivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, CanDeactivateFn, Router } from '@angular/router';
 import { Session } from './session';
 
 // Ces gardes guident la navigation. Les droits réels sont contrôlés par le backend.
@@ -11,6 +11,15 @@ export const isSignedIn: CanActivateFn = (_route, state) =>
 
 export const canManageNotices: CanActivateFn = () =>
   inject(Session).canManageNotices() ? true : inject(Router).createUrlTree(['/acces-refuse']);
+
+export const canManageAccounts: CanActivateFn = () =>
+  inject(Session).canManageAccounts() ? true : inject(Router).createUrlTree(['/acces-refuse']);
+
+/** Un mot de passe provisoire se remplace avant toute autre chose. */
+export const hasOwnPassword: CanActivateChildFn = (_route, state) =>
+  !inject(Session).mustChangePassword() || state.url.split('?')[0] === '/mon-compte'
+    ? true
+    : inject(Router).createUrlTree(['/mon-compte']);
 
 export interface HasUnsavedChanges {
   hasUnsavedChanges(): boolean;

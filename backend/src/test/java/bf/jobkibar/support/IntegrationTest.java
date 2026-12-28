@@ -1,6 +1,8 @@
 package bf.jobkibar.support;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import bf.jobkibar.identity.domain.AppUser;
@@ -58,6 +60,31 @@ public abstract class IntegrationTest {
     /** Valeur de l'en-tête Authorization, obtenue par une véritable connexion. */
     protected String bearerFor(String roleCode) throws Exception {
         return "Bearer " + read(login(createUser(roleCode), ADMIN_PASSWORD).andExpect(status().isOk()), "$.accessToken");
+    }
+
+    /** Requête portant cet en-tête Authorization. */
+    protected ResultActions call(MockHttpServletRequestBuilder request, String bearer) throws Exception {
+        return mvc.perform(request.header("Authorization", bearer));
+    }
+
+    protected ResultActions refresh(String token) throws Exception {
+        return mvc.perform(json(post("/api/v1/auth/refresh"), "{\"refreshToken\": \"" + token + "\"}"));
+    }
+
+    protected ResultActions changePassword(String bearer, String current, String replacement) throws Exception {
+        return mvc.perform(passwordChange(bearer, current, replacement));
+    }
+
+    protected static MockHttpServletRequestBuilder passwordChange(String bearer, String current, String replacement) {
+        return json(post("/api/v1/account/password"),
+                "{\"currentPassword\": \"" + current + "\", \"newPassword\": \"" + replacement + "\"}")
+                .header("Authorization", bearer);
+    }
+
+    protected static void assertUnauthenticated(ResultActions result) throws Exception {
+        result.andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", "Bearer"))
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
     }
 
     protected static String read(ResultActions result, String path) throws Exception {
