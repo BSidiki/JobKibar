@@ -1,0 +1,100 @@
+/* Mise en page commune aux listes filtrables. */
+.search-row {
+  display: flex;
+  gap: 0.5rem;
+}
+.count {
+  margin: 1.25rem 0 0.5rem;
+}
+.count a {
+  margin-left: 0.75rem;
+}
+.list {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.list.loading {
+  opacity: 0.6;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+tbody tr + tr td {
+  border-top: 1px solid var(--line);
+}
+.title {
+  width: 40%;
+  overflow-wrap: anywhere;
+}
+.title a {
+  font-weight: 600;
+  text-decoration: none;
+}
+.title a:hover {
+  text-decoration: underline;
+}
+.title span {
+  display: block;
+}
+.date {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.empty {
+  text-align: center;
+}
+.alert {
+  margin-top: 1.25rem;
+}
+
+/* Petit écran : chaque ligne devient une fiche. */
+@media (max-width: 48rem) {
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+  .title {
+    width: auto;
+  }
+  td {
+    padding: 0.15rem 1rem;
+  }
+  tr {
+    padding: 0.75rem 0;
+  }
+  tbody tr + tr td {
+    border-top: 0;
+  }
+  tbody tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  td[data-label]::before {
+    content: attr(data-label) ' : ';
+    color: var(--muted);
+  }
+}

@@ -1,0 +1,172 @@
+<div class="page-head">
+  <h1>Organismes</h1>
+  <button type="button" class="button primary" (click)="creating.set(true)">
+    Nouvel organisme
+  </button>
+</div>
+
+<form class="filters" role="search" (submit)="$event.preventDefault(); filter({ q: search.value })">
+  <div class="field search">
+    <label for="q">Rechercher</label>
+    <div class="search-row">
+      <input
+        #search
+        id="q"
+        type="search"
+        maxlength="100"
+        placeholder="Nom ou sigle"
+        [value]="q() ?? ''"
+      />
+      <button type="submit" class="button">Chercher</button>
+    </div>
+  </div>
+  <div class="field">
+    <label for="country">Pays</label>
+    <select id="country" #countryField (change)="filter({ countryId: countryField.value })">
+      <option value="">Tous</option>
+      @for (item of references.countries(); track item.id) {
+        <option [value]="item.id" [selected]="item.id === countryId()">{{ item.nameFr }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="etat">État</label>
+    <select id="etat" #stateField (change)="filter({ etat: stateField.value })">
+      <option value="">Tous</option>
+      <option value="actif" [selected]="etat() === 'actif'">Actifs</option>
+      <option value="desactive" [selected]="etat() === 'desactive'">Désactivés</option>
+    </select>
+  </div>
+</form>
+
+@if (references.failed()) {
+  <div class="alert warning" role="alert">
+    La liste des pays n'a pas pu être chargée.
+    <button type="button" class="button quiet" (click)="references.retry()">Réessayer</button>
+  </div>
+}
+
+@if (loadError(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="items.reload()">Réessayer</button></div>
+  </div>
+} @else if (shown(); as result) {
+  <p class="count muted" role="status">
+    {{ result.totalElements }} {{ result.totalElements > 1 ? 'organismes' : 'organisme' }}
+    @if (filtered()) {
+      <a routerLink="/organismes">Effacer les filtres</a>
+    }
+  </p>
+  @if (result.content.length) {
+    <div class="list" [class.loading]="items.isLoading()" [attr.aria-busy]="items.isLoading()">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Organisme</th>
+            <th scope="col">Pays</th>
+            <th scope="col">Site web</th>
+            <th scope="col">État</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of result.content; track item.id) {
+            <tr>
+              <td class="title">
+                <span class="name">{{ item.name }}</span>
+                @if (item.acronym) {
+                  <span class="muted">{{ item.acronym }}</span>
+                }
+              </td>
+              <td data-label="Pays">
+                {{ references.countryName(item.countryCode) ?? 'Régional ou international' }}
+              </td>
+              <td data-label="Site web" class="site">
+                @if (item.websiteUrl) {
+                  <a [href]="item.websiteUrl" target="_blank" rel="noopener noreferrer">{{
+                    item.websiteUrl
+                  }}</a>
+                } @else {
+                  –
+                }
+              </td>
+              <td data-label="État"><app-active-badge [active]="item.active" /></td>
+              <td class="actions">
+                <button
+                  type="button"
+                  class="button quiet"
+                  [attr.aria-label]="'Modifier ' + item.name"
+                  (click)="editing.set(item)"
+                >
+                  Modifier
+                </button>
+                @if (item.active) {
+                  <button
+                    type="button"
+                    class="button quiet"
+                    [attr.aria-label]="'Désactiver ' + item.name"
+                    (click)="askDeactivation(item)"
+                  >
+                    Désactiver
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="button quiet"
+                    [attr.aria-label]="'Réactiver ' + item.name"
+                    [disabled]="pending()"
+                    (click)="reactivate(item)"
+                  >
+                    Réactiver
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="result" />
+  } @else {
+    <div class="card empty">
+      @if (result.totalElements > 0) {
+        <p>Cette page n'existe plus.</p>
+        <a
+          class="button"
+          routerLink="/organismes"
+          [queryParams]="{ page: null }"
+          queryParamsHandling="merge"
+          >Revenir à la première page</a
+        >
+      } @else if (filtered()) {
+        <p>Aucun organisme ne correspond à ces filtres.</p>
+      } @else {
+        <p>Aucun organisme pour le moment.</p>
+      }
+    </div>
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}
+
+@if (creating()) {
+  <app-organization-dialog (saved)="onSaved($event)" (closed)="closeForm()" />
+} @else if (editing(); as item) {
+  <app-organization-dialog [organization]="item" (saved)="onSaved($event)" (closed)="closeForm()" />
+} @else if (deactivating(); as item) {
+  <app-confirm-dialog
+    [heading]="'Désactiver « ' + item.name + ' » ?'"
+    action="Désactiver"
+    [pending]="pending()"
+    [error]="deactivationError()"
+    (confirmed)="deactivate(item)"
+    (closed)="deactivating.set(null)"
+  >
+    <p>
+      Il ne sera plus proposé à la saisie d'un avis ni dans la liste publique des organismes. Les
+      avis existants le gardent et ceux qui sont publiés restent en ligne. Vous pourrez le
+      réactiver.
+    </p>
+  </app-confirm-dialog>
+}

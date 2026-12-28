@@ -121,29 +121,7 @@
         </tbody>
       </table>
     </div>
-    @if (result.totalPages > 1) {
-      <nav class="pages" aria-label="Pages">
-        @if (result.page > 0) {
-          <a
-            class="button"
-            routerLink="/avis"
-            [queryParams]="{ page: result.page }"
-            queryParamsHandling="merge"
-            >Précédent</a
-          >
-        }
-        <span>Page {{ result.page + 1 }} sur {{ result.totalPages }}</span>
-        @if (result.page + 1 < result.totalPages) {
-          <a
-            class="button"
-            routerLink="/avis"
-            [queryParams]="{ page: result.page + 2 }"
-            queryParamsHandling="merge"
-            >Suivant</a
-          >
-        }
-      </nav>
-    }
+    <app-pagination [page]="result" />
   } @else {
     <div class="card empty">
       @if (result.totalElements > 0) {

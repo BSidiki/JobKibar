@@ -6,6 +6,8 @@ import { toApiError } from '../core/api-error';
 import { NOTICE_STATUSES, NOTICE_TYPES, Notice, Page } from '../core/models';
 import { NOTICES_URL } from '../core/notices';
 import { References } from '../core/references';
+import { pageIndex, withoutEmpty } from '../shared/list-params';
+import { Pagination } from '../shared/pagination';
 import { STATUS_LABELS, TYPE_LABELS } from './labels';
 import { StatusBadge } from './status-badge';
 
@@ -14,9 +16,9 @@ const DEFAULT_SORT = 'updatedAt,desc';
 /** Liste filtrable. Les filtres vivent dans l'adresse : retour arrière, favoris et partage fonctionnent. */
 @Component({
   selector: 'app-notice-list-page',
-  imports: [DatePipe, RouterLink, StatusBadge],
+  imports: [DatePipe, Pagination, RouterLink, StatusBadge],
   templateUrl: './notice-list-page.html',
-  styleUrl: './notice-list-page.css',
+  styleUrls: ['../shared/list.css', './notice-list-page.css'],
 })
 export class NoticeListPage {
   readonly q = input<string>();
@@ -47,11 +49,6 @@ export class NoticeListPage {
     () => !!(this.q() || this.status() || this.country() || this.category() || this.type()),
   );
 
-  private readonly pageIndex = computed(() => {
-    const page = Number(this.page() ?? 1);
-    return Number.isInteger(page) && page > 0 ? page - 1 : 0;
-  });
-
   protected readonly notices = httpResource<Page<Notice>>(() => ({
     url: NOTICES_URL,
     params: withoutEmpty({
@@ -61,7 +58,7 @@ export class NoticeListPage {
       category: this.category(),
       type: this.type(),
       sort: this.sort(),
-      page: this.pageIndex(),
+      page: pageIndex(this.page()),
     }),
   }));
   /** Garde la page précédente à l'écran pendant le chargement de la suivante. */
@@ -84,12 +81,4 @@ export class NoticeListPage {
       queryParamsHandling: 'merge',
     });
   }
-}
-
-function withoutEmpty(params: Record<string, string | number | undefined>) {
-  return Object.fromEntries(
-    Object.entries(params).filter((entry): entry is [string, string | number] => {
-      return entry[1] !== undefined && entry[1] !== '';
-    }),
-  );
 }

@@ -1,6 +1,6 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Service, computed, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, switchMap } from 'rxjs';
 import { Option } from '../shared/search-select';
 import {
   Organization,
@@ -10,6 +10,9 @@ import {
   Source,
   SourceRequest,
 } from './models';
+
+export const ORGANIZATIONS_URL = '/api/v1/admin/organizations';
+export const SOURCES_URL = '/api/v1/admin/sources';
 
 const ALL = { size: 100, sort: 'nameFr' };
 const SUGGESTIONS = { size: 10, sort: 'name', active: true };
@@ -55,35 +58,72 @@ export class References {
 
   searchOrganizations(q: string): Observable<Option[]> {
     return this.http
-      .get<Page<Organization>>('/api/v1/admin/organizations', { params: { ...SUGGESTIONS, q } })
+      .get<Page<Organization>>(ORGANIZATIONS_URL, { params: { ...SUGGESTIONS, q } })
       .pipe(map((page) => page.content.map(organizationOption)));
   }
 
   searchSources(q: string): Observable<Option[]> {
     return this.http
-      .get<Page<Source>>('/api/v1/admin/sources', { params: { ...SUGGESTIONS, q } })
+      .get<Page<Source>>(SOURCES_URL, { params: { ...SUGGESTIONS, q } })
       .pipe(map((page) => page.content.map(sourceOption)));
   }
 
-  createOrganization(request: OrganizationRequest): Observable<Option> {
-    return this.http
-      .post<Organization>('/api/v1/admin/organizations', request)
-      .pipe(map(organizationOption));
+  /** Crée l'organisme, ou le modifie si `id` est donné. */
+  saveOrganization(request: OrganizationRequest, id?: string): Observable<Organization> {
+    return this.save(ORGANIZATIONS_URL, request, id);
   }
 
-  createSource(request: SourceRequest): Observable<Option> {
-    return this.http.post<Source>('/api/v1/admin/sources', request).pipe(map(sourceOption));
+  /** Crée la source, ou la modifie si `id` est donné. */
+  saveSource(request: SourceRequest, id?: string): Observable<Source> {
+    return this.save(SOURCES_URL, request, id);
   }
+
+  /** Relit l'organisme avant l'envoi : l'API remplace tous les champs, et la liste affichée peut dater. */
+  setOrganizationActive(id: string, active: boolean): Observable<Organization> {
+    return this.http
+      .get<Organization>(`${ORGANIZATIONS_URL}/${id}`)
+      .pipe(
+        switchMap(({ name, acronym, countryId, websiteUrl }) =>
+          this.saveOrganization({ name, acronym, countryId, websiteUrl, active }, id),
+        ),
+      );
+  }
+
+  /** Relit la source avant l'envoi, pour la même raison. */
+  setSourceActive(id: string, active: boolean): Observable<Source> {
+    return this.http
+      .get<Source>(`${SOURCES_URL}/${id}`)
+      .pipe(
+        switchMap(({ name, url, countryId, organizationId, collectionAuthorized }) =>
+          this.saveSource(
+            { name, url, countryId, organizationId, collectionAuthorized, active },
+            id,
+          ),
+        ),
+      );
+  }
+
+  private save<T>(url: string, request: object, id?: string): Observable<T> {
+    return id ? this.http.put<T>(`${url}/${id}`, request) : this.http.post<T>(url, request);
+  }
+}
+
+/** Un élément désactivé n'est proposé que s'il est déjà utilisé. */
+export function selectable(
+  references: Reference[],
+  currentId: string | null | undefined,
+): Reference[] {
+  return references.filter((reference) => reference.active || reference.id === currentId);
 }
 
 function nameOf(references: Reference[], code: string | null): string | null {
   return references.find((reference) => reference.code === code)?.nameFr ?? code;
 }
 
-function organizationOption({ id, name, acronym, countryCode }: Organization): Option {
+export function organizationOption({ id, name, acronym, countryCode }: Organization): Option {
   return { id, label: name, detail: [acronym, countryCode].filter(Boolean).join(' · ') };
 }
 
-function sourceOption({ id, name, url }: Source): Option {
+export function sourceOption({ id, name, url }: Source): Option {
   return { id, label: name, detail: url };
 }

@@ -12,6 +12,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `layout` | En-tête, pages « accès refusé » et « introuvable » |
 | `auth` | Connexion |
 | `notices` | Liste, saisie, relecture et changements de statut des avis |
+| `references` | Listes, ajout, modification et désactivation des organismes et des sources |
 
 ## Écrans
 
@@ -22,6 +23,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/avis/nouveau` | Saisie ; un organisme ou une source absents peuvent être ajoutés sans quitter la page |
 | `/avis/:id` | Relecture, actions et historique |
 | `/avis/:id/modifier` | Modification, aux statuts BROUILLON et A_VERIFIER |
+| `/organismes`, `/sources` | Recherche, filtres, ajout, modification, désactivation et réactivation |
 
 ## Règles
 
@@ -29,7 +31,12 @@ sont fixées dans `package.json` et `package-lock.json`.
 - Chaque modification envoie la version relue. Si l'avis a changé entre-temps, l'API refuse et la page propose de recharger.
 - Un champ laissé vide est envoyé à `null` : l'interface n'invente et ne préremplit aucune information.
 - Le texte d'un avis est affiché tel quel, jamais interprété comme du HTML.
-- Une source ajoutée depuis la saisie n'est pas autorisée pour la collecte assistée.
+- Une source ajoutée depuis la saisie n'est pas autorisée pour la collecte assistée. L'autorisation se donne dans `/sources`.
+- Un organisme ou une source ne se supprime pas : désactivé, il n'est plus proposé à la saisie, mais les avis existants le
+  gardent et les avis publiés restent en ligne.
+- Corriger le nom d'un organisme ou d'une source le corrige aussi sur les avis déjà publiés, sans nouvelle validation.
+- L'API ne contrôle pas de version pour les organismes et les sources : si deux personnes modifient la même fiche en même
+  temps, le dernier enregistrement l'emporte. La désactivation relit la fiche juste avant l'envoi.
 
 ## Session
 
@@ -48,7 +55,7 @@ Les appels utilisent des adresses relatives (`/api/v1/...`). En développement, 
 
 ## Pas encore en place
 
-- Pages de gestion des organismes, sources, catégories et pays : seul l'ajout d'un organisme ou d'une source est possible.
+- Pages de gestion des catégories et des pays.
 - Gestion des comptes administrateurs et changement de mot de passe.
 - Version anglaise de l'interface.
 - Document original (PDF) d'un avis : il attend le choix du fournisseur S3.

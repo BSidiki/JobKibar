@@ -43,6 +43,19 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'organismes',
+        title: 'Organismes',
+        canActivate: [canManageNotices],
+        loadComponent: () =>
+          import('./references/organization-list-page').then((m) => m.OrganizationListPage),
+      },
+      {
+        path: 'sources',
+        title: 'Sources',
+        canActivate: [canManageNotices],
+        loadComponent: () => import('./references/source-list-page').then((m) => m.SourceListPage),
+      },
+      {
         path: 'acces-refuse',
         title: 'Accès refusé',
         loadComponent: () => import('./layout/access-denied-page').then((m) => m.AccessDeniedPage),

@@ -15,22 +15,15 @@ import { firstValueFrom } from 'rxjs';
 import { ApiError, toApiError } from '../core/api-error';
 import { Flash } from '../core/flash';
 import { HasUnsavedChanges } from '../core/guards';
-import {
-  NOTICE_TYPES,
-  Notice,
-  NoticeLanguage,
-  NoticeRequest,
-  NoticeType,
-  Reference,
-} from '../core/models';
+import { NOTICE_TYPES, Notice, NoticeLanguage, NoticeRequest, NoticeType } from '../core/models';
 import { NOTICES_URL, Notices } from '../core/notices';
-import { References } from '../core/references';
+import { References, organizationOption, selectable, sourceOption } from '../core/references';
+import { OrganizationDialog } from '../references/organization-dialog';
+import { SourceDialog } from '../references/source-dialog';
 import { FieldError } from '../shared/field-error';
 import { applyServerErrors, focusFirstError, notBlank, textOrNull, webUrl } from '../shared/forms';
 import { Option, SearchSelect } from '../shared/search-select';
 import { TYPE_LABELS } from './labels';
-import { OrganizationDialog } from './organization-dialog';
-import { SourceDialog } from './source-dialog';
 
 /** Champs exigés par l'API avant la vérification, en plus du titre. */
 const REQUIRED_FOR_REVIEW = [
@@ -110,7 +103,6 @@ export class NoticeFormPage implements HasUnsavedChanges {
   });
 
   protected readonly types = NOTICE_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }));
-  /** Un élément désactivé n'est proposé que s'il est déjà utilisé par cet avis. */
   protected readonly countries = computed(() =>
     selectable(this.references.countries(), this.notice()?.countryId),
   );
@@ -119,6 +111,9 @@ export class NoticeFormPage implements HasUnsavedChanges {
   );
   protected readonly searchOrganizations = (q: string) => this.references.searchOrganizations(q);
   protected readonly searchSources = (q: string) => this.references.searchSources(q);
+
+  protected readonly organizationOption = organizationOption;
+  protected readonly sourceOption = sourceOption;
 
   protected readonly pending = signal(false);
   protected readonly error = signal<ApiError | null>(null);
@@ -264,8 +259,4 @@ export class NoticeFormPage implements HasUnsavedChanges {
 
 function toOption(id: string | null, label: string | null): Option | null {
   return id ? { id, label: label ?? '' } : null;
-}
-
-function selectable(references: Reference[], currentId: string | null | undefined): Reference[] {
-  return references.filter((reference) => reference.active || reference.id === currentId);
 }

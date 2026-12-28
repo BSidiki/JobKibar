@@ -118,6 +118,33 @@ class ReferenceAdministrationIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Un organisme se désactive et se réactive, et ne peut pas prendre le nom d'un autre")
+    void updatesOrganizations() throws Exception {
+        send(post(ORGANIZATIONS), organization("Ministère", null, burkina)).andExpect(status().isCreated());
+        String created = organization("Office", "OF", burkina);
+        String id = read(send(post(ORGANIZATIONS), created), "$.id");
+
+        assertConflict(send(put(ORGANIZATIONS + "/" + id), organization("ministère", null, burkina)));
+        send(put(ORGANIZATIONS + "/" + id), inactive(created)).andExpect(jsonPath("$.active").value(false));
+        call(get(ORGANIZATIONS).param("active", "false")).andExpect(jsonPath("$.content[*].id", contains(id)));
+        call(get(ORGANIZATIONS).param("active", "true")).andExpect(jsonPath("$.content[*].id", not(hasItem(id))));
+        send(put(ORGANIZATIONS + "/" + id), created).andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
+    @DisplayName("Une source se désactive et se réactive, et ne peut pas prendre l'adresse d'une autre")
+    void updatesSources() throws Exception {
+        send(post(SOURCES), source("https://exemple.test/a", null, null)).andExpect(status().isCreated());
+        String created = source("https://exemple.test/b", burkina, null);
+        String id = read(send(post(SOURCES), created), "$.id");
+
+        assertConflict(send(put(SOURCES + "/" + id), source("https://exemple.test/a", burkina, null)));
+        send(put(SOURCES + "/" + id), inactive(created)).andExpect(jsonPath("$.active").value(false));
+        call(get(SOURCES).param("active", "false")).andExpect(jsonPath("$.content[*].id", contains(id)));
+        send(put(SOURCES + "/" + id), created).andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
     @DisplayName("Les champs invalides sont tous signalés, avec un message en français")
     void reportsEveryInvalidField() throws Exception {
         send(post(SOURCES), "{\"name\": \" \", \"url\": \"javascript:alert(1)\", \"active\": true}")
@@ -187,6 +214,10 @@ class ReferenceAdministrationIT extends IntegrationTest {
         return ("{\"name\": \"Site officiel\", \"url\": \"%s\", \"countryId\": %s, \"organizationId\": %s,"
                 + " \"collectionAuthorized\": false, \"active\": true}")
                 .formatted(url, quote(countryId), quote(organizationId));
+    }
+
+    private static String inactive(String body) {
+        return body.replace("\"active\": true", "\"active\": false");
     }
 
     private static String quote(Object value) {

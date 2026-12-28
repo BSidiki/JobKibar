@@ -1,20 +1,31 @@
-import { Component, ElementRef, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { toApiError } from '../core/api-error';
-import { Reference } from '../core/models';
-import { References } from '../core/references';
+import { Organization } from '../core/models';
+import { References, selectable } from '../core/references';
 import { FieldError } from '../shared/field-error';
 import { applyServerErrors, focusFirstError, notBlank, textOrNull, webUrl } from '../shared/forms';
 import { Modal } from '../shared/modal';
-import { Option } from '../shared/search-select';
 
-/** Ajout rapide d'un organisme pendant la saisie d'un avis. */
+/** Ajout d'un organisme, ou modification si `organization` est donné. */
 @Component({
   selector: 'app-organization-dialog',
   imports: [FieldError, Modal, ReactiveFormsModule],
   template: `
-    <app-modal heading="Nouvel organisme" (closed)="closed.emit()">
+    <app-modal
+      [heading]="organization() ? 'Modifier l’organisme' : 'Nouvel organisme'"
+      (closed)="closed.emit()"
+    >
       <form class="dialog-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <div class="field">
           <label for="org-name">Nom</label
@@ -55,11 +66,16 @@ import { Option } from '../shared/search-select';
             [attr.aria-invalid]="fields.websiteUrl.touched && fields.websiteUrl.invalid"
           /><app-field-error id="org-websiteUrl-error" [control]="fields.websiteUrl" />
         </div>
+        @if (organization()) {
+          <p class="hint">Les avis déjà saisis ou publiés afficheront aussi ces corrections.</p>
+        }
         @if (error(); as message) {
           <p class="alert" role="alert">{{ message }}</p>
         }
         <div class="buttons">
-          <button type="submit" class="button primary" [disabled]="pending()">Ajouter</button>
+          <button type="submit" class="button primary" [disabled]="pending()">
+            {{ organization() ? 'Enregistrer' : 'Ajouter' }}
+          </button>
           <button type="button" class="button quiet" (click)="closed.emit()">Annuler</button>
         </div>
       </form>
@@ -70,11 +86,16 @@ import { Option } from '../shared/search-select';
       display: grid;
       gap: 1rem;
     }
+    form > .hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
   `,
 })
-export class OrganizationDialog {
-  readonly countries = input.required<Reference[]>();
-  readonly created = output<Option>();
+export class OrganizationDialog implements OnInit {
+  readonly organization = input<Organization>();
+  readonly saved = output<Organization>();
   readonly closed = output<void>();
 
   private readonly references = inject(References);
@@ -87,8 +108,23 @@ export class OrganizationDialog {
     countryId: [null as string | null],
   });
   protected readonly fields = this.form.controls;
+  protected readonly countries = computed(() =>
+    selectable(this.references.countries(), this.organization()?.countryId),
+  );
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  ngOnInit(): void {
+    const organization = this.organization();
+    if (organization) {
+      this.form.reset({
+        name: organization.name,
+        acronym: organization.acronym ?? '',
+        websiteUrl: organization.websiteUrl ?? '',
+        countryId: organization.countryId,
+      });
+    }
+  }
 
   protected async save(): Promise<void> {
     if (this.pending()) {
@@ -101,17 +137,21 @@ export class OrganizationDialog {
       return;
     }
     const value = this.form.getRawValue();
+    const current = this.organization();
     this.pending.set(true);
     try {
-      this.created.emit(
+      this.saved.emit(
         await firstValueFrom(
-          this.references.createOrganization({
-            name: value.name.trim(),
-            acronym: textOrNull(value.acronym),
-            countryId: value.countryId,
-            websiteUrl: textOrNull(value.websiteUrl),
-            active: true,
-          }),
+          this.references.saveOrganization(
+            {
+              name: value.name.trim(),
+              acronym: textOrNull(value.acronym),
+              countryId: value.countryId,
+              websiteUrl: textOrNull(value.websiteUrl),
+              active: current?.active ?? true,
+            },
+            current?.id,
+          ),
         ),
       );
     } catch (error) {

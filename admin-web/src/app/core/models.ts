@@ -104,7 +104,10 @@ export interface Organization {
   id: string;
   name: string;
   acronym: string | null;
+  countryId: string | null;
   countryCode: string | null;
+  websiteUrl: string | null;
+  active: boolean;
 }
 
 export interface OrganizationRequest {
@@ -119,6 +122,12 @@ export interface Source {
   id: string;
   name: string;
   url: string;
+  countryId: string | null;
+  countryCode: string | null;
+  organizationId: string | null;
+  organizationName: string | null;
+  collectionAuthorized: boolean;
+  active: boolean;
 }
 
 export interface SourceRequest {
