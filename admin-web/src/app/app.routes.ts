@@ -1,5 +1,11 @@
 import { Routes } from '@angular/router';
-import { canManageNotices, confirmUnsavedChanges, isSignedIn } from './core/guards';
+import {
+  canManageAccounts,
+  canManageNotices,
+  confirmUnsavedChanges,
+  hasOwnPassword,
+  isSignedIn,
+} from './core/guards';
 
 export const routes: Routes = [
   {
@@ -10,6 +16,7 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [isSignedIn],
+    canActivateChild: [hasOwnPassword],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'avis' },
@@ -54,6 +61,28 @@ export const routes: Routes = [
         title: 'Sources',
         canActivate: [canManageNotices],
         loadComponent: () => import('./references/source-list-page').then((m) => m.SourceListPage),
+      },
+      {
+        path: 'comptes',
+        canActivate: [canManageAccounts],
+        children: [
+          {
+            path: '',
+            title: 'Comptes',
+            loadComponent: () =>
+              import('./accounts/account-list-page').then((m) => m.AccountListPage),
+          },
+          {
+            path: ':id',
+            title: 'Compte',
+            loadComponent: () => import('./accounts/account-page').then((m) => m.AccountPage),
+          },
+        ],
+      },
+      {
+        path: 'mon-compte',
+        title: 'Mon compte',
+        loadComponent: () => import('./auth/my-account-page').then((m) => m.MyAccountPage),
       },
       {
         path: 'acces-refuse',

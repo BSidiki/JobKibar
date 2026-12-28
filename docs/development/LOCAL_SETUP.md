@@ -97,6 +97,7 @@ docker exec -it jobkibar-postgres psql -U postgres -d jobkibar -c "select versio
 3. Vider `JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD` dans `.env`.
 
 Ces variables sont ignorées dès qu'un SUPER_ADMIN existe : elles ne réinitialisent pas un mot de passe.
+Les comptes suivants se créent dans l'administration web, page **Comptes**, et chacun change son mot de passe dans **Mon compte**.
 
 Se connecter puis appeler une route protégée :
 

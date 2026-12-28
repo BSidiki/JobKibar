@@ -145,10 +145,6 @@ class AuthenticationIT extends IntegrationTest {
         return read(login(email, ADMIN_PASSWORD).andExpect(status().isOk()), "$.refreshToken");
     }
 
-    private ResultActions refresh(String token) throws Exception {
-        return mvc.perform(json(post("/api/v1/auth/refresh"), "{\"refreshToken\": \"" + token + "\"}"));
-    }
-
     private ResultActions logout(String token) throws Exception {
         return mvc.perform(json(post("/api/v1/auth/logout"), "{\"refreshToken\": \"" + token + "\"}"));
     }

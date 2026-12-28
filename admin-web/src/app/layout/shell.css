@@ -98,6 +98,7 @@ main:focus {
   nav {
     order: 1;
     width: 100%;
+    overflow-x: auto;
   }
   nav a {
     min-height: 2.75rem;

@@ -5,12 +5,12 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import bf.jobkibar.common.security.JwtProperties;
 import bf.jobkibar.common.security.Roles;
+import bf.jobkibar.identity.domain.AppUser;
 import bf.jobkibar.support.IntegrationTest;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -34,7 +34,7 @@ class AccessControlIT extends IntegrationTest {
     private JwtProperties jwtProperties;
 
     @ParameterizedTest
-    @ValueSource(strings = {"countries", "categories", "organizations", "sources", "notices", "inconnu"})
+    @ValueSource(strings = {"countries", "categories", "organizations", "sources", "notices", "users", "inconnu"})
     void anonymousCannotReadAdministration(String resource) throws Exception {
         assertUnauthenticated(mvc.perform(get("/api/v1/admin/" + resource)));
         assertUnauthenticated(mvc.perform(json(post("/api/v1/admin/" + resource), "{}")));
@@ -117,21 +117,17 @@ class AccessControlIT extends IntegrationTest {
         return mvc.perform(get("/api/v1/admin/countries").header("Authorization", "Bearer " + token));
     }
 
-    private static String token(String secret, String issuer, Instant expiresAt) throws Exception {
+    private String token(String secret, String issuer, Instant expiresAt) throws Exception {
+        AppUser admin = users.findByEmail(ADMIN_EMAIL).orElseThrow();
         SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), new JWTClaimsSet.Builder()
                 .issuer(issuer)
-                .subject(UUID.randomUUID().toString())
+                .subject(admin.getId().toString())
+                .claim("ver", admin.getTokenVersion())
                 .claim("roles", List.of(Roles.SUPER_ADMIN))
                 .expirationTime(Date.from(expiresAt))
                 .build());
         jwt.sign(new MACSigner(secret));
         return jwt.serialize();
-    }
-
-    private static void assertUnauthenticated(ResultActions result) throws Exception {
-        result.andExpect(status().isUnauthorized())
-                .andExpect(header().string("WWW-Authenticate", "Bearer"))
-                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
     }
 
     private static void assertForbidden(ResultActions result) throws Exception {

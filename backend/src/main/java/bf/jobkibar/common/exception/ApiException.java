@@ -33,6 +33,10 @@ public class ApiException extends RuntimeException {
         return new ApiException(ErrorCode.CONFLICT, message, List.of());
     }
 
+    public static ApiException invalidCredentials(String message) {
+        return new ApiException(ErrorCode.INVALID_CREDENTIALS, message, List.of());
+    }
+
     public static ApiException tooManyRequests(String message, Duration retryAfter) {
         return new ApiException(ErrorCode.TOO_MANY_REQUESTS, message, List.of(), retryAfter);
     }

@@ -6,6 +6,7 @@ import { TokenResponse, User } from './models';
 const STORAGE_KEY = 'jobkibar.admin.session';
 const LOCK_NAME = 'jobkibar.admin.refresh';
 const NOTICE_ROLES = ['SUPER_ADMIN', 'ADMIN_RECRUITMENT'];
+const ACCOUNT_ROLES = ['SUPER_ADMIN'];
 
 /**
  * Session de l'administrateur, partagée entre les onglets par localStorage.
@@ -21,9 +22,9 @@ export class Session {
   readonly user = computed<User | null>(() => this.tokens()?.user ?? null);
   readonly accessToken = computed(() => this.tokens()?.accessToken ?? null);
   /** Confort d'affichage seulement : c'est le backend qui contrôle les droits. */
-  readonly canManageNotices = computed(
-    () => this.user()?.roles.some((role) => NOTICE_ROLES.includes(role)) ?? false,
-  );
+  readonly canManageNotices = computed(() => this.hasRole(NOTICE_ROLES));
+  readonly canManageAccounts = computed(() => this.hasRole(ACCOUNT_ROLES));
+  readonly mustChangePassword = computed(() => this.user()?.mustChangePassword ?? false);
 
   constructor() {
     // Connexion, déconnexion ou renouvellement dans un autre onglet (clé nulle : stockage vidé).
@@ -37,6 +38,14 @@ export class Session {
   async login(email: string, password: string): Promise<void> {
     const response = await firstValueFrom(
       this.http.post<TokenResponse>('/api/v1/auth/login', { email, password }),
+    );
+    this.save(response);
+  }
+
+  /** L'API ferme toutes les sessions du compte et rend de nouveaux jetons pour celle-ci. */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    const response = await firstValueFrom(
+      this.http.post<TokenResponse>('/api/v1/account/password', { currentPassword, newPassword }),
     );
     this.save(response);
   }
@@ -83,6 +92,11 @@ export class Session {
         throw error;
       }
     });
+  }
+
+  private hasRole(allowed: string[]): boolean {
+    const user = this.user();
+    return !!user && !user.mustChangePassword && user.roles.some((role) => allowed.includes(role));
   }
 
   private save(response: TokenResponse | null): void {
