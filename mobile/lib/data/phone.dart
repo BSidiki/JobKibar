@@ -46,6 +46,12 @@ bool isEmailAddress(String text) =>
   return ('BF', stored);
 }
 
+/// Numéro à lire : `+22670123456` devient `+226 70 12 34 56`.
+String displayPhone(String stored) {
+  final (country, number) = splitPhone(stored);
+  return number.startsWith('+') ? number : '${dialCodes[country]} $number';
+}
+
 /// Prénoms à utiliser pour saluer. L'usage est d'écrire le nom de famille en capitales ; sans cet indice, rien ne dit
 /// lequel des mots est le nom, et tout est gardé.
 String greetingNameOf(String fullName) {

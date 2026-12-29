@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/account_controller.dart';
 import 'data/api_client.dart';
+import 'data/personal_files.dart';
 import 'data/session_store.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/brand/icons.dart';
@@ -22,8 +23,11 @@ class JobKibarApp extends StatefulWidget {
     required this.openLink,
     required this.share,
     required this.sessionStore,
+    required this.deviceFiles,
     this.initialLanguage,
     this.onLanguageChanged,
+    this.initialCountries = const {},
+    this.onCountriesChanged,
     this.splashDuration = Duration.zero,
     this.showWelcome = false,
     this.onWelcomed,
@@ -35,8 +39,13 @@ class JobKibarApp extends StatefulWidget {
   final OpenLink openLink;
   final ShareText share;
   final SessionStore sessionStore;
+  final DeviceFiles deviceFiles;
   final String? initialLanguage;
   final ValueChanged<String>? onLanguageChanged;
+
+  /// Pays choisis dans les paramètres ; aucun : tous.
+  final Set<String> initialCountries;
+  final ValueChanged<Set<String>>? onCountriesChanged;
 
   /// Durée de la page de démarrage, pendant laquelle les offres se chargent déjà.
   final Duration splashDuration;
@@ -60,12 +69,16 @@ class _JobKibarAppState extends State<JobKibarApp> {
   late bool _splash = widget.splashDuration > Duration.zero;
   Timer? _splashEnd;
   AccountController? _account;
+  late final _files = PersonalFiles(widget.deviceFiles);
+  late final _countries = ValueNotifier(widget.initialCountries);
 
   @override
   void initState() {
     super.initState();
     if (widget.api case final api?) {
-      _account = AccountController(api, widget.sessionStore)..start();
+      _account = AccountController(api, widget.sessionStore)
+        ..addListener(_openFiles)
+        ..start();
     }
     if (_splash) {
       _splashEnd = Timer(
@@ -79,7 +92,17 @@ class _JobKibarAppState extends State<JobKibarApp> {
   void dispose() {
     _splashEnd?.cancel();
     _account?.dispose();
+    _files.dispose();
+    _countries.dispose();
     super.dispose();
+  }
+
+  /// La photo et le CV suivent le compte ouvert.
+  void _openFiles() => _files.open(_account?.email);
+
+  void _changeCountries(Set<String> countries) {
+    _countries.value = countries;
+    widget.onCountriesChanged?.call(countries);
   }
 
   void _toggleLanguage() {
@@ -126,6 +149,9 @@ class _JobKibarAppState extends State<JobKibarApp> {
                           openLink: widget.openLink,
                           share: widget.share,
                           onToggleLanguage: _toggleLanguage,
+                          files: _files,
+                          countries: _countries,
+                          onCountries: _changeCountries,
                           onServerChanged: widget.onServerChanged,
                         ),
                 ),

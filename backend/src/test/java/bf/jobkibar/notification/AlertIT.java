@@ -197,6 +197,29 @@ class AlertIT extends IntegrationTest {
         assertThat(alerts.sendDue()).as("limite de trois e-mails atteinte").isZero();
     }
 
+    @Test
+    @DisplayName("Le rythme choisi espace les e-mails, même pour un abonné, et les sortes coupées n'y sont pas")
+    void followsPreferences() throws Exception {
+        save(bearer, "Compta", "comptable", "fr");
+        makePremium(email);
+        jdbc.update("update alert_recipient set alert_frequency = 'HEBDOMADAIRE', muted_types = '{STAGE}'");
+        jdbc.update("update recruitment_notice set notice_type = 'STAGE' where id = ?",
+                UUID.fromString(insertNotice("Stage comptable", "PUBLIE", "null")));
+        assertThat(alerts.sendDue()).isZero();
+        jdbc.update("update alert_recipient set last_checked_at = null");
+        jdbc.update("update recruitment_notice set notice_type = 'CDD' where id = ?",
+                UUID.fromString(insertNotice("Comptable", "PUBLIE", "null")));
+        assertThat(alerts.sendDue()).isEqualTo(1);
+        assertThat(mailbox.textsFor(email).getLast()).doesNotContain("Stage comptable");
+
+        jdbc.update("update recruitment_notice set notice_type = 'CDD' where id = ?",
+                UUID.fromString(insertNotice("Aide-comptable", "PUBLIE", "null")));
+        jdbc.update("update alert_recipient set last_checked_at = last_checked_at - interval '6 days'");
+        assertThat(alerts.sendDue()).isZero();
+        jdbc.update("update alert_recipient set last_checked_at = last_checked_at - interval '1 day'");
+        assertThat(alerts.sendDue()).isEqualTo(1);
+    }
+
     private String save(String owner, String name, String keywords, String language) throws Exception {
         return read(call(json(post(SEARCHES), """
                 {"name": "%s", "alertEnabled": true, "q": "%s", "language": "%s"}""".formatted(name, keywords, language)),

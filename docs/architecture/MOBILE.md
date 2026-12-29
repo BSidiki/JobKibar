@@ -47,9 +47,15 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
 - **Filtres** : le nombre d'offres du bouton vient de l'API, après une courte pause. Sans réponse, le bouton sert encore. Le tri
   et les critères absents de la maquette sont sous « Autres critères ».
 - **Notifications** : la cloche de l'accueil ouvre la liste calculée par le serveur, sans rien envoyer au téléphone. Le point rouge de la
-  cloche signale celles arrivées depuis la dernière ouverture ; leur nombre est lu par le lecteur d'écran. La roue dentée mène aux recherches et aux réglages.
+  cloche signale celles arrivées depuis la dernière ouverture ; leur nombre est lu par le lecteur d'écran. La roue dentée mène aux
+  préférences, qui ne s'enregistrent qu'avec leur bouton. « Mes alertes » ne garde que ce qui vient des recherches enregistrées.
 
-- **Pays** : tous à chaque ouverture ; ils se choisissent dans les filtres. La liste vient de l'API.
+- **Fréquence des alertes** : sans abonnement, « Immédiate » présente Premium et le serveur envoie chaque jour.
+- **Pays** : ceux des paramètres, tous par défaut, filtrent l'accueil et les offres ; les filtres les changent pour une recherche.
+  La liste vient de l'API.
+- **Photo et CV** : gardés dans le dossier privé de l'application (`data/personal_files.dart`), séparés par compte, jamais envoyés
+  au serveur ni sauvegardés par Android. Ils s'effacent avec le compte. Le CV ne sort du téléphone que par « Partager ».
+- **Thème** : clair seulement ; les paramètres le disent sans proposer d'autre choix.
 - **Langue** : français au premier lancement, quelle que soit la langue du téléphone, puis le dernier choix.
 - **Informations absentes** : une donnée que la source ne communique pas n'est pas affichée. Seule l'absence de date
   limite est dite explicitement.

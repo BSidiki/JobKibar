@@ -6,7 +6,7 @@ import '../data/account_controller.dart';
 import '../data/api_client.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
-import 'brand/flag.dart';
+import 'brand/building.dart';
 import 'brand/icons.dart';
 import 'favorite_button.dart';
 import 'formats.dart';
@@ -14,10 +14,9 @@ import 'message_view.dart';
 import 'notice_card.dart';
 import 'organization_picker_page.dart';
 import 'sign_in_page.dart';
-import 'tab_parts.dart';
 import 'theme.dart';
 
-enum _MenuAction { added, other, clean }
+enum _MenuAction { added, other, clean, view }
 
 /// Avis favoris et organismes suivis.
 class FavoritesPage extends StatefulWidget {
@@ -135,6 +134,8 @@ class _FavoritesPageState extends State<FavoritesPage> {
   void _onMenu(_MenuAction action) {
     if (action == _MenuAction.clean) {
       _removeClosed();
+    } else if (action == _MenuAction.view) {
+      setState(() => _organizations = !_organizations);
     } else {
       setState(() => _sorted = action == _MenuAction.other);
     }
@@ -145,19 +146,50 @@ class _FavoritesPageState extends State<FavoritesPage> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        leading: BackButton(onPressed: widget.onBack),
-        title: Text(l10n.favorites),
+        leading: BackButton(
+          // Les organismes suivis s'ouvrent depuis les offres.
+          onPressed: _organizations
+              ? () => setState(() => _organizations = false)
+              : widget.onBack,
+        ),
+        // Un cœur vidé par erreur reste dans la liste, mais ne compte plus.
+        title: ListenableBuilder(
+          listenable: widget.account,
+          builder: (context, _) => Text(_title(l10n)),
+        ),
         actions: [if (_favorites != null) _buildMenu(l10n)],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(indent: 20, endIndent: 20),
+        ),
       ),
       body: _buildBody(l10n),
     );
   }
+
+  String _title(AppLocalizations l10n) => switch (_favorites) {
+    null => l10n.favorites,
+    _ when _organizations => l10n.followedTitle(
+      _followed
+          .where((item) => widget.account.isFollowed(item.organization.id))
+          .length,
+    ),
+    final favorites => l10n.favoritesTitle(
+      favorites
+          .where((item) => widget.account.isFavorite(item.noticeId))
+          .length,
+    ),
+  };
 
   Widget _buildMenu(AppLocalizations l10n) => PopupMenuButton<_MenuAction>(
     tooltip: l10n.favoritesMenu,
     icon: const JkIcon(JkIcons.dots, size: 26, strokeWidth: 2.2),
     onSelected: _onMenu,
     itemBuilder: (_) => [
+      PopupMenuItem(
+        value: _MenuAction.view,
+        child: Text(_organizations ? l10n.favoritesShow : l10n.followedShow),
+      ),
       CheckedPopupMenuItem(
         value: _MenuAction.added,
         checked: !_sorted,
@@ -194,58 +226,10 @@ class _FavoritesPageState extends State<FavoritesPage> {
     if (favorites == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    return Column(
-      children: [
-        // Un cœur vidé par erreur reste dans la liste, mais ne compte plus.
-        ListenableBuilder(
-          listenable: widget.account,
-          builder: (context, _) => Padding(
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
-            child: Row(
-              spacing: 11,
-              children: [
-                _buildPill(
-                  l10n.favoritesNotices(
-                    favorites
-                        .where(
-                          (item) => widget.account.isFavorite(item.noticeId),
-                        )
-                        .length,
-                  ),
-                  organizations: false,
-                ),
-                _buildPill(
-                  l10n.favoritesOrganizations(
-                    _followed
-                        .where(
-                          (item) =>
-                              widget.account.isFollowed(item.organization.id),
-                        )
-                        .length,
-                  ),
-                  organizations: true,
-                ),
-              ],
-            ),
-          ),
-        ),
-        Expanded(
-          child: _organizations
-              ? _buildOrganizations(l10n)
-              : _buildNotices(l10n, favorites),
-        ),
-      ],
-    );
+    return _organizations
+        ? _buildOrganizations(l10n)
+        : _buildNotices(l10n, favorites);
   }
-
-  Widget _buildPill(String label, {required bool organizations}) => Expanded(
-    child: TabPill(
-      label: label,
-      selected: _organizations == organizations,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 13),
-      onTap: () => setState(() => _organizations = organizations),
-    ),
-  );
 
   Widget _buildNotices(AppLocalizations l10n, List<Favorite> favorites) {
     if (favorites.isEmpty) {
@@ -261,9 +245,12 @@ class _FavoritesPageState extends State<FavoritesPage> {
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: shown.length,
-        itemBuilder: (_, index) => ListCard(
+        itemBuilder: (_, index) => Column(
           key: ValueKey(shown[index].noticeId),
-          child: _buildNotice(l10n, shown[index]),
+          children: [
+            _buildNotice(l10n, shown[index]),
+            const Divider(indent: 20, endIndent: 20),
+          ],
         ),
       ),
     );
@@ -325,13 +312,16 @@ class _FavoritesPageState extends State<FavoritesPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           for (final followed in shown)
-            ListCard(
+            Column(
               key: ValueKey(followed.organization.id),
-              child: _OrganizationTile(
-                followed: followed,
-                account: widget.account,
-                onTap: () => widget.onOrganization(followed.organization),
-              ),
+              children: [
+                _OrganizationTile(
+                  followed: followed,
+                  account: widget.account,
+                  onTap: () => widget.onOrganization(followed.organization),
+                ),
+                const Divider(indent: 20, endIndent: 20),
+              ],
             ),
           Padding(
             padding: const EdgeInsets.all(16),
@@ -373,17 +363,8 @@ class _OrganizationTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: switch (followed.country) {
-                final country? => CountryFlag.round(country.code, size: 46),
-                null => const SizedBox.square(
-                  dimension: 46,
-                  child: JkIcon(JkIcons.bank, size: 34),
-                ),
-              },
-            ),
-            const SizedBox(width: 18),
+            BuildingIcon(organizationId: followed.organization.id),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

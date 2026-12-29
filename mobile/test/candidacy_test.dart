@@ -26,6 +26,7 @@ void main() {
       JobKibarApp(
         api: api.client,
         sessionStore: store,
+        deviceFiles: MemoryDeviceFiles(),
         initialLanguage: language,
         share: (_) async {},
         openLink: (_) async => true,

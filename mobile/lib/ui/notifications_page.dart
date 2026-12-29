@@ -13,7 +13,7 @@ import 'sign_in_page.dart';
 import 'tab_parts.dart';
 import 'theme.dart';
 
-enum _Section { all, notices, reminders, system }
+enum _Section { all, notices, alerts }
 
 /// Notifications du candidat, les plus récentes d'abord. Les ouvrir remet la pastille de la cloche à zéro.
 class NotificationsPage extends StatefulWidget {
@@ -91,16 +91,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (mounted) await _load();
   }
 
-  static _Section _sectionOf(NotificationKind kind) => switch (kind) {
-    NotificationKind.newNotice ||
-    NotificationKind.newNotices ||
-    NotificationKind.corrected ||
-    NotificationKind.documentsChanged => _Section.notices,
-    NotificationKind.deadline ||
-    NotificationKind.premiumEnding => _Section.reminders,
-    NotificationKind.premiumActive ||
-    NotificationKind.premiumEnded ||
-    NotificationKind.verifyEmail => _Section.system,
+  /// Tout ce qui porte sur une offre ; « Mes alertes » n'en garde que ce qui vient des recherches enregistrées.
+  bool _isShown(CandidateNotification notification) => switch (_section) {
+    _Section.all => true,
+    _Section.notices => notification.notice != null || notification.count > 0,
+    _Section.alerts => notification.search != null,
   };
 
   void _open(CandidateNotification notification) {
@@ -134,16 +129,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
         actions: [
           if (widget.account.signedIn)
             IconButton(
-              tooltip: l10n.alertSettings,
+              tooltip: l10n.preferences,
               onPressed: _openSettings,
-              icon: const JkIcon(
-                JkIcons.settings,
-                size: 29,
-                filled: true,
-                color: JobKibarColors.primary,
-              ),
+              icon: const JkIcon(JkIcons.settings, size: 29, filled: true),
             ),
         ],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(),
+        ),
       ),
       body: _buildBody(l10n),
     );
@@ -165,27 +159,24 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (all == null) return const Center(child: CircularProgressIndicator());
     final shown = [
       for (final notification in all)
-        if (_section == _Section.all ||
-            _sectionOf(notification.kind) == _section)
-          notification,
+        if (_isShown(notification)) notification,
     ];
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(top: 10, bottom: 16),
+        padding: const EdgeInsets.only(top: 16, bottom: 16),
         children: [
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 15),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               spacing: 9,
               children: [
                 for (final (section, label) in [
                   (_Section.all, l10n.notificationsAll),
                   (_Section.notices, l10n.notificationsNotices),
-                  (_Section.reminders, l10n.notificationsReminders),
-                  (_Section.system, l10n.notificationsSystem),
+                  (_Section.alerts, l10n.notificationsAlerts),
                 ])
                   TabPill(
                     label: label,
@@ -195,14 +186,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           for (final notification in shown)
-            ListCard(
-              child: _NotificationTile(
-                notification,
-                onTap: () => _open(notification),
-              ),
-            ),
+            _NotificationTile(notification, onTap: () => _open(notification)),
           if (shown.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 60),
@@ -231,78 +217,57 @@ class _NotificationTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final (title, text) = _describe(l10n);
-    final heading = Text(title, style: theme.textTheme.titleMedium);
-    final elapsed = Text(
-      elapsedLabel(l10n, notification.at, DateTime.now()),
-      style: theme.textTheme.bodySmall,
-    );
-    // Grands caractères : l'heure passe sous le titre.
-    final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
     return MergeSemantics(
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(15, 17, 13, 19),
+          padding: const EdgeInsets.fromLTRB(20, 13, 16, 15),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.only(top: 5),
+                padding: const EdgeInsets.only(top: 4),
                 child: _buildIcon(),
               ),
-              const SizedBox(width: 15),
+              const SizedBox(width: 18),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (stacked) ...[
-                      heading,
-                      elapsed,
-                    ] else
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: heading),
-                          const SizedBox(width: 8),
-                          elapsed,
-                        ],
-                      ),
+                    Text(title, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 3),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            text,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontSize: 14.5,
-                              height: 1.35,
-                              color: JobKibarColors.text,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        if (notification.unseen)
-                          Semantics(
-                            label: l10n.notificationNew,
-                            child: Container(
-                              key: const ValueKey('non-lue'),
-                              width: 11,
-                              height: 11,
-                              margin: const EdgeInsets.only(top: 3, right: 2),
-                              decoration: const BoxDecoration(
-                                color: JobKibarColors.red,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          )
-                        else
-                          const SizedBox(width: 13),
-                      ],
+                    Text(
+                      text,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        height: 1.35,
+                        color: JobKibarColors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      elapsedLabel(l10n, notification.at, DateTime.now()),
+                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 14),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 10),
+              if (notification.unseen)
+                Semantics(
+                  label: l10n.notificationNew,
+                  child: Container(
+                    key: const ValueKey('non-lue'),
+                    width: 11,
+                    height: 11,
+                    margin: const EdgeInsets.only(top: 6),
+                    decoration: const BoxDecoration(
+                      color: JobKibarColors.red,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                )
+              else
+                const SizedBox(width: 11),
             ],
           ),
         ),
@@ -311,21 +276,18 @@ class _NotificationTile extends StatelessWidget {
   }
 
   Widget _buildIcon() {
+    const purple = Color(0xFFA22BC4);
     final (icon, color, filled) = switch (notification.kind) {
-      NotificationKind.newNotice => (JkIcons.bell, JobKibarColors.red, false),
-      NotificationKind.newNotices => (
-        JkIcons.rss,
-        JobKibarColors.orange,
-        false,
-      ),
+      NotificationKind.newNotice ||
+      NotificationKind.newNotices => (JkIcons.bell, purple, true),
       NotificationKind.deadline => (
         JkIcons.clock,
-        JobKibarColors.orange,
+        const Color(0xFF4B2A7B),
         false,
       ),
       NotificationKind.corrected || NotificationKind.documentsChanged => (
-        JkIcons.star,
-        JobKibarColors.gold,
+        JkIcons.info,
+        const Color(0xFF1E6BF1),
         true,
       ),
       NotificationKind.premiumActive ||
@@ -341,7 +303,7 @@ class _NotificationTile extends StatelessWidget {
         false,
       ),
     };
-    return JkIcon(icon, size: 33, color: color, filled: filled);
+    return JkIcon(icon, size: 36, color: color, filled: filled);
   }
 
   (String, String) _describe(AppLocalizations l10n) {

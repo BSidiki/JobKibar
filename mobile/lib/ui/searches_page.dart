@@ -4,7 +4,6 @@ import '../data/account_controller.dart';
 import '../data/api_client.dart';
 import '../data/notice_list_controller.dart';
 import '../data/notice_query.dart';
-import '../data/notifications.dart';
 import '../data/saved_search.dart';
 import '../l10n/app_localizations.dart';
 import 'brand/icons.dart';
@@ -13,9 +12,9 @@ import 'message_view.dart';
 import 'saved_search_pages.dart';
 import 'theme.dart';
 
-/// Ce que l'application annonce : recherches enregistrées, puis avis favoris.
-class AlertSettingsPage extends StatefulWidget {
-  const AlertSettingsPage({
+/// Recherches enregistrées et leurs alertes.
+class SearchesPage extends StatefulWidget {
+  const SearchesPage({
     super.key,
     required this.account,
     required this.references,
@@ -31,13 +30,11 @@ class AlertSettingsPage extends StatefulWidget {
   final ValueChanged<NoticeQuery> onSearch;
 
   @override
-  State<AlertSettingsPage> createState() => _AlertSettingsPageState();
+  State<SearchesPage> createState() => _SearchesPageState();
 }
 
-class _AlertSettingsPageState extends State<AlertSettingsPage> {
+class _SearchesPageState extends State<SearchesPage> {
   List<SavedSearch>? _searches;
-  NotificationSettings? _settings;
-  bool _saving = false;
   ApiFailure? _failure;
 
   /// Recherches dont un changement est en cours.
@@ -53,17 +50,11 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
     setState(() => _failure = null);
     widget.references.loadReferences();
     try {
-      final (searches, settings) = await (
-        widget.account.savedSearches(),
-        widget.account.notificationSettings(),
-      ).wait;
+      final searches = await widget.account.savedSearches();
       if (!mounted) return;
-      setState(() {
-        _searches = searches;
-        _settings = settings;
-      });
-    } on ParallelWaitError catch (error) {
-      final failure = failureOf(error);
+      setState(() => _searches = searches);
+    } on ApiException catch (error) {
+      final failure = error.failure;
       if (!mounted) return;
       // Une liste déjà affichée reste lisible hors ligne.
       if (_searches != null && widget.account.signedIn) {
@@ -151,19 +142,6 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
     await _change(search, null, () => widget.account.deleteSearch(search.id));
   }
 
-  /// L'interrupteur change une fois le serveur d'accord.
-  Future<void> _saveSettings(NotificationSettings settings) async {
-    setState(() => _saving = true);
-    try {
-      await widget.account.saveNotificationSettings(settings);
-      if (mounted) setState(() => _settings = settings);
-    } on ApiException catch (error) {
-      if (mounted) _explain(error.failure);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
   Future<void> _verifyEmail() async {
     final messenger = ScaffoldMessenger.of(context);
     final done = AppLocalizations.of(context).emailVerified;
@@ -181,7 +159,7 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.alertSettings)),
+      appBar: AppBar(title: Text(l10n.searches)),
       body: _buildBody(l10n),
     );
   }
@@ -191,8 +169,7 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
       return FailureView(failure: failure, onRetry: _load);
     }
     final searches = _searches;
-    final settings = _settings;
-    if (searches == null || settings == null) {
+    if (searches == null) {
       return const Center(child: CircularProgressIndicator());
     }
     return RefreshIndicator(
@@ -207,40 +184,13 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
             if (!widget.account.emailVerified &&
                 searches.any((search) => search.alert))
               _buildVerification(l10n),
-            _Title(l10n.searches),
+            const SizedBox(height: 12),
             if (searches.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                 child: Text(l10n.searchesNoneHint),
               ),
             for (final search in searches) _buildSearch(l10n, search),
-            _Title(l10n.favorites),
-            SwitchListTile(
-              title: Text(l10n.settingDeadlines),
-              subtitle: Text(l10n.settingDeadlinesInfo),
-              value: settings.deadlineReminders,
-              onChanged: _saving
-                  ? null
-                  : (value) => _saveSettings(
-                      NotificationSettings(
-                        deadlineReminders: value,
-                        noticeUpdates: settings.noticeUpdates,
-                      ),
-                    ),
-            ),
-            SwitchListTile(
-              title: Text(l10n.settingUpdates),
-              subtitle: Text(l10n.settingUpdatesInfo),
-              value: settings.noticeUpdates,
-              onChanged: _saving
-                  ? null
-                  : (value) => _saveSettings(
-                      NotificationSettings(
-                        deadlineReminders: settings.deadlineReminders,
-                        noticeUpdates: value,
-                      ),
-                    ),
-            ),
           ],
         ),
       ),
@@ -305,19 +255,4 @@ class _AlertSettingsPageState extends State<AlertSettingsPage> {
       ),
     );
   }
-}
-
-class _Title extends StatelessWidget {
-  const _Title(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
-    child: Semantics(
-      header: true,
-      child: Text(text, style: Theme.of(context).textTheme.titleLarge),
-    ),
-  );
 }

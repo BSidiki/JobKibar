@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:jobkibar/data/api_client.dart';
+import 'package:jobkibar/data/personal_files.dart';
 import 'package:jobkibar/data/session_store.dart';
 
 /// Stockage de session en mémoire.
@@ -17,6 +19,40 @@ class MemorySessionStore implements SessionStore {
 
   @override
   Future<void> write(String? value) async => this.value = value;
+}
+
+/// Fichiers du téléphone en mémoire. [photo] et [pdf] sont ce que la personne choisit.
+class MemoryDeviceFiles implements DeviceFiles {
+  final Map<String, Uint8List> stored = {};
+  final List<String> shared = [];
+  Uint8List? photo;
+  PersonalFile? pdf;
+
+  @override
+  Future<Uint8List?> read(String owner, String name) async =>
+      stored['$owner/$name'];
+
+  @override
+  Future<void> write(String owner, String name, Uint8List? content) async {
+    if (content == null) {
+      stored.remove('$owner/$name');
+    } else {
+      stored['$owner/$name'] = content;
+    }
+  }
+
+  @override
+  Future<void> clear(String owner) async =>
+      stored.removeWhere((path, _) => path.startsWith('$owner/'));
+
+  @override
+  Future<Uint8List?> pickPhoto() async => photo;
+
+  @override
+  Future<PersonalFile?> pickPdf() async => pdf;
+
+  @override
+  Future<void> sharePdf(PersonalFile file) async => shared.add(file.name);
 }
 
 /// API simulée : mêmes chemins et mêmes champs que docs/development/API.md.
@@ -79,6 +115,8 @@ class FakeApi {
   Map<String, Object?> notificationSettings = {
     'deadlineReminders': true,
     'noticeUpdates': true,
+    'mutedTypes': const <String>[],
+    'frequency': 'IMMEDIATE',
   };
 
   /// Organismes suivis ; `org-2` en est un autre que celui des avis.

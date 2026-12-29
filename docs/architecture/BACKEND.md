@@ -79,6 +79,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V19__create_candidacy` | `candidacy` |
 | `V20__add_candidate_profile` | `app_user.phone`, version et date d'acceptation des conditions |
 | `V21__add_training_type` | Type `FORMATION` |
+| `V22__add_notification_preferences` | `alert_recipient.muted_types`, `alert_recipient.alert_frequency` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.

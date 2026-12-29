@@ -8,10 +8,12 @@ import 'package:url_launcher/url_launcher.dart';
 import 'app.dart';
 import 'config.dart';
 import 'data/api_client.dart';
+import 'data/personal_files.dart';
 import 'data/session_store.dart';
 import 'trial_server.dart';
 
 const _languageKey = 'language';
+const _countriesKey = 'countries';
 const _welcomedKey = 'welcomed';
 
 /// Licences des polices et des pictogrammes fournis avec l'application.
@@ -47,6 +49,10 @@ Future<void> main() async {
               start(changed);
             },
       sessionStore: SecureSessionStore(),
+      deviceFiles: PrivateDeviceFiles(),
+      initialCountries: {...?preferences.getStringList(_countriesKey)},
+      onCountriesChanged: (codes) =>
+          preferences.setStringList(_countriesKey, codes.toList()),
       initialLanguage: preferences.getString(_languageKey),
       onLanguageChanged: (code) => preferences.setString(_languageKey, code),
       openLink: (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),

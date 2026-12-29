@@ -70,6 +70,7 @@ void main() {
         JobKibarApp(
           api: api.client,
           sessionStore: store,
+          deviceFiles: MemoryDeviceFiles(),
           initialLanguage: language,
           share: (_) async {},
           openLink: (_) async => true,
@@ -147,8 +148,8 @@ void main() {
         expect(api.lastSearch, isNot(contains('q')));
         expect(api.lastSearch, isNot(contains('country')));
         await tap(tester, find.text('Accueil'));
-        await tap(tester, find.byTooltip('Notifications'));
-        await tap(tester, find.byTooltip('Mes alertes'));
+        await tap(tester, find.text('Profil'));
+        await tap(tester, find.text('Mes recherches'));
         await tap(tester, find.text('Soins'));
         expect(find.text('Offres d’emploi (3)'), findsOneWidget);
         expect(api.lastSearch['q'], ['infirmier']);
@@ -168,8 +169,8 @@ void main() {
         language: 'fr',
       );
       await pumpApp(tester, language: 'en');
-      await tap(tester, find.byTooltip('Notifications'));
-      await tap(tester, find.byTooltip('My alerts'));
+      await tap(tester, find.text('Profile'));
+      await tap(tester, find.text('My searches'));
       final alert = find.byType(Switch).first;
       await tap(tester, alert);
       expect(api.searches.single['alertEnabled'], isFalse);
@@ -202,8 +203,8 @@ void main() {
         language: 'fr',
       );
       await pumpApp(tester);
-      await tap(tester, find.byTooltip('Notifications'));
-      await tap(tester, find.byTooltip('Mes alertes'));
+      await tap(tester, find.text('Profil'));
+      await tap(tester, find.text('Mes recherches'));
       api.searches.clear();
       await tap(tester, find.byType(Switch).first);
       expect(find.text('Santé'), findsNothing);

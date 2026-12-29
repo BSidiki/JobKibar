@@ -42,6 +42,7 @@ void main() {
       JobKibarApp(
         api: FakeApi().client,
         sessionStore: MemorySessionStore(),
+        deviceFiles: MemoryDeviceFiles(),
         share: (_) async {},
         openLink: (_) async => true,
         onServerChanged: onServerChanged,
@@ -49,6 +50,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paramètres'));
     await tester.pumpAndSettle();
   }
 

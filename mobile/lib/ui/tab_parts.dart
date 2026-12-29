@@ -9,13 +9,11 @@ class TabPill extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -23,12 +21,12 @@ class TabPill extends StatelessWidget {
     selected: selected,
     child: Material(
       color: selected ? JobKibarColors.primary : JobKibarColors.chip,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
-          padding: padding,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           child: Text(
             label,
             textAlign: TextAlign.center,
@@ -45,7 +43,7 @@ class TabPill extends StatelessWidget {
   );
 }
 
-/// Carte à bord fin des listes « Mes favoris » et « Notifications ».
+/// Carte à bord fin de la liste « Mes candidatures ».
 class ListCard extends StatelessWidget {
   const ListCard({super.key, required this.child});
 
