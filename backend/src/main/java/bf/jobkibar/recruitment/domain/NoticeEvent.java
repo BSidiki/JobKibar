@@ -22,6 +22,8 @@ public class NoticeEvent {
     public static final String COLLECT = "COLLECT";
     public static final String ADD_DOCUMENT = "ADD_DOCUMENT";
     public static final String REMOVE_DOCUMENT = "REMOVE_DOCUMENT";
+    public static final String TRANSLATE = "TRANSLATE";
+    public static final String VERIFY_TRANSLATION = "VERIFY_TRANSLATION";
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

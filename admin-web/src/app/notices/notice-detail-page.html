@@ -170,6 +170,8 @@
     </section>
   </div>
 
+  <app-notice-translation [noticeId]="item.id" />
+
   <section class="card" aria-labelledby="history-title">
     <h2 id="history-title">Historique</h2>
     @if (events(); as list) {

@@ -30,7 +30,8 @@ Package racine : `bf.jobkibar`.
 | `collection` | Dépôt de brouillons par un collecteur externe, sur les sources autorisées (voir [COLLECTION.md](../development/COLLECTION.md)) |
 | `moderation` | Signalements anonymes d'informations incorrectes et leur traitement |
 | `document`, `common.storage` | PDF joints aux avis : contrôle, métadonnées, stockage S3 |
-| `translation`, `notification`, `subscription`, `payment`, `advertising`, `reporting` | Réservés : seulement un `package-info.java` décrivant leur rôle |
+| `translation` | Traduction d'un avis dans l'autre langue, relue par un administrateur |
+| `notification`, `subscription`, `payment`, `advertising`, `reporting` | Réservés : seulement un `package-info.java` décrivant leur rôle |
 
 ### Couches d'un module
 
@@ -58,6 +59,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V6__add_notice_collection` | Provenance des avis collectés, fonction `url_key`, unicité d'une offre collectée |
 | `V7__add_account_administration` | Mot de passe provisoire, version des jetons, `app_user_event` |
 | `V8__create_notice_report` | `notice_report` |
+| `V9__create_notice_translation` | `notice_translation`, empreinte de l'original et recherche dans la traduction publique |
 | `V10__create_notice_document` | `notice_document` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
@@ -155,6 +157,15 @@ signalements à traiter. Les réserves indiquées pour les tentatives de connexi
 - La limite de 10 Mo est fixée à quatre endroits : `application.yml`, `DocumentService`, `admin-web` (`core/documents.ts`) et le
   `Caddyfile`.
 
+## Traductions
+
+Une traduction porte l'empreinte du titre, du texte et de la langue de l'original. Si l'un d'eux change, elle n'est plus
+servie ni cherchée, sans qu'aucun code ait à l'invalider. L'empreinte est calculée à deux endroits, qui doivent rester
+identiques : `RecruitmentNotice.originalFingerprint()` et la fonction PostgreSQL `notice_fingerprint`.
+
+`recruitment` ne dépend pas de `translation` : il déclare l'interface `VerifiedTranslations`, que ce module fournit. Seule la
+recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregistrement figure dans l'historique de l'avis.
+
 ## Erreurs
 
 `GlobalExceptionHandler` traduit toutes les erreurs, y compris celles des filtres de sécurité, au format
@@ -165,6 +176,5 @@ signalements à traiter. Les réserves indiquées pour les tentatives de connexi
 - Limitation du nombre de requêtes sur la consultation publique, téléchargement des PDF compris.
 - Journal d'audit général (principe 10 de `DECISIONS.md`). Les avis ont leur historique (auteur, action, motif, date),
   sans le détail des champs modifiés ; les comptes ont le leur, avec les anciennes et nouvelles valeurs ; les référentiels n'ont que leurs dates de création et de modification.
-- Traductions des avis : le texte original est servi avec sa langue.
 - Configuration CORS : inutile tant que l'administration est servie sur la même origine que l'API (voir
   [ADMIN_WEB.md](ADMIN_WEB.md)).

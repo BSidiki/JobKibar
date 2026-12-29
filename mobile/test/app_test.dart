@@ -184,6 +184,64 @@ void main() {
     );
   });
 
+  Future<void> scrollTo(WidgetTester tester, String text) =>
+      tester.scrollUntilVisible(
+        find.text(text),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+
+  testWidgets(
+    'en anglais, la traduction s’affiche ; l’original reste lisible',
+    (tester) async {
+      api.translated = true;
+      await pumpApp(tester, language: 'en');
+      expect(find.text('Avis numéro 0'), findsNothing);
+      expect(find.text('Title translated from French'), findsOneWidget);
+      await tester.tap(find.text('Notice number 0'));
+      await tester.pumpAndSettle();
+      expect(find.text('Notice number 0'), findsOneWidget);
+      expect(find.textContaining('checked by JobKibar'), findsOneWidget);
+      await tester.tap(find.text('Show the original text'));
+      await tester.pumpAndSettle();
+      expect(find.text('Avis numéro 0'), findsOneWidget);
+      expect(find.text('Notice number 0'), findsNothing);
+      expect(find.text('Original text, in French.'), findsOneWidget);
+      await scrollTo(tester, 'Texte original <b>brut</b>');
+      expect(find.text('Translated <b>text</b>'), findsNothing);
+    },
+  );
+
+  testWidgets('en français, l’original d’abord ; la traduction sur demande', (
+    tester,
+  ) async {
+    api.translated = true;
+    await pumpApp(tester);
+    expect(find.text('Notice number 0'), findsNothing);
+    await tester.tap(find.text('Avis numéro 0'));
+    await tester.pumpAndSettle();
+    expect(find.text('Avis numéro 0'), findsOneWidget);
+    await tester.tap(find.text('Lire la traduction en anglais'));
+    await tester.pumpAndSettle();
+    expect(find.text('Notice number 0'), findsOneWidget);
+    expect(find.textContaining('fait foi'), findsOneWidget);
+    await scrollTo(tester, 'Translated <b>text</b>');
+  });
+
+  testWidgets('sans traduction, l’application le dit et montre l’original', (
+    tester,
+  ) async {
+    await pumpApp(tester, language: 'en');
+    expect(find.textContaining('translated'), findsNothing);
+    await tester.tap(find.text('Avis numéro 0'));
+    await tester.pumpAndSettle();
+    expect(find.text('Show the original text'), findsNothing);
+    await scrollTo(
+      tester,
+      'Original text, in French. No translation is available.',
+    );
+  });
+
   testWidgets('un lien que le téléphone ne peut pas ouvrir est signalé', (
     tester,
   ) async {
@@ -333,6 +391,27 @@ void main() {
     await tapVisible(tester, 'Signaler une information incorrecte');
     await tapVisible(tester, 'Envoyer le signalement');
     expect(find.text('Choisissez le problème.'), findsOneWidget);
+  });
+
+  testWidgets('petit écran et grands caractères : la traduction tient aussi', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    api.translated = true;
+    await pumpApp(tester, language: 'en');
+    await scrollTo(tester, 'Title translated from French');
+    await tapVisible(tester, 'Notice number 0');
+    await scrollTo(tester, 'Show the original text');
+    await tapVisible(tester, 'Show the original text');
+    // La note, plus courte, est remontée au-dessus de l'écran.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, 'Read the English translation');
+    await scrollTo(tester, 'Translated <b>text</b>');
   });
 
   testWidgets('une version construite sans adresse le dit', (tester) async {

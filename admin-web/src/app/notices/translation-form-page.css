@@ -1,0 +1,61 @@
+.back {
+  margin: 0 0 1rem;
+}
+h1 {
+  margin-bottom: 1.25rem;
+}
+.block {
+  margin-bottom: 1.25rem;
+}
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+.label {
+  margin: 0 0 0.75rem;
+  overflow-wrap: anywhere;
+}
+.description {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.translated {
+  display: grid;
+  gap: 1.1rem;
+}
+.translated h2 {
+  margin: 0;
+}
+.check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.7rem;
+  font-weight: 600;
+}
+.check input {
+  width: 1.15rem;
+  min-height: 1.15rem;
+  height: 1.15rem;
+  margin: 0.2rem 0 0;
+}
+.hint.muted {
+  margin: -0.7rem 0 0;
+  font-size: 0.875rem;
+}
+/* L'original reste visible pendant la saisie d'un long texte. */
+@media (min-width: 56.01rem) {
+  .original {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow: auto;
+  }
+}
+@media (max-width: 56rem) {
+  form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

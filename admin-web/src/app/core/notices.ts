@@ -1,9 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Notice, NoticeAction, NoticeRequest } from './models';
+import { Notice, NoticeAction, NoticeRequest, Translation, TranslationRequest } from './models';
 
 export const NOTICES_URL = '/api/v1/admin/notices';
+export const translationUrl = (noticeId: string) => `${NOTICES_URL}/${noticeId}/translation`;
 
 @Service()
 export class Notices {
@@ -24,5 +25,9 @@ export class Notices {
     comment: string | null = null,
   ): Observable<Notice> {
     return this.http.post<Notice>(`${NOTICES_URL}/${id}/transitions`, { action, version, comment });
+  }
+
+  saveTranslation(noticeId: string, request: TranslationRequest): Observable<Translation> {
+    return this.http.put<Translation>(translationUrl(noticeId), request);
   }
 }

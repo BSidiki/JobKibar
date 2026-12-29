@@ -93,7 +93,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
   }
 }
 
-class _NoticeBody extends StatelessWidget {
+class _NoticeBody extends StatefulWidget {
   const _NoticeBody({
     required this.notice,
     required this.openLink,
@@ -107,8 +107,21 @@ class _NoticeBody extends StatelessWidget {
   final ValueChanged<NoticeDocument> onDocument;
 
   @override
+  State<_NoticeBody> createState() => _NoticeBodyState();
+}
+
+class _NoticeBodyState extends State<_NoticeBody> {
+  /// Choix du lecteur ; sans choix, la traduction s'affiche si elle est dans la langue de l'application.
+  bool? _translated;
+
+  @override
   Widget build(BuildContext context) {
+    final _NoticeBody(:notice, :openLink, :onReport, :onDocument) = widget;
     final l10n = AppLocalizations.of(context);
+    final translation =
+        (_translated ?? notice.isTranslatedInto(l10n.localeName))
+        ? notice.translation
+        : null;
     final theme = Theme.of(context);
     final language = l10n.localeName;
     // Seules les informations communiquées par la source sont affichées.
@@ -130,7 +143,7 @@ class _NoticeBody extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         Text(
-          notice.title,
+          translation?.title ?? notice.title,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w700,
             height: 1.25,
@@ -139,6 +152,20 @@ class _NoticeBody extends StatelessWidget {
         const SizedBox(height: 8),
         Text(notice.organization.label, style: theme.textTheme.titleMedium),
         const SizedBox(height: 12),
+        if (notice.translation case final available?) ...[
+          _LanguageNote(
+            text: translation == null
+                ? originalLabel(l10n, notice.language)
+                : translatedLabel(l10n, notice.language),
+            action: translation != null
+                ? l10n.showOriginal
+                : available.language == 'EN'
+                ? l10n.readEnglishTranslation
+                : l10n.readFrenchTranslation,
+            onPressed: () => setState(() => _translated = translation == null),
+          ),
+          const SizedBox(height: 12),
+        ],
         DeadlineText(notice.deadline),
         const SizedBox(height: 20),
         if (applicationUrl != null) ...[
@@ -191,14 +218,21 @@ class _NoticeBody extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          notice.language == 'EN' ? l10n.originalEnglish : l10n.originalFrench,
+          translation != null
+              ? translatedLabel(l10n, notice.language)
+              : [
+                  originalLabel(l10n, notice.language),
+                  if (notice.translation == null &&
+                      notice.language.toLowerCase() != l10n.localeName)
+                    l10n.noTranslation,
+                ].join(' '),
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 12),
         SelectableText(
-          notice.description,
+          translation?.description ?? notice.description,
           style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
         ),
         const SizedBox(height: 24),
@@ -229,6 +263,45 @@ class _DocumentTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         trailing: const Icon(Icons.chevron_right),
+      ),
+    );
+  }
+}
+
+/// Dit si le texte affiché est l'original ou sa traduction, et permet de passer de l'un à l'autre.
+class _LanguageNote extends StatelessWidget {
+  const _LanguageNote({
+    required this.text,
+    required this.action,
+    required this.onPressed,
+  });
+
+  final String text;
+  final String action;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(text, style: theme.textTheme.bodyMedium),
+          TextButton.icon(
+            onPressed: onPressed,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsetsDirectional.only(end: 12),
+            ),
+            icon: const Icon(Icons.translate),
+            label: Text(action),
+          ),
+        ],
       ),
     );
   }

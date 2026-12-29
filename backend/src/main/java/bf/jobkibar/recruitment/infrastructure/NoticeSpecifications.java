@@ -32,8 +32,8 @@ public final class NoticeSpecifications {
     }
 
     /**
-     * Chaque mot doit figurer dans le titre, la localité, la description, ou le nom ou le sigle de l'organisme,
-     * sans tenir compte de la casse ni des accents.
+     * Chaque mot doit figurer dans le titre, la localité, la description, la traduction visible du public, ou le nom
+     * ou le sigle de l'organisme, sans tenir compte de la casse ni des accents.
      */
     public static Specification<RecruitmentNotice> matchesKeywords(String text) {
         if (!StringUtils.hasText(text)) {
@@ -41,9 +41,12 @@ public final class NoticeSpecifications {
         }
         return (root, query, cb) -> {
             Path<?> organization = root.join("organization", JoinType.LEFT);
+            Expression<String> translation =
+                    cb.function("notice_translation_search_text", String.class, root.get("id"));
             return cb.and(Arrays.stream(text.strip().split("\\s+"))
                     .map(word -> cb.or(
                             contains(cb, root.get("searchText"), word),
+                            contains(cb, translation, word),
                             contains(cb, normalized(cb, organization.get("name")), word),
                             contains(cb, normalized(cb, organization.get("acronym")), word)))
                     .toArray(Predicate[]::new));

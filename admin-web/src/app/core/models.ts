@@ -157,6 +157,34 @@ export interface NoticeDocument {
   size: number;
 }
 
+export type TranslationState = 'ABSENTE' | 'A_VERIFIER' | 'VERIFIEE' | 'PERIMEE';
+
+/** Traduction d'un avis, existante ou à faire. */
+export interface Translation {
+  state: TranslationState;
+  /** Faux si l'avis est archivé, ou si son texte ou sa langue manque. */
+  editable: boolean;
+  /** Langue de la traduction ; absente tant que celle de l'original manque. */
+  language: NoticeLanguage | null;
+  title: string | null;
+  description: string | null;
+  /** Identifie le texte original relu : l'API refuse la traduction s'il a changé depuis. */
+  originalFingerprint: string | null;
+  version: number | null;
+  verifiedByName: string | null;
+  verifiedAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface TranslationRequest {
+  title: string;
+  description: string;
+  /** Vrai si la traduction a été comparée avec l'original ; faux la masque au public. */
+  verified: boolean;
+  originalFingerprint: string;
+  version: number | null;
+}
+
 /** Pays ou catégorie. */
 export interface Reference {
   id: string;

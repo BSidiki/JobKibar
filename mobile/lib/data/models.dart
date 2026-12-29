@@ -95,6 +95,25 @@ class NoticeDocument {
   final int size;
 }
 
+/// Titre d'un avis traduit et relu par JobKibar.
+class TranslatedTitle {
+  TranslatedTitle.fromJson(Json json)
+    : language = json['language'] as String,
+      title = json['title'] as String;
+
+  /// FR ou EN.
+  final String language;
+  final String title;
+}
+
+class NoticeTranslation extends TranslatedTitle {
+  NoticeTranslation.fromJson(super.json)
+    : description = json['description'] as String,
+      super.fromJson();
+
+  final String description;
+}
+
 /// Avis dans une liste. Une valeur nulle signifie « non communiqué par la source ».
 class NoticeSummary {
   NoticeSummary.fromJson(Json json)
@@ -112,6 +131,10 @@ class NoticeSummary {
       deadline = switch (json['deadline']) {
         final String value => DateTime.parse(value),
         _ => null,
+      },
+      translatedTitle = switch (json['translation']) {
+        final Json value => TranslatedTitle.fromJson(value),
+        _ => null,
       };
 
   final String id;
@@ -128,6 +151,13 @@ class NoticeSummary {
   final int? positionCount;
   final DateTime publicationDate;
   final DateTime? deadline;
+
+  /// S'ajoute au titre original, sans le remplacer.
+  final TranslatedTitle? translatedTitle;
+
+  /// Vrai si une traduction existe dans cette langue (fr ou en).
+  bool isTranslatedInto(String languageCode) =>
+      translatedTitle?.language.toLowerCase() == languageCode;
 }
 
 class NoticeDetail extends NoticeSummary {
@@ -141,6 +171,10 @@ class NoticeDetail extends NoticeSummary {
         for (final item in json['documents'] as List? ?? const [])
           NoticeDocument.fromJson(item as Json),
       ],
+      translation = switch (json['translation']) {
+        final Json value => NoticeTranslation.fromJson(value),
+        _ => null,
+      },
       super.fromJson();
 
   final String description;
@@ -148,6 +182,7 @@ class NoticeDetail extends NoticeSummary {
   final String sourceUrl;
   final String? applicationUrl;
   final List<NoticeDocument> documents;
+  final NoticeTranslation? translation;
 }
 
 class PageOf<T> {

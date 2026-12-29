@@ -1,4 +1,10 @@
-import { NoticeAction, NoticeLanguage, NoticeStatus, NoticeType } from '../core/models';
+import {
+  NoticeAction,
+  NoticeLanguage,
+  NoticeStatus,
+  NoticeType,
+  TranslationState,
+} from '../core/models';
 
 export const STATUS_LABELS: Record<NoticeStatus, string> = {
   BROUILLON: 'Brouillon',
@@ -20,6 +26,14 @@ export const TYPE_LABELS: Record<NoticeType, string> = {
 };
 
 export const LANGUAGE_LABELS: Record<NoticeLanguage, string> = { FR: 'Français', EN: 'Anglais' };
+
+export const TRANSLATION_STATE_LABELS: Record<TranslationState, string> = {
+  ABSENTE: 'Pas encore traduit : le public voit seulement le texte original.',
+  A_VERIFIER: 'Traduction enregistrée, à relire. Le public ne la voit pas.',
+  VERIFIEE: 'Traduction validée. Elle accompagne le texte original quand l’avis est publié.',
+  PERIMEE:
+    'Le texte original a changé depuis cette traduction. Le public ne la voit plus : reprenez-la.',
+};
 
 export const FIELD_LABELS: Record<string, string> = {
   title: 'Titre',
@@ -48,6 +62,8 @@ const EVENT_LABELS: Record<string, string> = {
   COLLECT: 'Dépôt par la collecte',
   ADD_DOCUMENT: 'Ajout d’un PDF',
   REMOVE_DOCUMENT: 'Retrait d’un PDF',
+  TRANSLATE: 'Traduction enregistrée, à relire',
+  VERIFY_TRANSLATION: 'Traduction validée',
 };
 
 export function eventLabel(action: string): string {

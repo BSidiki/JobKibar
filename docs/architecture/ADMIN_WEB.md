@@ -26,6 +26,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/avis/nouveau` | Saisie ; un organisme ou une source absents peuvent être ajoutés sans quitter la page |
 | `/avis/:id` | Relecture, doublons possibles, signalements, PDF d'origine, actions et historique |
 | `/avis/:id/modifier` | Modification, aux statuts BROUILLON et A_VERIFIER |
+| `/avis/:id/traduction` | Saisie de la traduction à côté du texte original |
 | `/signalements` | Signalements des visiteurs, d'abord ceux à traiter ; leur nombre est affiché dans le menu |
 | `/organismes`, `/sources` | Recherche, filtres, ajout, modification, désactivation et réactivation |
 | `/comptes`, `/comptes/:id` | Comptes : création, rôles, mot de passe provisoire, désactivation, historique |
@@ -47,6 +48,8 @@ sont fixées dans `package.json` et `package-lock.json`.
 - Corriger le nom d'un organisme ou d'une source le corrige aussi sur les avis déjà publiés, sans nouvelle validation.
 - L'API ne contrôle pas de version pour les organismes et les sources : si deux personnes modifient la même fiche en même
   temps, le dernier enregistrement l'emporte. La désactivation relit la fiche juste avant l'envoi.
+- Une traduction ne change ni l'original ni le statut de l'avis. À chaque enregistrement, l'administrateur confirme qu'il l'a
+  comparée avec l'original ; sinon elle n'est pas visible du public. Aucun service de traduction automatique n'est utilisé.
 - Un signalement se traite sur la page de son avis. Le marquer comme corrigé ne corrige pas l'avis : il faut suspendre
   celui-ci, le corriger, puis le valider de nouveau.
 

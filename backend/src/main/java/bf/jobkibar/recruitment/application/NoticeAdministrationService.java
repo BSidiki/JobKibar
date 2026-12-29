@@ -122,6 +122,19 @@ public class NoticeAdministrationService {
         return new CollectedNotice(notice.getId(), notice.getTitle(), true);
     }
 
+    /** Texte original d'un avis, quel que soit son statut. */
+    public NoticeOriginal original(UUID id) {
+        return NoticeOriginal.of(find(id));
+    }
+
+    /** Inscrit dans l'historique une traduction enregistrée. L'avis lui-même ne change pas. */
+    @Transactional
+    public void recordTranslation(UUID id, boolean verified, UUID actorId) {
+        RecruitmentNotice notice = find(id);
+        record(notice, verified ? NoticeEvent.VERIFY_TRANSLATION : NoticeEvent.TRANSLATE,
+                notice.getStatus(), null, actorId, now());
+    }
+
     /** Brouillons déposés par la collecte pendant cette durée, jusqu'à maintenant. */
     public long countCollectedWithin(Duration period) {
         return notices.countCollectedSince(clock.instant().minus(period));

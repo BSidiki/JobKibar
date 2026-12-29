@@ -11,6 +11,8 @@ import bf.jobkibar.recruitment.domain.RecruitmentNotice;
 import bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -28,24 +30,30 @@ public class PublicNoticeService {
 
     private final RecruitmentNoticeRepository notices;
     private final DocumentService documents;
+    private final VerifiedTranslations translations;
     private final Clock clock;
 
-    PublicNoticeService(RecruitmentNoticeRepository notices, DocumentService documents, Clock clock) {
+    PublicNoticeService(RecruitmentNoticeRepository notices, DocumentService documents,
+            VerifiedTranslations translations, Clock clock) {
         this.notices = notices;
         this.documents = documents;
+        this.translations = translations;
         this.clock = clock;
     }
 
     public Page<PublicNoticeSummary> search(NoticeSearchCriteria criteria, Pageable pageable) {
-        return notices.findAll(
-                        visibleToPublic(LocalDate.now(clock)).and(criteria.toSpecification()),
-                        SortRules.restrict(pageable, SORTABLE))
-                .map(PublicNoticeSummary::of);
+        Page<RecruitmentNotice> page = notices.findAll(
+                visibleToPublic(LocalDate.now(clock)).and(criteria.toSpecification()),
+                SortRules.restrict(pageable, SORTABLE));
+        Map<UUID, VerifiedTranslation> translated = translations.of(page.getContent());
+        return page.map(notice -> PublicNoticeSummary.of(notice, translated.get(notice.getId())));
     }
 
     /** Un avis non publié répond comme un avis inexistant. */
     public PublicNoticeDetail get(UUID id) {
-        return PublicNoticeDetail.of(findVisible(id), documents.list(id));
+        RecruitmentNotice notice = findVisible(id);
+        return PublicNoticeDetail.of(
+                notice, documents.list(id), translations.of(List.of(notice)).get(id));
     }
 
     /**
