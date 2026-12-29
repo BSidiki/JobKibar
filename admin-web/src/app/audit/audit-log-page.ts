@@ -8,12 +8,13 @@ import { AUDIT_SUBJECTS, Account, AuditEntry, Page } from '../core/models';
 import { STATUS_LABELS } from '../notices/labels';
 import { pageIndex, withoutEmpty } from '../shared/list-params';
 import { Pagination } from '../shared/pagination';
+import { PageHeader } from '../shared/page-header';
 import { SUBJECT_LABELS, auditLabel, auditLink } from './labels';
 
 /** Journal des actions, de la plus récente à la plus ancienne. Les filtres vivent dans l'adresse. */
 @Component({
   selector: 'app-audit-log-page',
-  imports: [DatePipe, Pagination, RouterLink],
+  imports: [PageHeader, DatePipe, Pagination, RouterLink],
   templateUrl: './audit-log-page.html',
   styleUrls: ['../shared/list.css', './audit-log-page.css'],
 })

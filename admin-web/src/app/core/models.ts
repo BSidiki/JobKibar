@@ -71,7 +71,15 @@ export const NOTICE_STATUSES = [
 ] as const;
 export type NoticeStatus = (typeof NOTICE_STATUSES)[number];
 
-export const NOTICE_TYPES = ['CDI', 'CDD', 'STAGE', 'CONCOURS', 'CONSULTANCE', 'BOURSE', 'FORMATION'] as const;
+export const NOTICE_TYPES = [
+  'CDI',
+  'CDD',
+  'STAGE',
+  'CONCOURS',
+  'CONSULTANCE',
+  'BOURSE',
+  'FORMATION',
+] as const;
 export type NoticeType = (typeof NOTICE_TYPES)[number];
 
 export type NoticeLanguage = 'FR' | 'EN';
@@ -155,6 +163,7 @@ export interface NoticeDocument {
   fileName: string;
   /** En octets. */
   size: number;
+  addedAt: string;
 }
 
 export type TranslationState = 'ABSENTE' | 'A_VERIFIER' | 'VERIFIEE' | 'PERIMEE';
@@ -381,4 +390,20 @@ export interface CampaignDay {
   day: string;
   views: number;
   clicks: number;
+}
+
+/** Valeur actuelle, et valeur trente jours plus tôt. */
+export interface Indicator {
+  total: number;
+  thirtyDaysAgo: number;
+}
+
+export interface Dashboard {
+  publishedNotices: Indicator;
+  candidates: Indicator;
+  organizations: Indicator;
+  premiumSubscribers: Indicator;
+  /** Avis en ligne à la fin de chaque mois (AAAA-MM), ou maintenant pour le dernier. */
+  publishedByMonth: { month: string; count: number }[];
+  publishedByCountry: { countryCode: string; countryName: string; count: number }[];
 }

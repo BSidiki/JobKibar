@@ -10,6 +10,7 @@ import { Account, AccountEvent, Page, TemporaryPassword } from '../core/models';
 import { Session } from '../core/session';
 import { ActiveBadge } from '../shared/active-badge';
 import { ConfirmDialog } from '../shared/confirm-dialog';
+import { PageHeader } from '../shared/page-header';
 import { AccountDialog } from './account-dialog';
 import { eventLabel, roleNames, temporaryPasswordExpired } from './labels';
 import { TemporaryPasswordDialog } from './temporary-password-dialog';
@@ -17,6 +18,7 @@ import { TemporaryPasswordDialog } from './temporary-password-dialog';
 @Component({
   selector: 'app-account-page',
   imports: [
+    PageHeader,
     AccountDialog,
     ActiveBadge,
     ConfirmDialog,

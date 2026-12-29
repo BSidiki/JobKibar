@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -18,14 +19,17 @@ import { HasUnsavedChanges } from '../core/guards';
 import { NOTICE_TYPES, Notice, NoticeLanguage, NoticeRequest, NoticeType } from '../core/models';
 import { NOTICES_URL, Notices } from '../core/notices';
 import { References, organizationOption, selectable, sourceOption } from '../core/references';
+import { NoticeDocuments } from '../documents/notice-documents';
 import { OrganizationDialog } from '../references/organization-dialog';
 import { SourceDialog } from '../references/source-dialog';
 import { FieldError } from '../shared/field-error';
 import { applyServerErrors, focusFirstError, notBlank, textOrNull, webUrl } from '../shared/forms';
+import { Icon } from '../shared/icon';
+import { PageHeader } from '../shared/page-header';
 import { Option, SearchSelect } from '../shared/search-select';
 import { TYPE_LABELS } from './labels';
 
-/** Champs exigés par l'API avant la vérification, en plus du titre. */
+/** Champs exigés par l'API avant la validation, en plus du titre. */
 const REQUIRED_FOR_REVIEW = [
   'description',
   'language',
@@ -37,12 +41,26 @@ const REQUIRED_FOR_REVIEW = [
   'publicationDate',
 ] as const;
 
-/** Saisie d'un nouvel avis, ou modification d'un avis existant si `id` est présent. */
+const STEPS = ['Informations', 'Description', 'Pièces jointes', 'Publication'];
+/** Étape où se trouve chaque champ. L'ordre des champs dans la page est celui des étapes. */
+const STEP_OF: Record<string, number> = {
+  description: 2,
+  language: 2,
+  applicationUrl: 2,
+  sourceId: 4,
+  publicationDate: 4,
+  sourceUrl: 4,
+};
+
+/** Saisie en quatre étapes d'un nouvel avis, ou modification d'un avis existant si `id` est présent. */
 @Component({
   selector: 'app-notice-form-page',
   imports: [
     FieldError,
+    Icon,
+    NoticeDocuments,
     OrganizationDialog,
+    PageHeader,
     ReactiveFormsModule,
     RouterLink,
     SearchSelect,
@@ -54,6 +72,8 @@ const REQUIRED_FOR_REVIEW = [
 })
 export class NoticeFormPage implements HasUnsavedChanges {
   readonly id = input<string>();
+  /** Étape demandée dans l'adresse. */
+  readonly etape = input<string>();
 
   private readonly notices = inject(Notices);
   private readonly router = inject(Router);
@@ -115,6 +135,12 @@ export class NoticeFormPage implements HasUnsavedChanges {
   protected readonly organizationOption = organizationOption;
   protected readonly sourceOption = sourceOption;
 
+  protected readonly stepLabels = STEPS;
+  protected readonly step = linkedSignal(() => {
+    const asked = Number(this.etape());
+    // Un avis jamais enregistré n'a pas encore de pièces jointes.
+    return STEPS[asked - 1] && this.id() ? asked : 1;
+  });
   protected readonly pending = signal(false);
   protected readonly error = signal<ApiError | null>(null);
   protected readonly creating = signal<'organization' | 'source' | null>(null);
@@ -155,18 +181,97 @@ export class NoticeFormPage implements HasUnsavedChanges {
     }
   }
 
-  protected async save(submitForReview = false): Promise<void> {
-    if (this.pending()) {
+  protected submit(): Promise<void> {
+    return this.step() < STEPS.length ? this.goTo(this.step() + 1) : this.save(!this.inReview());
+  }
+
+  /** Les pièces jointes s'attachent à un avis enregistré : la saisie l'est donc avant leur étape. */
+  protected async goTo(target: number): Promise<void> {
+    if (target > this.step() && !this.accept(this.inReview(), target)) {
       return;
+    }
+    if (target !== 3 || (this.notice() && !this.form.dirty)) {
+      this.step.set(target);
+      return;
+    }
+    if (!this.accept(this.inReview())) {
+      return;
+    }
+    const saved = await this.persist();
+    if (!saved) {
+      return;
+    }
+    if (this.id()) {
+      this.resource.set(saved);
+      this.step.set(3);
+    } else {
+      this.flash.success('Brouillon enregistré.');
+      await this.router.navigate(['/avis', saved.id, 'modifier'], {
+        queryParams: { etape: 3 },
+        replaceUrl: true,
+      });
+    }
+  }
+
+  protected async save(submitForReview = false): Promise<void> {
+    if (!this.accept(submitForReview || this.inReview())) {
+      return;
+    }
+    const current = this.notice();
+    const saved = await this.persist();
+    if (!saved) {
+      return;
+    }
+    if (submitForReview) {
+      await this.submitForReview(saved);
+    } else {
+      this.flash.success(current ? 'Modifications enregistrées.' : 'Brouillon enregistré.');
+    }
+    await this.router.navigate(['/avis', saved.id]);
+  }
+
+  /** Transforme les lignes choisies en liste. Le texte reste du texte simple, lisible partout. */
+  protected makeList(field: HTMLTextAreaElement, numbered: boolean): void {
+    const { value, selectionStart, selectionEnd } = field;
+    const start = value.lastIndexOf('\n', selectionStart - 1) + 1;
+    const next = value.indexOf('\n', selectionEnd);
+    const end = next < 0 ? value.length : next;
+    const list = value
+      .slice(start, end)
+      .split('\n')
+      .map((line) => line.replace(/^\s*(?:[•*-]|\d+[.)])\s+/, ''))
+      .map((line, index) => `${numbered ? `${index + 1}.` : '•'} ${line}`)
+      .join('\n');
+    this.fields.description.setValue(value.slice(0, start) + list + value.slice(end));
+    this.fields.description.markAsDirty();
+    field.focus();
+    field.setSelectionRange(start + list.length, start + list.length);
+  }
+
+  /** Vérifie la saisie et montre la première erreur, sans regarder les étapes à partir de `before`. */
+  private accept(complete: boolean, before = STEPS.length + 1): boolean {
+    if (this.pending()) {
+      return false;
     }
     this.error.set(null);
-    this.check(submitForReview || this.inReview());
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      focusFirstError(this.host);
-      return;
-    }
+    this.check(complete);
+    const wrong = Object.entries(this.fields).filter(
+      ([name, control]) => control.invalid && stepOf(name) < before,
+    );
+    wrong.forEach(([, control]) => control.markAsTouched());
+    this.showFirstError(wrong.map(([name]) => name));
+    return !wrong.length;
+  }
 
+  private showFirstError(names: string[]): void {
+    if (names.length) {
+      this.step.set(Math.min(...names.map(stepOf)));
+      focusFirstError(this.host);
+    }
+  }
+
+  /** Enregistre la saisie ; affiche l'erreur et renvoie null si l'API la refuse. */
+  private async persist(): Promise<Notice | null> {
     this.pending.set(true);
     const current = this.notice();
     const request = this.toRequest();
@@ -177,14 +282,10 @@ export class NoticeFormPage implements HasUnsavedChanges {
           : this.notices.create(request),
       );
       this.form.markAsPristine();
-      if (submitForReview) {
-        await this.submitForReview(saved);
-      } else {
-        this.flash.success(current ? 'Modifications enregistrées.' : 'Brouillon enregistré.');
-      }
-      await this.router.navigate(['/avis', saved.id]);
+      return saved;
     } catch (error) {
       this.showError(toApiError(error));
+      return null;
     } finally {
       this.pending.set(false);
     }
@@ -194,10 +295,10 @@ export class NoticeFormPage implements HasUnsavedChanges {
   private async submitForReview(saved: Notice): Promise<void> {
     try {
       await firstValueFrom(this.notices.transition(saved, 'SUBMIT'));
-      this.flash.success('Avis enregistré et envoyé en vérification.');
+      this.flash.success('Avis enregistré et mis en validation.');
     } catch (error) {
       this.flash.error(
-        `Avis enregistré, mais pas envoyé en vérification : ${toApiError(error).message}`,
+        `Avis enregistré, mais pas mis en validation : ${toApiError(error).message}`,
       );
     }
   }
@@ -224,7 +325,7 @@ export class NoticeFormPage implements HasUnsavedChanges {
   private showError(error: ApiError): void {
     const unmatched = applyServerErrors(this.form, error.fields);
     this.error.set({ ...error, message: [error.message, ...unmatched].join(' ') });
-    focusFirstError(this.host);
+    this.showFirstError(Object.keys(error.fields).filter((name) => name in this.fields));
   }
 
   private fill(notice: Notice): void {
@@ -255,6 +356,10 @@ export class NoticeFormPage implements HasUnsavedChanges {
       applicationUrl: textOrNull(value.applicationUrl),
     };
   }
+}
+
+function stepOf(field: string): number {
+  return STEP_OF[field] ?? 1;
 }
 
 function toOption(id: string | null, label: string | null): Option | null {

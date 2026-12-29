@@ -1,11 +1,8 @@
-<p class="back">
-  @if (id(); as campaignId) {
-    <a [routerLink]="['/campagnes', campaignId]">← Retour à la campagne</a>
-  } @else {
-    <a routerLink="/campagnes">← Toutes les campagnes</a>
-  }
-</p>
-<h1>{{ id() ? 'Modifier la campagne' : 'Nouvelle campagne' }}</h1>
+<app-page-header
+  [back]="id() ? ['/campagnes', id()!] : '/campagnes'"
+  [backLabel]="id() ? 'Retour à la campagne' : 'Toutes les campagnes'"
+  [heading]="id() ? 'Modifier la campagne' : 'Nouvelle campagne'"
+/>
 
 @if (loadError(); as failure) {
   <div class="alert" role="alert">

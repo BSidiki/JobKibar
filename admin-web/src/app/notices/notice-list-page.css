@@ -1,22 +1,59 @@
-.filters {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
+.tools {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 .search {
-  grid-column: 1 / -1;
+  position: relative;
+  flex: 1;
+}
+.search app-icon {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.9rem;
+}
+.search input {
+  padding-left: 2.8rem;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.rank {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.title {
+  width: 34%;
 }
 .title .collected {
   display: inline-block;
-  margin-top: 0.25rem;
+  margin-left: 0.5rem;
   padding: 0 0.5rem;
   color: var(--primary-dark);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   background: var(--primary-soft);
   border-radius: 99px;
 }
-@media (max-width: 62rem) {
-  .filters {
-    grid-template-columns: 1fr 1fr;
+.organization {
+  overflow-wrap: anywhere;
+}
+.country {
+  vertical-align: top;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.actions {
+  white-space: nowrap;
+}
+.actions .icon-button + .icon-button {
+  margin-left: 0.35rem;
+}
+@media (max-width: 48rem) {
+  .rank {
+    display: none;
   }
 }

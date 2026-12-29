@@ -5,70 +5,14 @@ import { toApiError } from '../core/api-error';
 import { Session } from '../core/session';
 import { FieldError } from '../shared/field-error';
 import { focusFirstError } from '../shared/forms';
+import { Icon } from '../shared/icon';
+import { Logo } from '../shared/logo';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, FieldError],
-  template: `
-    <main>
-      <h1>JobKibar</h1>
-      <p class="muted">Administration des avis de recrutement</p>
-      <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <div class="field">
-          <label for="email">Adresse e-mail</label>
-          <input
-            id="email"
-            type="email"
-            autocomplete="username"
-            formControlName="email"
-            aria-describedby="email-error"
-            [attr.aria-invalid]="email.touched && email.invalid"
-          />
-          <app-field-error id="email-error" [control]="email" />
-        </div>
-        <div class="field">
-          <label for="password">Mot de passe</label>
-          <input
-            id="password"
-            type="password"
-            autocomplete="current-password"
-            formControlName="password"
-            aria-describedby="password-error"
-            [attr.aria-invalid]="password.touched && password.invalid"
-          />
-          <app-field-error id="password-error" [control]="password" />
-        </div>
-        <div role="alert">
-          @if (error(); as message) {
-            <p class="alert">{{ message }}</p>
-          }
-        </div>
-        <button type="submit" class="button primary" [disabled]="pending()">
-          {{ pending() ? 'Connexion…' : 'Se connecter' }}
-        </button>
-      </form>
-    </main>
-  `,
-  styles: `
-    main {
-      width: min(24rem, 100%);
-      margin: 0 auto;
-      padding: 14vh 1.25rem 2rem;
-    }
-    h1 {
-      margin: 0;
-      color: var(--primary);
-      font-size: 2rem;
-      letter-spacing: -0.03em;
-    }
-    main > p {
-      margin: 0 0 1.5rem;
-    }
-    form {
-      display: grid;
-      gap: 1rem;
-    }
-  `,
+  imports: [FieldError, Icon, Logo, ReactiveFormsModule],
+  templateUrl: './login-page.html',
+  styleUrl: './login-page.css',
 })
 export class LoginPage {
   /** Page demandée avant la connexion, lue dans l'adresse. */
@@ -81,9 +25,12 @@ export class LoginPage {
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
+    remember: [true],
   });
   protected readonly email = this.form.controls.email;
   protected readonly password = this.form.controls.password;
+  protected readonly visible = signal(false);
+  protected readonly forgotten = signal(false);
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -99,7 +46,8 @@ export class LoginPage {
     }
     this.pending.set(true);
     try {
-      await this.session.login(this.email.value.trim(), this.password.value);
+      const { email, password, remember } = this.form.getRawValue();
+      await this.session.login(email.trim(), password, remember);
       await this.router.navigateByUrl(this.destination());
     } catch (error) {
       this.error.set(toApiError(error).message);
@@ -111,6 +59,6 @@ export class LoginPage {
 
   private destination(): string {
     const url = this.retour();
-    return url?.startsWith('/') && !url.startsWith('/connexion') ? url : '/avis';
+    return url?.startsWith('/') && !url.startsWith('/connexion') ? url : '/';
   }
 }

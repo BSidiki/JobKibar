@@ -12,7 +12,7 @@
 .list {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
 }
 .list.loading {
@@ -24,16 +24,15 @@ table {
 }
 th,
 td {
-  padding: 0.75rem 1rem;
+  padding: 0.6rem 1rem;
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
 }
 th {
-  color: var(--muted);
   font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
-  border-bottom: 1px solid var(--line);
+  background: var(--head-bg);
 }
 tbody tr + tr td {
   border-top: 1px solid var(--line);
@@ -43,6 +42,7 @@ tbody tr + tr td {
   overflow-wrap: anywhere;
 }
 .title a {
+  color: var(--ink);
   font-weight: 600;
   text-decoration: none;
 }
@@ -78,7 +78,7 @@ tbody tr + tr td {
   td {
     display: block;
   }
-  .title {
+  td.title {
     width: auto;
   }
   td {

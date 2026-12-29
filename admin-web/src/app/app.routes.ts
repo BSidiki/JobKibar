@@ -6,7 +6,6 @@ import {
   canManagePremium,
   confirmUnsavedChanges,
   hasOwnPassword,
-  homePage,
   isSignedIn,
 } from './core/guards';
 
@@ -22,7 +21,12 @@ export const routes: Routes = [
     canActivateChild: [hasOwnPassword],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: homePage },
+      { path: '', pathMatch: 'full', redirectTo: 'tableau-de-bord' },
+      {
+        path: 'tableau-de-bord',
+        title: 'Tableau de bord',
+        loadComponent: () => import('./dashboard/dashboard-page').then((m) => m.DashboardPage),
+      },
       {
         path: 'avis',
         canActivate: [canManageNotices],
@@ -74,7 +78,7 @@ export const routes: Routes = [
       },
       {
         path: 'sources',
-        title: 'Sources',
+        title: 'Sources officielles',
         canActivate: [canManageNotices],
         loadComponent: () => import('./references/source-list-page').then((m) => m.SourceListPage),
       },
@@ -117,7 +121,7 @@ export const routes: Routes = [
       },
       {
         path: 'formules',
-        title: 'Premium',
+        title: 'Formules Premium',
         canActivate: [canManagePremium],
         loadComponent: () => import('./premium/plan-list-page').then((m) => m.PlanListPage),
       },
@@ -127,7 +131,7 @@ export const routes: Routes = [
         children: [
           {
             path: '',
-            title: 'Comptes',
+            title: 'Administrateurs',
             loadComponent: () =>
               import('./accounts/account-list-page').then((m) => m.AccountListPage),
           },
@@ -140,7 +144,7 @@ export const routes: Routes = [
       },
       {
         path: 'journal',
-        title: 'Journal des actions',
+        title: 'Journal d’audit',
         canActivate: [canManageAccounts],
         loadComponent: () => import('./audit/audit-log-page').then((m) => m.AuditLogPage),
       },

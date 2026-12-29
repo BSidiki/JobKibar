@@ -1,35 +1,56 @@
-<div class="page-head">
-  <h1>Avis de recrutement</h1>
-  <a class="button primary" routerLink="/avis/nouveau">Saisir un avis</a>
-</div>
+<app-page-header heading="Recrutements (Avis de recrutement)">
+  <a class="button primary" routerLink="/avis/nouveau"><app-icon name="plus" />Nouvel avis</a>
+</app-page-header>
 
 <nav class="tabs" aria-label="Filtrer par statut">
-  @for (tab of statusTabs; track tab.label) {
+  @for (tab of tabs(); track tab.label) {
     <a
       routerLink="/avis"
       [queryParams]="{ status: tab.value, page: null }"
       queryParamsHandling="merge"
       [class.current]="status() === tab.value"
       [attr.aria-current]="status() === tab.value ? 'true' : null"
-      >{{ tab.label }}</a
-    >
+      >{{ tab.label }}
+      @if (tab.count !== undefined) {
+        ({{ tab.count | number }})
+      }
+    </a>
   }
 </nav>
 
-<form class="filters" role="search" (submit)="$event.preventDefault(); filter({ q: search.value })">
-  <div class="field search">
-    <label for="q">Rechercher</label>
-    <div class="search-row">
-      <input
-        #search
-        id="q"
-        type="search"
-        maxlength="100"
-        placeholder="Titre, organisme, localité…"
-        [value]="q() ?? ''"
-      />
-      <button type="submit" class="button">Chercher</button>
-    </div>
+<form class="tools" role="search" (submit)="$event.preventDefault(); filter({ q: search.value })">
+  <div class="search">
+    <app-icon name="search" />
+    <input
+      #search
+      id="q"
+      type="search"
+      maxlength="100"
+      aria-label="Rechercher un avis"
+      placeholder="Rechercher un avis (titre, organisme, localité…)"
+      [value]="q() ?? ''"
+    />
+  </div>
+  <button
+    type="button"
+    class="button"
+    aria-controls="filters"
+    [attr.aria-expanded]="filtersOpen()"
+    (click)="filtersOpen.set(!filtersOpen())"
+  >
+    <app-icon name="filter" />Filtres{{ activeFilters() ? ' (' + activeFilters() + ')' : '' }}
+  </button>
+</form>
+
+<div class="filters card" id="filters" role="group" aria-label="Filtres" [hidden]="!filtersOpen()">
+  <div class="field">
+    <label for="status">Statut</label>
+    <select id="status" #statusField (change)="filter({ status: statusField.value })">
+      <option value="">Tous</option>
+      @for (item of statuses; track item.value) {
+        <option [value]="item.value" [selected]="item.value === status()">{{ item.label }}</option>
+      }
+    </select>
   </div>
   <div class="field">
     <label for="country">Pays</label>
@@ -75,7 +96,7 @@
       }
     </select>
   </div>
-</form>
+</div>
 
 @if (references.failed()) {
   <div class="alert warning" role="alert">
@@ -90,44 +111,90 @@
     <div><button type="button" class="button" (click)="notices.reload()">Réessayer</button></div>
   </div>
 } @else if (shown(); as result) {
-  <p class="count muted" role="status">
-    {{ result.totalElements }} avis
-    @if (filtered()) {
+  @if (filtered()) {
+    <p class="count muted" role="status">
+      {{ result.totalElements | number }} avis
       <a routerLink="/avis">Effacer les filtres</a>
-    }
-  </p>
+    </p>
+  }
   @if (result.content.length) {
     <div class="list" [class.loading]="notices.isLoading()" [attr.aria-busy]="notices.isLoading()">
       <table>
         <thead>
           <tr>
-            <th scope="col">Avis</th>
+            <th scope="col">#</th>
+            <th scope="col">Titre de l'offre</th>
+            <th scope="col">Organisme</th>
             <th scope="col">Pays</th>
-            <th scope="col">Catégorie</th>
             <th scope="col">Date limite</th>
-            <th scope="col">Modifié le</th>
             <th scope="col">Statut</th>
+            <th scope="col">Actions</th>
           </tr>
         </thead>
         <tbody>
           @for (notice of result.content; track notice.id) {
             <tr>
+              <td class="rank">{{ result.page * result.size + $index + 1 }}</td>
               <td class="title">
                 <a [routerLink]="['/avis', notice.id]">{{ notice.title }}</a>
-                <span class="muted">{{ notice.organizationName ?? 'Organisme à renseigner' }}</span>
                 @if (notice.collectedAt) {
                   <span class="collected">Collecte</span>
                 }
               </td>
-              <td data-label="Pays">{{ references.countryName(notice.countryCode) ?? '–' }}</td>
-              <td data-label="Catégorie">
-                {{ references.categoryName(notice.categoryCode) ?? '–' }}
+              <td data-label="Organisme" class="organization">
+                {{ notice.organizationName ?? 'À renseigner' }}
+              </td>
+              <td data-label="Pays">
+                @if (notice.countryCode; as code) {
+                  <span class="country" [title]="references.countryName(code)">
+                    <app-flag [code]="code" />{{ code }}
+                  </span>
+                } @else {
+                  –
+                }
               </td>
               <td data-label="Date limite" class="date">
                 {{ (notice.deadline | date: 'd MMM y') ?? '–' }}
               </td>
-              <td data-label="Modifié le" class="date">{{ notice.updatedAt | date: 'd MMM y' }}</td>
-              <td><app-status-badge [status]="notice.status" /></td>
+              <td data-label="Statut"><app-status-badge [status]="notice.status" /></td>
+              <td class="actions">
+                <a
+                  class="icon-button"
+                  title="Consulter"
+                  [routerLink]="['/avis', notice.id]"
+                  [attr.aria-label]="'Consulter ' + notice.title"
+                  ><app-icon name="eye"
+                /></a>
+                @if (editable(notice)) {
+                  <a
+                    class="icon-button"
+                    title="Modifier"
+                    [routerLink]="['/avis', notice.id, 'modifier']"
+                    [attr.aria-label]="'Modifier ' + notice.title"
+                    ><app-icon name="pencil"
+                  /></a>
+                } @else {
+                  <button
+                    type="button"
+                    class="icon-button"
+                    disabled
+                    title="Modifiable en brouillon ou en validation seulement"
+                    [attr.aria-label]="'Modifier ' + notice.title"
+                  >
+                    <app-icon name="pencil" />
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="icon-button danger"
+                  title="Archiver"
+                  [disabled]="!notice.allowedActions.includes('ARCHIVE')"
+                  [attr.aria-label]="'Archiver ' + notice.title"
+                  (click)="archiving.set(notice)"
+                >
+                  <app-icon name="trash" />
+                </button>
+              </td>
             </tr>
           }
         </tbody>
@@ -154,4 +221,13 @@
   }
 } @else {
   <p class="muted" role="status">Chargement…</p>
+}
+
+@if (archiving(); as notice) {
+  <app-action-dialog
+    action="ARCHIVE"
+    [notice]="notice"
+    (done)="archived()"
+    (closed)="archiving.set(null)"
+  />
 }

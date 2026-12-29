@@ -8,12 +8,13 @@ import { REPORTS_URL } from '../core/reports';
 import { StatusBadge } from '../notices/status-badge';
 import { pageIndex, withoutEmpty } from '../shared/list-params';
 import { Pagination } from '../shared/pagination';
+import { PageHeader } from '../shared/page-header';
 import { REASON_LABELS, REPORT_STATUS_LABELS } from './labels';
 
 /** Signalements des visiteurs, d'abord ceux à traiter. Ils se traitent sur la page de l'avis. */
 @Component({
   selector: 'app-report-list-page',
-  imports: [DatePipe, Pagination, RouterLink, StatusBadge],
+  imports: [PageHeader, DatePipe, Pagination, RouterLink, StatusBadge],
   templateUrl: './report-list-page.html',
   styleUrls: ['../shared/list.css', '../shared/tabs.css', './report-list-page.css'],
 })

@@ -1,42 +1,80 @@
 <section class="card" aria-labelledby="documents-title">
-  <h2 id="documents-title">PDF d'origine</h2>
+  <h2 id="documents-title">Pièces jointes</h2>
   @if (documents(); as list) {
     @if (list.length) {
-      <ul>
-        @for (item of list; track item.id) {
-          <li>
-            <div class="name">
-              <strong>{{ item.fileName }}</strong>
-              <div class="muted">{{ kindLabels[item.kind] }} · {{ formatSize(item.size) }}</div>
-            </div>
-            <button
-              type="button"
-              class="button quiet"
-              [attr.aria-label]="'Télécharger ' + item.fileName"
-              (click)="download(item)"
-            >
-              Télécharger
-            </button>
-            @if (editable()) {
-              <button
-                type="button"
-                class="button quiet"
-                [attr.aria-label]="'Retirer ' + item.fileName"
-                (click)="askRemoval(item)"
-              >
-                Retirer
-              </button>
+      <div class="list">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Nom du document</th>
+              <th scope="col">Type</th>
+              <th scope="col">Taille</th>
+              <th scope="col">Date d'ajout</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of list; track item.id) {
+              <tr>
+                <td class="rank">{{ $index + 1 }}</td>
+                <td>
+                  <span class="name"
+                    ><app-icon name="file-type-pdf" /><strong>{{ item.fileName }}</strong></span
+                  >
+                </td>
+                <td data-label="Type">{{ kindLabels[item.kind] }}</td>
+                <td data-label="Taille" class="date">{{ formatSize(item.size) }}</td>
+                <td data-label="Date d'ajout" class="date">
+                  {{ item.addedAt | date: 'd MMM y' }}
+                </td>
+                <td class="actions">
+                  <button
+                    type="button"
+                    class="icon-button"
+                    title="Télécharger"
+                    [attr.aria-label]="'Télécharger ' + item.fileName"
+                    (click)="download(item)"
+                  >
+                    <app-icon name="download" />
+                  </button>
+                  @if (editable()) {
+                    <button
+                      type="button"
+                      class="icon-button danger"
+                      title="Retirer"
+                      [attr.aria-label]="'Retirer ' + item.fileName"
+                      (click)="askRemoval(item)"
+                    >
+                      <app-icon name="trash" />
+                    </button>
+                  }
+                </td>
+              </tr>
             }
-          </li>
-        }
-      </ul>
+          </tbody>
+        </table>
+      </div>
     } @else {
       <p class="muted">Aucun PDF joint.</p>
     }
     @if (editable() && list.length < max) {
       <form (submit)="$event.preventDefault(); add(fileInput)">
-        <div class="field">
-          <label for="document-file">Joindre un PDF</label>
+        <div
+          class="drop"
+          [class.over]="dragging()"
+          (dragover)="$event.preventDefault(); dragging.set(true)"
+          (dragleave)="dragging.set(false)"
+          (drop)="drop($event, fileInput)"
+        >
+          <app-icon name="cloud-upload" />
+          <label for="document-file">
+            @if (file(); as chosen) {
+              <strong>{{ chosen.name }}</strong> ({{ formatSize(chosen.size) }})
+            } @else {
+              <strong>Glissez-déposez votre fichier ici</strong><br />ou cliquez pour sélectionner
+            }
+          </label>
           <input
             #fileInput
             id="document-file"
@@ -44,10 +82,10 @@
             accept=".pdf,application/pdf"
             aria-describedby="document-file-hint"
             [attr.aria-invalid]="fileError() ? true : null"
-            (change)="choose(fileInput)"
+            (change)="choose(fileInput.files)"
           />
-          <p class="hint" id="document-file-hint">
-            10 Mo au plus. Le fichier sera proposé tel quel aux visiteurs une fois l'avis publié.
+          <p id="document-file-hint">
+            PDF, 10 Mo au plus. Proposé tel quel aux visiteurs une fois l'avis publié.
           </p>
         </div>
         <div class="field">
@@ -60,7 +98,11 @@
             }
           </select>
         </div>
-        <button type="submit" class="button" [disabled]="pending() || !file() || !!fileError()">
+        <button
+          type="submit"
+          class="button primary"
+          [disabled]="pending() || !file() || !!fileError()"
+        >
           {{ pending() && file() ? 'Envoi en cours…' : 'Joindre' }}
         </button>
       </form>

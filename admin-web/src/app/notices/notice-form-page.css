@@ -1,31 +1,77 @@
-form {
+form,
+app-notice-documents {
   display: grid;
   gap: 1.25rem;
-  max-width: 56rem;
+  max-width: 74rem;
+}
+app-notice-documents {
+  margin-bottom: 1.25rem;
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+.steps button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.5rem;
+  padding: 0.3rem 1.3rem 0.3rem 0.5rem;
+  color: var(--ink);
+  font: 500 0.875rem/1.3 var(--menu-font);
+  background: #edeff3;
+  border: 0;
+  border-radius: 99px;
+  cursor: pointer;
+}
+.steps button:not(.current):hover {
+  background: #e0e4ea;
+}
+.steps span {
+  display: inline-grid;
+  place-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  font-weight: 600;
+  background: #fff;
+  border-radius: 50%;
+}
+.steps .done span {
+  color: #fff;
+  background: #0a7a33;
+}
+.steps .current {
+  color: #fff;
+  background: var(--primary);
+}
+.steps .current span {
+  color: var(--primary);
 }
 fieldset {
-  margin: 0;
   min-width: 0;
-}
-legend {
-  float: left;
-  width: 100%;
-  margin-bottom: 0.25rem;
-  padding: 0;
-  font-size: 1.1rem;
-  font-weight: 700;
-}
-legend + * {
-  clear: both;
+  margin: 0;
 }
 .intro {
-  margin: 0 0 1rem;
+  margin: 0;
   color: var(--muted);
+}
+fieldset h2 {
+  margin-bottom: 0.25rem;
+}
+fieldset .intro {
+  margin-bottom: 1rem;
+}
+.required {
+  color: var(--accent);
 }
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1.1rem 1.25rem;
+  gap: 1.1rem 1.5rem;
 }
 .wide {
   grid-column: 1 / -1;
@@ -39,21 +85,46 @@ legend + * {
 }
 .link {
   padding: 0;
+  color: var(--link);
   font: inherit;
-  color: var(--primary);
   text-decoration: underline;
   background: none;
   border: 0;
   cursor: pointer;
 }
-.back {
-  margin: 0 0 1rem;
+.toolbar {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.3rem 0.5rem;
+  background: #f6f7fb;
+  border: 1px solid var(--line-strong);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
 }
-h1 {
-  margin-bottom: 1.25rem;
+.toolbar button {
+  display: inline-flex;
+  padding: 0.4rem;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.toolbar button:hover {
+  background: #e0e4ea;
+}
+.toolbar + textarea {
+  margin-top: -0.3rem;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.space {
+  flex: 1;
 }
 @media (max-width: 40rem) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .space {
+    display: none;
   }
 }

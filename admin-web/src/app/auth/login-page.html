@@ -1,0 +1,80 @@
+<main>
+  <div class="scene">
+    <div class="brand">
+      <app-logo />
+      <p>Administration</p>
+    </div>
+    <svg class="waves" viewBox="0 0 330 150" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="#c50011" d="M0 99C120 103 180 25 330 1V150H0Z" />
+      <path fill="#fcc104" d="M0 108C120 112 180 55 330 31V150H0Z" />
+      <path fill="#015e2f" d="M0 118C120 122 180 94 330 70V150H0Z" />
+    </svg>
+  </div>
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h1>Connexion à l'espace d'administration</h1>
+    <div class="field">
+      <label class="visually-hidden" for="email">Adresse e-mail</label>
+      <div class="input">
+        <app-icon name="user" />
+        <input
+          id="email"
+          type="email"
+          autocomplete="username"
+          placeholder="Identifiant (e-mail)"
+          formControlName="email"
+          aria-describedby="email-error"
+          [attr.aria-invalid]="email.touched && email.invalid"
+        />
+      </div>
+      <app-field-error id="email-error" [control]="email" />
+    </div>
+    <div class="field">
+      <label class="visually-hidden" for="password">Mot de passe</label>
+      <div class="input">
+        <app-icon name="lock" />
+        <input
+          id="password"
+          [type]="visible() ? 'text' : 'password'"
+          autocomplete="current-password"
+          placeholder="Mot de passe"
+          formControlName="password"
+          aria-describedby="password-error"
+          [attr.aria-invalid]="password.touched && password.invalid"
+        />
+        <button
+          type="button"
+          [attr.aria-label]="visible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+          (click)="visible.set(!visible())"
+        >
+          <app-icon [name]="visible() ? 'eye-off' : 'eye'" />
+        </button>
+      </div>
+      <app-field-error id="password-error" [control]="password" />
+    </div>
+    <label class="check"
+      ><input type="checkbox" formControlName="remember" />Se souvenir de moi</label
+    >
+    <div role="alert">
+      @if (error(); as message) {
+        <p class="alert">{{ message }}</p>
+      }
+    </div>
+    <button type="submit" class="button primary" [disabled]="pending()">
+      {{ pending() ? 'Connexion…' : 'Se connecter' }}
+    </button>
+    <button
+      type="button"
+      class="link"
+      [attr.aria-expanded]="forgotten()"
+      (click)="forgotten.set(!forgotten())"
+    >
+      Mot de passe oublié ?
+    </button>
+    @if (forgotten()) {
+      <p class="alert warning">
+        Demandez à un super administrateur de vous remettre un mot de passe provisoire, depuis la
+        page de votre compte.
+      </p>
+    }
+  </form>
+</main>

@@ -5,6 +5,7 @@ import { Router, provideRouter, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app.routes';
 import { authInterceptor } from '../core/auth-interceptor';
+import { NOTICES_URL } from '../core/notices';
 import { REPORTS_URL } from '../core/reports';
 import { Account } from '../core/models';
 
@@ -52,8 +53,8 @@ describe('Comptes', () => {
 
   beforeEach(() => localStorage.clear());
   afterEach(() => {
-    // Compteur de signalements de l'en-tête, sans rapport avec les comptes.
-    backend.match((request) => request.url === REPORTS_URL);
+    // Compteurs de l'en-tête, sans rapport avec les comptes.
+    backend.match(({ url }) => url === REPORTS_URL || url === `${NOTICES_URL}/counts`);
     backend.verify();
   });
 
@@ -201,7 +202,8 @@ describe('Comptes', () => {
       newPassword: 'une phrase à retenir',
     });
     expect(root().textContent).toContain('Mot de passe changé.');
-    // Le rôle commercial n'a pas encore d'écran.
-    expect(TestBed.inject(Router).url).toBe('/acces-refuse');
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/tableau-de-bord'));
+    await settle();
+    backend.expectOne('/api/v1/admin/dashboard');
   });
 });

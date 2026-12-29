@@ -17,6 +17,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -59,6 +60,12 @@ public class AdminNoticeController {
             @ParameterObject @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
         return PageResponse.of(service.search(criteria, status, collected, pageable));
+    }
+
+    @GetMapping("/counts")
+    @Operation(summary = "Compter par statut", description = "Tous les statuts sont présents, à zéro s'il le faut.")
+    public Map<NoticeStatus, Long> counts() {
+        return service.countByStatus();
     }
 
     @GetMapping("/{id}")

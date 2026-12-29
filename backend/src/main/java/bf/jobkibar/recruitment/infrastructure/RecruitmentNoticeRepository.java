@@ -72,6 +72,15 @@ public interface RecruitmentNoticeRepository
             """)
     List<RecruitmentNotice> findPossibleDuplicates(UUID id);
 
+    record StatusCount(NoticeStatus status, long notices) {
+    }
+
+    @Query("""
+            select new bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository$StatusCount(n.status, count(n))
+            from RecruitmentNotice n group by n.status
+            """)
+    List<StatusCount> countByStatus();
+
     record OrganizationCount(UUID organizationId, long notices) {
     }
 

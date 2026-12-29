@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -6,6 +7,7 @@ import { Documents, MAX_DOCUMENTS, MAX_DOCUMENT_SIZE, documentsUrl } from '../co
 import { Flash } from '../core/flash';
 import { DOCUMENT_KINDS, DocumentKind, Notice, NoticeDocument } from '../core/models';
 import { ConfirmDialog } from '../shared/confirm-dialog';
+import { Icon } from '../shared/icon';
 
 const KIND_LABELS: Record<DocumentKind, string> = {
   AVIS_ORIGINAL: "Avis d'origine",
@@ -15,9 +17,9 @@ const KIND_LABELS: Record<DocumentKind, string> = {
 /** PDF d'origine d'un avis : lecture, ajout et retrait. */
 @Component({
   selector: 'app-notice-documents',
-  imports: [ConfirmDialog],
+  imports: [ConfirmDialog, DatePipe, Icon],
   templateUrl: './notice-documents.html',
-  styleUrl: './notice-documents.css',
+  styleUrls: ['../shared/list.css', './notice-documents.css'],
 })
 export class NoticeDocuments {
   readonly notice = input.required<Notice>();
@@ -36,9 +38,7 @@ export class NoticeDocuments {
   protected readonly resource = httpResource<NoticeDocument[]>(() =>
     documentsUrl(this.notice().id),
   );
-  protected readonly documents = computed(() =>
-    this.resource.hasValue() ? this.resource.value() : null,
-  );
+  readonly documents = computed(() => (this.resource.hasValue() ? this.resource.value() : null));
   protected readonly kind = linkedSignal<DocumentKind>(() =>
     this.documents()?.some((document) => document.kind === 'AVIS_ORIGINAL')
       ? 'PIECE_JOINTE'
@@ -57,15 +57,24 @@ export class NoticeDocuments {
       ? `Ce fichier fait ${formatSize(file.size)}. La limite est de 10 Mo.`
       : null;
   });
+  protected readonly dragging = signal(false);
   protected readonly removing = signal<NoticeDocument | null>(null);
   protected readonly pending = signal(false);
   protected readonly error = signal<ApiError | null>(null);
   protected readonly removeError = signal<string | null>(null);
   protected readonly formatSize = formatSize;
 
-  protected choose(input: HTMLInputElement): void {
+  protected choose(files: FileList | null | undefined): void {
     this.error.set(null);
-    this.file.set(input.files?.[0] ?? null);
+    this.file.set(files?.[0] ?? null);
+  }
+
+  protected drop(event: DragEvent, input: HTMLInputElement): void {
+    event.preventDefault();
+    this.dragging.set(false);
+    // Le fichier déposé remplace celui choisi avec le champ.
+    input.value = '';
+    this.choose(event.dataTransfer?.files);
   }
 
   protected async add(input: HTMLInputElement): Promise<void> {
@@ -106,7 +115,7 @@ export class NoticeDocuments {
     }
   }
 
-  protected async download(item: NoticeDocument): Promise<void> {
+  async download(item: NoticeDocument): Promise<void> {
     this.error.set(null);
     try {
       const content = await firstValueFrom(this.service.content(this.notice().id, item.id));

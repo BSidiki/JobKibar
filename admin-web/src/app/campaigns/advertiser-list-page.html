@@ -1,9 +1,12 @@
-<div class="page-head">
-  <h1>Annonceurs</h1>
+<app-page-header
+  icon="users"
+  heading="Annonceurs"
+  subtitle="Entreprises et institutions dont JobKibar diffuse les campagnes."
+>
   <button type="button" class="button primary" (click)="creating.set(true)">
-    Nouvel annonceur
+    <app-icon name="plus" />Nouvel annonceur
   </button>
-</div>
+</app-page-header>
 <app-advertising-tabs />
 
 <form class="filters" role="search" (submit)="$event.preventDefault(); search(field.value)">

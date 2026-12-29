@@ -1,7 +1,12 @@
-<div class="page-head">
-  <h1>Comptes</h1>
-  <button type="button" class="button primary" (click)="creating.set(true)">Nouveau compte</button>
-</div>
+<app-page-header
+  icon="users-group"
+  heading="Administrateurs"
+  subtitle="Comptes d’administration et accès à la plateforme."
+>
+  <button type="button" class="button primary" (click)="creating.set(true)">
+    <app-icon name="plus" />Nouveau compte
+  </button>
+</app-page-header>
 
 <form class="filters" role="search" (submit)="$event.preventDefault(); filter({ q: search.value })">
   <div class="field search">

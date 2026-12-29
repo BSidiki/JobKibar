@@ -10,7 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiError, toApiError } from '../core/api-error';
 import { CAMPAIGNS_URL, Campaigns, advertiserOption } from '../core/campaigns';
@@ -20,6 +20,7 @@ import { Advertiser, Campaign, CampaignRequest, PLACEMENTS, Placement } from '..
 import { FieldError } from '../shared/field-error';
 import { applyServerErrors, focusFirstError, notBlank, textOrNull, webUrl } from '../shared/forms';
 import { Option, SearchSelect } from '../shared/search-select';
+import { PageHeader } from '../shared/page-header';
 import { AdvertiserDialog } from './advertiser-dialog';
 import { PLACEMENT_LABELS } from './labels';
 
@@ -28,7 +29,7 @@ const notEmpty: ValidatorFn = ({ value }) => (value.length ? null : { required: 
 /** Nouvelle campagne, ou modification si `id` est présent. L'image s'ajoute ensuite, depuis la campagne. */
 @Component({
   selector: 'app-campaign-form-page',
-  imports: [AdvertiserDialog, FieldError, ReactiveFormsModule, RouterLink, SearchSelect],
+  imports: [PageHeader, AdvertiserDialog, FieldError, ReactiveFormsModule, SearchSelect],
   templateUrl: './campaign-form-page.html',
   styleUrls: ['../notices/notice-form-page.css', './campaign-form-page.css'],
   host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },

@@ -1,15 +1,12 @@
-<p class="back"><a routerLink="/campagnes">← Toutes les campagnes</a></p>
-
 @if (loadError(); as failure) {
   <div class="alert" role="alert">
     {{ failure.message }}
     <div><button type="button" class="button" (click)="resource.reload()">Réessayer</button></div>
   </div>
 } @else if (campaign(); as item) {
-  <div class="page-head">
-    <h1>{{ item.name }}</h1>
+  <app-page-header back="/campagnes" backLabel="Toutes les campagnes" [heading]="item.name">
     <app-campaign-badge [state]="item.state" />
-  </div>
+  </app-page-header>
 
   @if (error(); as failure) {
     <div class="alert" role="alert">

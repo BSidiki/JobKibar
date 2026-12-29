@@ -1,7 +1,12 @@
-<div class="page-head">
-  <h1>Sources</h1>
-  <button type="button" class="button primary" (click)="creating.set(true)">Nouvelle source</button>
-</div>
+<app-page-header
+  icon="broadcast"
+  heading="Sources officielles"
+  subtitle="Sites et publications d’où viennent les avis."
+>
+  <button type="button" class="button primary" (click)="creating.set(true)">
+    <app-icon name="plus" />Nouvelle source
+  </button>
+</app-page-header>
 
 <form class="filters" role="search" (submit)="$event.preventDefault(); filter({ q: search.value })">
   <div class="field search">

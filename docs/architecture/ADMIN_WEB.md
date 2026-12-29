@@ -8,8 +8,9 @@ sont fixées dans `package.json` et `package-lock.json`.
 | Dossier de `src/app` | Contenu |
 |---|---|
 | `core` | Contrats de l'API, session, intercepteur, gardes, appels HTTP |
-| `shared` | Éléments réutilisables : recherche avec suggestions, fenêtre de dialogue, erreurs de saisie |
-| `layout` | En-tête, pages « accès refusé » et « introuvable » |
+| `shared` | Éléments réutilisables : icônes, logo, drapeaux, en-tête de page, pagination, graphiques, dialogue, erreurs de saisie |
+| `layout` | Menu latéral, barre du haut, fil d'Ariane, pages « accès refusé » et « introuvable » |
+| `dashboard` | Tableau de bord, page d'accueil de tous les rôles |
 | `auth` | Connexion, compte de la personne connectée |
 | `notices` | Liste, saisie, relecture et changements de statut des avis |
 | `accounts` | Comptes administrateurs, réservés au SUPER_ADMIN |
@@ -25,8 +26,9 @@ sont fixées dans `package.json` et `package-lock.json`.
 | Adresse | Rôle |
 |---|---|
 | `/connexion` | Connexion |
-| `/avis` | Liste, filtres et tri, conservés dans l'adresse |
-| `/avis/nouveau` | Saisie ; un organisme ou une source absents peuvent être ajoutés sans quitter la page |
+| `/tableau-de-bord` | Chiffres réels de la plateforme, offres publiées sur 6 mois, répartition par pays |
+| `/avis` | Liste par statut, recherche, filtres et tri, conservés dans l'adresse |
+| `/avis/nouveau` | Saisie en 4 étapes : informations, description, pièces jointes, publication ; un organisme ou une source absents peuvent être ajoutés sans quitter la page |
 | `/avis/:id` | Relecture, doublons possibles, signalements, PDF d'origine, actions et historique |
 | `/avis/:id/modifier` | Modification, aux statuts BROUILLON et A_VERIFIER |
 | `/avis/:id/traduction` | Saisie de la traduction à côté du texte original |
@@ -40,8 +42,26 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/journal` | Journal des actions : filtres par élément, auteur et période |
 | `/mon-compte` | Changement de son mot de passe ; seule page ouverte tant qu'il est provisoire |
 
+## Design
+
+Le design suit les maquettes de NBS (27 écrans, livrés en 4 lots). Les couleurs officielles sont `#015E2F`, `#C50011` et
+`#FCC104` : ce ne sont pas les codes écrits sur les planches. Couleurs, boutons et tons sont définis une seule fois, dans
+`src/styles.css`.
+
+- Polices : Montserrat (titres), Poppins (menus et libellés), Roboto (textes), servies depuis `src/fonts` avec leur licence.
+  Icônes : tracés de Tabler (licence MIT, `src/icons`), recopiés dans `shared/icon-paths.ts`. Rien n'est chargé d'un autre site.
+- Le menu ne liste que des pages qui existent et que le rôle peut ouvrir (`layout/menu.ts`).
+- Les nombres affichés viennent toujours de l'API. Ceux des maquettes sont des exemples.
+- La cloche compte les avis en validation et les signalements à traiter.
+- L'image du bâtiment, sur la fiche d'un avis, est décorative et la même pour tous.
+
 ## Règles
 
+- Le statut `A_VERIFIER` s'affiche « En validation ».
+- La corbeille de la liste archive l'avis, après confirmation : un avis ne se supprime jamais.
+- Un avis nouveau est enregistré en brouillon au passage à l'étape des pièces jointes, car un PDF se rattache à un avis existant.
+- La description reste un texte simple : les boutons de liste insèrent des puces ou des numéros, sans mise en forme.
+- L'onglet « Commentaires » reprend les motifs et commentaires laissés lors des changements de statut.
 - Les droits et les transitions sont décidés par le backend. Les boutons affichés viennent de `allowedActions`.
 - Chaque modification envoie la version relue. Si l'avis a changé entre-temps, l'API refuse et la page propose de recharger.
 - Un champ laissé vide est envoyé à `null` : l'interface n'invente et ne préremplit aucune information.
@@ -69,6 +89,9 @@ Les deux jetons sont gardés dans `localStorage`, pour que la session soit commu
 malveillant exécuté dans la page pourrait les lire : ne jamais insérer de HTML non maîtrisé ni de script tiers, et garder
 la politique `Content-Security-Policy` stricte appliquée en production. Elle interdit les scripts en ligne : c'est pourquoi
 `inlineCritical` est désactivé dans `angular.json`.
+
+Sans « Se souvenir de moi », la session se termine à la fermeture du navigateur : un cookie de session sans contenu
+confidentiel, `jobkibar.admin.open`, permet de le savoir. Les jetons, eux, ne passent jamais par un cookie.
 
 Un jeton de renouvellement ne sert qu'une fois. Un verrou commun aux onglets (Web Locks) garantit un seul renouvellement
 à la fois. Il n'existe qu'en HTTPS ou sur `localhost`.

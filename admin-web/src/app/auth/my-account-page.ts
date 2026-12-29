@@ -7,16 +7,20 @@ import { toApiError } from '../core/api-error';
 import { Flash } from '../core/flash';
 import { Session } from '../core/session';
 import { FieldError } from '../shared/field-error';
+import { PageHeader } from '../shared/page-header';
 import { applyServerErrors, focusFirstError, newPassword, sameAs } from '../shared/forms';
 
 /** Informations de la personne connectée et changement de son mot de passe. */
 @Component({
   selector: 'app-my-account-page',
-  imports: [FieldError, ReactiveFormsModule],
+  imports: [FieldError, PageHeader, ReactiveFormsModule],
   template: `
     @if (session.user(); as user) {
-      <h1>Mon compte</h1>
-      <p class="muted">{{ user.fullName }}, {{ user.email }}, {{ roleNames(user.roles) }}</p>
+      <app-page-header
+        icon="user-circle"
+        heading="Mon compte"
+        [subtitle]="user.fullName + ', ' + user.email + ', ' + roleNames(user.roles)"
+      />
       @if (user.mustChangePassword) {
         <p class="alert warning">
           Votre mot de passe est provisoire. Choisissez le vôtre pour accéder à l'administration.
@@ -154,7 +158,7 @@ export class MyAccountPage {
       this.visible.set(false);
       this.flash.success('Mot de passe changé.');
       if (wasTemporary) {
-        await this.router.navigateByUrl('/avis');
+        await this.router.navigateByUrl('/');
       }
     } catch (error) {
       const { message, fields } = toApiError(error);
