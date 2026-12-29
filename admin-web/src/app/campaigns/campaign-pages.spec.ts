@@ -3,8 +3,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, RouterOutlet, provideRouter, withComponentInputBinding } from '@angular/router';
-import { CAMPAIGNS_URL, PUBLIC_COUNTRIES_URL } from '../core/campaigns';
+import { ADVERTISERS_URL, CAMPAIGNS_URL, PUBLIC_COUNTRIES_URL } from '../core/campaigns';
+import { COMMERCIAL_URL } from '../core/commercial';
 import { Campaign, Page } from '../core/models';
+import { AdvertiserListPage } from './advertiser-list-page';
 import { CampaignFormPage } from './campaign-form-page';
 import { CampaignListPage } from './campaign-list-page';
 import { CampaignPage } from './campaign-page';
@@ -51,6 +53,7 @@ describe('Pages des campagnes', () => {
         provideRouter(
           [
             { path: 'campagnes', component: CampaignListPage },
+            { path: 'campagnes/annonceurs', component: AdvertiserListPage },
             { path: 'campagnes/nouvelle', component: CampaignFormPage },
             { path: 'campagnes/:id', component: CampaignPage },
             { path: 'campagnes/:id/modifier', component: CampaignFormPage },
@@ -116,6 +119,41 @@ describe('Pages des campagnes', () => {
     expect(clickRate(0, 0)).toBe('–');
   });
 
+  it('ajoute un annonceur avec son type et son pays', async () => {
+    await open('/campagnes/annonceurs');
+    await reply('GET', ADVERTISERS_URL, page());
+    await reply('GET', CAMPAIGNS_URL, page());
+    // Les chiffres peuvent manquer sans bloquer la liste.
+    await reply('GET', COMMERCIAL_URL, { code: 'Erreur', message: 'Panne.' }, 500);
+    button('Ajouter un annonceur').click();
+    await countries();
+    fill('advertiser-name', 'Ministère Exemple');
+    for (const [id, value] of [
+      ['kind', 'MINISTERE'],
+      ['countryCode', 'ML'],
+    ]) {
+      const select = root().querySelector<HTMLSelectElement>(`#advertiser-${id}`)!;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+    }
+    root().querySelector('dialog form')!.dispatchEvent(new Event('submit'));
+    const request = await reply(
+      'POST',
+      ADVERTISERS_URL,
+      { id: 'a2', name: 'Ministère Exemple' },
+      201,
+    );
+    expect(request.body).toEqual({
+      name: 'Ministère Exemple',
+      contactName: null,
+      contactPhone: null,
+      contactEmail: null,
+      kind: 'MINISTERE',
+      countryCode: 'ML',
+    });
+    await reply('GET', ADVERTISERS_URL, page());
+  });
+
   it('liste les campagnes et filtre par état', async () => {
     await open('/campagnes?etat=EN_COURS&annonceur=a1');
     await countries();
@@ -170,7 +208,7 @@ describe('Pages des campagnes', () => {
 
   it('met en diffusion, puis suspend après confirmation', async () => {
     await openCampaign(draft);
-    expect(root().textContent).toContain('250,000 FCFA');
+    expect(root().textContent!.replace(/\s/g, ' ')).toContain('250 000 F CFA');
     button('Mettre en diffusion').click();
     const started = await reply('POST', `${CAMPAIGNS_URL}/c1/activation`, {
       ...draft,

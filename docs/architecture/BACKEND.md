@@ -38,7 +38,7 @@ Package racine : `bf.jobkibar`.
 | `subscription` | Formules Premium et périodes achetées ; seul juge de l'accès Premium |
 | `payment` | Paiements, prestataires Mobile Money et simulateur |
 | `advertising` | Annonceurs, campagnes publicitaires vendues directement, sélection à afficher et comptage |
-| `reporting` | Réservé : seulement un `package-info.java` décrivant son rôle |
+| `reporting` | Suivi commercial : chiffres d'une période, listes des paiements et des abonnements, en lecture seule |
 
 ### Couches d'un module
 
@@ -82,6 +82,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V22__add_notification_preferences` | `alert_recipient.muted_types`, `alert_recipient.alert_frequency` |
 | `V23__lowercase_plan_names` | « 3 mois » au lieu de « 3 Mois », si le nom de départ n'a pas été changé |
 | `V24__review_duplicates` | Paires d'avis déclarées différentes, et index de ressemblance des titres |
+| `V25__describe_advertisers` | `advertiser.kind`, `advertiser.country_id`, index des paiements et des chiffres par jour |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.

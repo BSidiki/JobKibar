@@ -8,6 +8,7 @@ import { CAMPAIGN_STATES, Campaign, Page } from '../core/models';
 import { pageIndex, withoutEmpty } from '../shared/list-params';
 import { Pagination } from '../shared/pagination';
 import { Icon } from '../shared/icon';
+import { MoneyPipe } from '../shared/money';
 import { PageHeader } from '../shared/page-header';
 import { AdvertisingTabs } from './advertising-tabs';
 import { CampaignBadge } from './campaign-badge';
@@ -17,6 +18,7 @@ import { PLACEMENT_LABELS, STATE_LABELS, clickRate } from './labels';
   selector: 'app-campaign-list-page',
   imports: [
     Icon,
+    MoneyPipe,
     PageHeader,
     AdvertisingTabs,
     CampaignBadge,

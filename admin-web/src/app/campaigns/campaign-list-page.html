@@ -3,7 +3,7 @@
   heading="Campagnes publicitaires"
   subtitle="Créez, planifiez et suivez les campagnes."
 >
-  <a class="button primary" routerLink="/campagnes/nouvelle"
+  <a class="button danger" routerLink="/campagnes/nouvelle"
     ><app-icon name="plus" />Nouvelle campagne</a
   >
 </app-page-header>
@@ -52,9 +52,11 @@
             <th scope="col">Campagne</th>
             <th scope="col">Période</th>
             <th scope="col">Emplacement</th>
+            <th scope="col">Montant</th>
             <th scope="col">Affichages</th>
             <th scope="col">Clics</th>
-            <th scope="col">État</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -64,13 +66,14 @@
                 <a [routerLink]="['/campagnes', item.id]">{{ item.name }}</a>
                 <span class="muted">{{ item.advertiserName }}</span>
               </td>
-              <td data-label="Période">
-                {{ item.startDate | date: 'dd/MM/y' }} au {{ item.endDate | date: 'dd/MM/y' }}
+              <td data-label="Période" class="date">
+                {{ item.startDate | date: 'd MMM' }} – {{ item.endDate | date: 'd MMM y' }}
               </td>
               <td data-label="Emplacement">
                 {{ placements[item.placement] }}
                 <div class="muted">{{ campaigns.countryNames(item.countries) }}</div>
               </td>
+              <td data-label="Montant" class="date">{{ item.price | money }}</td>
               <td data-label="Affichages" class="number">{{ item.views | number }}</td>
               <td data-label="Clics" class="number">
                 {{ item.clicks | number }}
@@ -78,7 +81,23 @@
                   <span class="muted">({{ clickRate(item.views, item.clicks) }})</span>
                 }
               </td>
-              <td data-label="État"><app-campaign-badge [state]="item.state" /></td>
+              <td data-label="Statut"><app-campaign-badge [state]="item.state" /></td>
+              <td class="actions">
+                <a
+                  class="icon-button"
+                  title="Voir"
+                  [routerLink]="['/campagnes', item.id]"
+                  [attr.aria-label]="'Voir ' + item.name"
+                  ><app-icon name="eye"
+                /></a>
+                <a
+                  class="icon-button"
+                  title="Modifier"
+                  [routerLink]="['/campagnes', item.id, 'modifier']"
+                  [attr.aria-label]="'Modifier ' + item.name"
+                  ><app-icon name="pencil"
+                /></a>
+              </td>
             </tr>
           }
         </tbody>

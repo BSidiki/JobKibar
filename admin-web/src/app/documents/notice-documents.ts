@@ -7,6 +7,7 @@ import { Documents, MAX_DOCUMENTS, MAX_DOCUMENT_SIZE, documentsUrl } from '../co
 import { Flash } from '../core/flash';
 import { DOCUMENT_KINDS, DocumentKind, Notice, NoticeDocument } from '../core/models';
 import { ConfirmDialog } from '../shared/confirm-dialog';
+import { saveFile } from '../shared/save-file';
 import { Icon } from '../shared/icon';
 
 const KIND_LABELS: Record<DocumentKind, string> = {
@@ -119,12 +120,7 @@ export class NoticeDocuments {
     this.error.set(null);
     try {
       const content = await firstValueFrom(this.service.content(this.notice().id, item.id));
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(content);
-      link.download = item.fileName;
-      link.click();
-      // Laisse au navigateur le temps de lire le contenu.
-      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      saveFile(content, item.fileName);
     } catch {
       this.error.set({
         code: 'DOWNLOAD',

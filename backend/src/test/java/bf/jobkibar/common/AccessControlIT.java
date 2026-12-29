@@ -36,7 +36,8 @@ class AccessControlIT extends IntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"countries", "categories", "organizations", "sources", "notices", "reports", "users", "premium/plans",
-        "advertisers", "campaigns", "dashboard", "collection", "inconnu"})
+        "advertisers", "campaigns", "dashboard", "collection", "commercial", "payments",
+        "premium/subscriptions", "inconnu"})
     void anonymousCannotReadAdministration(String resource) throws Exception {
         assertUnauthenticated(mvc.perform(get("/api/v1/admin/" + resource)));
         assertUnauthenticated(mvc.perform(json(post("/api/v1/admin/" + resource), "{}")));

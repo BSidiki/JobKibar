@@ -1,12 +1,13 @@
 <app-page-header
   icon="crown"
-  heading="Formules Premium"
+  heading="Gestion des formules Premium"
   subtitle="Proposées aux candidats sur la page d’achat du site, quand le paiement est ouvert."
 >
-  <button type="button" class="button primary" (click)="creating.set(true)">
-    <app-icon name="plus" />Nouvelle formule
+  <button type="button" class="button danger" (click)="creating.set(true)">
+    <app-icon name="plus" />Ajouter une formule
   </button>
 </app-page-header>
+<app-section-tabs label="Administration commerciale" [tabs]="sections" />
 
 @if (loadError(); as failure) {
   <div class="alert" role="alert">
@@ -22,7 +23,8 @@
             <th scope="col">Formule</th>
             <th scope="col">Durée</th>
             <th scope="col">Prix</th>
-            <th scope="col">État</th>
+            <th scope="col">Avantages principaux</th>
+            <th scope="col">Statut</th>
             <th scope="col">Actions</th>
           </tr>
         </thead>
@@ -36,27 +38,37 @@
               <td data-label="Durée">
                 {{ plan.durationDays }} {{ plan.durationDays > 1 ? 'jours' : 'jour' }}
               </td>
-              <td data-label="Prix">{{ plan.price | number }} FCFA</td>
-              <td data-label="État">{{ plan.active ? 'En vente' : 'Retirée' }}</td>
+              <td data-label="Prix">{{ plan.price | money }}</td>
+              <td data-label="Avantages">
+                Sans publicité, alertes fréquentes, suivi des candidatures
+              </td>
+              <td data-label="Statut">
+                <span [class]="'badge tone-' + (plan.active ? 'green' : 'grey')">{{
+                  plan.active ? 'En vente' : 'Retirée'
+                }}</span>
+              </td>
               <td class="actions">
                 <button
                   type="button"
-                  class="button quiet"
+                  class="icon-button"
+                  title="Modifier"
                   [attr.aria-label]="'Modifier ' + plan.nameFr"
                   (click)="editing.set(plan)"
                 >
-                  Modifier
+                  <app-icon name="pencil" />
                 </button>
                 <button
                   type="button"
-                  class="button quiet"
+                  class="icon-button"
+                  [class.danger]="plan.active"
+                  [title]="plan.active ? 'Retirer de la vente' : 'Remettre en vente'"
                   [attr.aria-label]="
                     (plan.active ? 'Retirer de la vente ' : 'Remettre en vente ') + plan.nameFr
                   "
                   [disabled]="pending()"
                   (click)="setActive(plan, !plan.active)"
                 >
-                  {{ plan.active ? 'Retirer de la vente' : 'Remettre en vente' }}
+                  <app-icon [name]="plan.active ? 'circle-x' : 'circle-check'" />
                 </button>
               </td>
             </tr>

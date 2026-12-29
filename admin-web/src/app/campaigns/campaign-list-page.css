@@ -22,3 +22,9 @@
 .number {
   font-variant-numeric: tabular-nums;
 }
+.actions {
+  white-space: nowrap;
+}
+.icon-button + .icon-button {
+  margin-left: 0.35rem;
+}

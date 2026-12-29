@@ -61,7 +61,8 @@ export class Shell {
     const position = this.position();
     const title = this.pageTitle();
     // Sur la page même de l'entrée du menu, son nom suffit : le titre ne ferait que le répéter.
-    const onLink = position?.link?.path === this.url().split('?')[0];
+    const path = this.url().split('?')[0];
+    const onLink = position?.link?.path === path || position?.group.path === path;
     const labels = [position?.group.label, position?.link?.label, onLink ? null : title];
     return labels.filter(
       (label, index): label is string => !!label && labels.indexOf(label) === index,

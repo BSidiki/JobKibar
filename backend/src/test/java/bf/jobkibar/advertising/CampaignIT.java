@@ -272,8 +272,19 @@ class CampaignIT extends IntegrationTest {
         call(json(put(ADVERTISERS + "/" + advertiserId), "{\"name\": \"École Exemple\", \"contactName\": \" \"}"), bearer)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.contactName").value(nullValue()));
+        call(json(put(ADVERTISERS + "/" + advertiserId),
+                "{\"name\": \"École Exemple\", \"kind\": \"INSTITUTION\", \"countryCode\": \"ML\"}"), bearer)
+                .andExpect(status().isOk());
+        call(json(put(ADVERTISERS + "/" + advertiserId), "{\"name\": \"École Exemple\", \"countryCode\": \"ZZ\"}"), bearer)
+                .andExpect(status().isBadRequest());
+        create(body("LISTE", "\"BF\"", today, today));
+        running("LISTE", "\"BF\"", today, today);
         call(get(ADVERTISERS).param("q", "exemple"), bearer)
-                .andExpect(jsonPath("$.content[*].id", contains(advertiserId)));
+                .andExpect(jsonPath("$.content[*].id", contains(advertiserId)))
+                .andExpect(jsonPath("$.content[0].kind").value("INSTITUTION"))
+                .andExpect(jsonPath("$.content[0].countryCode").value("ML"))
+                .andExpect(jsonPath("$.content[0].campaigns").value(2))
+                .andExpect(jsonPath("$.content[0].running").value(1));
     }
 
     @Test

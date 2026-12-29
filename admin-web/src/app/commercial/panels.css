@@ -1,0 +1,70 @@
+/* Cartes des pages commerciales. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.1rem;
+}
+.row {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.row > .card {
+  min-width: 0;
+  padding: 1rem;
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+h2 app-icon {
+  flex: none;
+  color: var(--tone-icon, var(--tone, #0a7a33));
+  font-size: 1.4rem;
+}
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.panel-head h2 {
+  margin: 0;
+}
+.panel-head .button {
+  min-height: 2.1rem;
+  font-size: 0.8125rem;
+}
+.row .list {
+  border: 0;
+  border-radius: 0;
+}
+.row th,
+.row td {
+  padding: 0.5rem 0.6rem;
+  font-size: 0.875rem;
+}
+.amount {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.outline {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.actions {
+  white-space: nowrap;
+}
+.icon-button + .icon-button {
+  margin-left: 0.35rem;
+}
+@media (max-width: 48rem) {
+  .amount {
+    text-align: left;
+  }
+}

@@ -1,25 +1,28 @@
-import { DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { COMMERCIAL_TABS } from '../commercial/labels';
 import { toApiError } from '../core/api-error';
 import { Flash } from '../core/flash';
 import { Page, PremiumPlan } from '../core/models';
 import { PLANS_URL, Premium } from '../core/premium';
 import { Icon } from '../shared/icon';
+import { MoneyPipe } from '../shared/money';
 import { PageHeader } from '../shared/page-header';
+import { SectionTabs } from '../shared/section-tabs';
 import { PlanDialog } from './plan-dialog';
 
 @Component({
   selector: 'app-plan-list-page',
-  imports: [Icon, PageHeader, DecimalPipe, PlanDialog],
+  imports: [Icon, MoneyPipe, PageHeader, PlanDialog, SectionTabs],
   templateUrl: './plan-list-page.html',
-  styleUrls: ['../shared/list.css', '../references/reference-list.css'],
+  styleUrls: ['../shared/list.css', '../commercial/panels.css'],
 })
 export class PlanListPage {
   private readonly premium = inject(Premium);
   private readonly flash = inject(Flash);
 
+  protected readonly sections = COMMERCIAL_TABS;
   protected readonly plans = httpResource<Page<PremiumPlan>>(() => ({
     url: PLANS_URL,
     params: { size: 100, sort: 'durationDays' },

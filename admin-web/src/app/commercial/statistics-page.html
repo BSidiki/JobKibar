@@ -1,0 +1,272 @@
+@let data = report.value();
+<app-page-header
+  icon="chart-bar"
+  heading="Statistiques et rapports"
+  subtitle="Analyse des performances et des revenus de la plateforme."
+>
+  <app-period-picker [name]="periode()" />
+  <button type="button" class="button outline" [disabled]="!data" (click)="data && export(data)">
+    <app-icon name="download" />Exporter le rapport
+  </button>
+</app-page-header>
+<app-section-tabs label="Administration commerciale" [tabs]="sections" />
+<nav class="tabs" aria-label="Rubrique">
+  @for (tab of tabs; track tab.label) {
+    <a
+      routerLink="/statistiques"
+      [queryParams]="{ onglet: tab.value, periode: periode() }"
+      [class.current]="onglet() === tab.value"
+      [attr.aria-current]="onglet() === tab.value ? 'page' : null"
+      >{{ tab.label }}</a
+    >
+  }
+</nav>
+
+@if (report.error(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <button type="button" class="button quiet" (click)="report.reload()">Réessayer</button>
+  </div>
+} @else if (data) {
+  @switch (onglet()) {
+    @case ('abonnements') {
+      <div class="row two">
+        <section class="card" aria-labelledby="t1">
+          <h2 id="t1" class="tone-gold"><app-icon name="crown" />Abonnés par formule</h2>
+          <app-donut-chart unit="Abonnés actifs" [parts]="plans()" />
+        </section>
+        <section class="card" aria-labelledby="t2">
+          <h2 id="t2"><app-icon name="coins" />Ventes par formule</h2>
+          <div class="list">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Formule</th>
+                  <th scope="col" class="amount">Paiements réussis</th>
+                  <th scope="col" class="amount">Montant</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of data.salesByPlan; track $index) {
+                  <tr>
+                    <td class="title">{{ item.plan }}</td>
+                    <td data-label="Paiements réussis" class="amount">{{ item.count | number }}</td>
+                    <td data-label="Montant" class="amount">{{ item.amount | money }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="3" class="empty muted">Aucune vente sur cette période.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <div class="row">
+        <section class="card" aria-labelledby="t3">
+          <h2 id="t3"><app-icon name="trending-up" />Revenus des abonnements (F CFA)</h2>
+          <app-area-chart unit="F CFA" [points]="premiumPoints()" />
+        </section>
+      </div>
+    }
+    @case ('paiements') {
+      <div class="row two">
+        <section class="card" aria-labelledby="t4">
+          <h2 id="t4"><app-icon name="device-mobile" />Montants reçus par opérateur</h2>
+          <div class="list">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Opérateur</th>
+                  <th scope="col" class="amount">Paiements réussis</th>
+                  <th scope="col" class="amount">Montant</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of data.paymentsByMethod; track $index) {
+                  <tr>
+                    <td class="title">
+                      {{ item.method ? methods[item.method] : 'Non renseigné' }}
+                    </td>
+                    <td data-label="Paiements réussis" class="amount">{{ item.count | number }}</td>
+                    <td data-label="Montant" class="amount">{{ item.amount | money }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="3" class="empty muted">Aucun paiement sur cette période.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="card" aria-labelledby="t5">
+          <h2 id="t5"><app-icon name="check" />Issue des paiements commencés</h2>
+          <div class="list">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Statut</th>
+                  <th scope="col" class="amount">Nombre</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of data.paymentsByStatus; track item.status) {
+                  <tr>
+                    <td class="title">
+                      <span
+                        [class]="'badge tone-' + statuses[item.status].tone"
+                        style="display: inline-block"
+                        >{{ statuses[item.status].label }}</span
+                      >
+                    </td>
+                    <td data-label="Nombre" class="amount">{{ item.count | number }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="2" class="empty muted">Aucun paiement sur cette période.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    }
+    @case ('publicites') {
+      <div class="row two">
+        <section class="card" aria-labelledby="t6">
+          <h2 id="t6"><app-icon name="ad-2" />Résultats par emplacement</h2>
+          <div class="list">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Emplacement</th>
+                  <th scope="col" class="amount">Affichages</th>
+                  <th scope="col" class="amount">Clics</th>
+                  <th scope="col" class="amount">Taux de clic</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of data.placements; track item.placement) {
+                  <tr>
+                    <td class="title">{{ placements[item.placement] }}</td>
+                    <td data-label="Affichages" class="amount">{{ item.views | number }}</td>
+                    <td data-label="Clics" class="amount">{{ item.clicks | number }}</td>
+                    <td data-label="Taux de clic" class="amount">
+                      {{ clickRate(item.views, item.clicks) }}
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4" class="empty muted">Aucune campagne pour le moment.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="card" aria-labelledby="t7">
+          <h2 id="t7" class="tone-gold">
+            <app-icon name="speakerphone" />Campagnes par statut, aujourd’hui
+          </h2>
+          <div class="list">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Statut</th>
+                  <th scope="col" class="amount">Campagnes</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of data.campaignsByState; track item.state) {
+                  <tr>
+                    <td class="title"><app-campaign-badge [state]="item.state" /></td>
+                    <td data-label="Campagnes" class="amount">{{ item.count | number }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <div class="row">
+        <section class="card" aria-labelledby="t8">
+          <h2 id="t8"><app-icon name="trending-up" />Montants convenus des campagnes (F CFA)</h2>
+          <app-area-chart unit="F CFA" [points]="campaignPoints()" />
+          <p class="muted">
+            Comptés au premier jour de chaque campagne. Le règlement se fait hors de JobKibar.
+          </p>
+        </section>
+      </div>
+    }
+    @case ('utilisateurs') {
+      <div class="stats">
+        <app-stat-card
+          icon="users"
+          tone="violet"
+          label="Candidats inscrits"
+          [value]="data.candidates.total"
+          [previous]="data.candidates.previous"
+        />
+        <app-stat-card
+          icon="crown"
+          tone="gold"
+          label="dont abonnés Premium"
+          [value]="data.subscribers.total"
+          [previous]="data.subscribers.previous"
+        />
+      </div>
+      <div class="row">
+        <section class="card" aria-labelledby="t9">
+          <h2 id="t9"><app-icon name="users" />Candidats inscrits (6 mois)</h2>
+          <app-bar-chart unit="candidats" [points]="candidates()" />
+          <p class="muted">Un compte supprimé disparaît aussi des mois passés.</p>
+        </section>
+      </div>
+    }
+    @default {
+      <div class="row general">
+        <div class="column">
+          <app-stat-card
+            icon="users"
+            tone="violet"
+            label="Candidats"
+            [value]="data.candidates.total"
+            [previous]="data.candidates.previous"
+            relative
+          />
+          <app-stat-card
+            icon="crown"
+            tone="green"
+            label="Abonnés Premium"
+            [value]="data.subscribers.total"
+            [previous]="data.subscribers.previous"
+            relative
+          />
+          <app-stat-card
+            icon="coins"
+            tone="gold"
+            label="Revenus de la période"
+            unit="F CFA"
+            [value]="total()?.now"
+            [previous]="total()?.before"
+            relative
+          />
+        </div>
+        <section class="card" aria-labelledby="g1">
+          <h2 id="g1"><app-icon name="chart-bar" />Candidats inscrits (6 mois)</h2>
+          <app-bar-chart unit="candidats" [points]="candidates()" />
+        </section>
+        <section class="card" aria-labelledby="g2">
+          <h2 id="g2"><app-icon name="coins" />Répartition des revenus</h2>
+          <app-donut-chart unit="F CFA" compact [parts]="revenueParts()" />
+          <p class="muted">Publicités : montants convenus avec les annonceurs.</p>
+        </section>
+      </div>
+    }
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}

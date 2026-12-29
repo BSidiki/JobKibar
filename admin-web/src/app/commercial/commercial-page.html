@@ -1,0 +1,225 @@
+<app-page-header
+  icon="chart-bar"
+  heading="Administration commerciale"
+  subtitle="Abonnements Premium, paiements Mobile Money, annonceurs, campagnes publicitaires et revenus."
+>
+  <app-period-picker [name]="periode()" />
+</app-page-header>
+
+@if (report.error(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <button type="button" class="button quiet" (click)="report.reload()">Réessayer</button>
+  </div>
+}
+@let data = report.value();
+<div class="stats">
+  <app-stat-card
+    icon="users"
+    tone="green"
+    label="Abonnés Premium (actifs)"
+    [value]="data?.subscribers?.total"
+    [previous]="data?.subscribers?.previous"
+    relative
+  />
+  <app-stat-card
+    icon="device-mobile"
+    tone="blue"
+    label="Paiements réussis"
+    [value]="data?.payments?.total"
+    [previous]="data?.payments?.previous"
+    relative
+  />
+  <app-stat-card
+    icon="speakerphone"
+    tone="violet"
+    label="Annonceurs actifs"
+    [value]="data?.advertisers?.total"
+    [previous]="data?.advertisers?.previous"
+  />
+  <app-stat-card
+    icon="stack-2"
+    tone="gold"
+    label="Campagnes en cours"
+    [value]="data?.runningCampaigns?.total"
+    [previous]="data?.runningCampaigns?.previous"
+  />
+  <app-stat-card
+    icon="coins"
+    tone="red"
+    label="Revenus de la période"
+    unit="F CFA"
+    [value]="revenue()?.total"
+    [previous]="revenue()?.previous"
+    relative
+  />
+</div>
+<app-section-tabs label="Administration commerciale" [tabs]="tabs" />
+
+<div class="row three">
+  <section class="card" aria-labelledby="revenue-title">
+    <h2 id="revenue-title"><app-icon name="trending-up" />Évolution des revenus (F CFA)</h2>
+    @if (data) {
+      <app-area-chart unit="F CFA" [points]="points()" />
+    }
+  </section>
+  <section class="card" aria-labelledby="plans-title">
+    <h2 id="plans-title" class="tone-gold"><app-icon name="crown" />Abonnements Premium</h2>
+    @if (data) {
+      <app-donut-chart unit="Abonnés actifs" [parts]="plans()" />
+      <p class="summary tone-green">
+        <app-icon name="target" />
+        <span
+          ><strong>{{ data.subscribers.total }} abonnés</strong>contre
+          {{ data.subscribers.previous }} à la fin de la période précédente</span
+        >
+      </p>
+    }
+  </section>
+  <section class="card" aria-labelledby="sources-title">
+    <h2 id="sources-title"><app-icon name="chart-bar" />Revenus par source</h2>
+    @if (revenue(); as total) {
+      <ul class="sources">
+        @for (source of total.sources; track source.label) {
+          <li [class]="'tone-' + source.tone">
+            <app-icon [name]="source.icon" />
+            <span>{{ source.label }}</span>
+            <strong>{{ source.amount | money }}</strong>
+            <span class="badge tone-green">{{ source.share }} %</span>
+          </li>
+        }
+      </ul>
+      <p class="summary total tone-gold">
+        <app-icon name="coins" /><span>Total des revenus</span
+        ><strong>{{ total.total | money }}</strong>
+      </p>
+    }
+  </section>
+</div>
+
+<div class="row two">
+  <section class="card" aria-labelledby="payments-title">
+    <div class="panel-head">
+      <h2 id="payments-title"><app-icon name="device-mobile" />Derniers paiements Mobile Money</h2>
+      <a class="button primary" routerLink="/paiements"
+        >Voir tous les paiements<app-icon name="arrow-right"
+      /></a>
+    </div>
+    @if (payments(); as list) {
+      <div class="list">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Abonné</th>
+              <th scope="col">Opérateur</th>
+              <th scope="col" class="amount">Montant</th>
+              <th scope="col">Offre</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of list; track item.reference) {
+              <tr>
+                <td class="title">
+                  <a
+                    routerLink="/paiements"
+                    [queryParams]="{ q: item.reference }"
+                    [title]="item.reference"
+                    >{{ item.buyerName ?? item.buyerEmail ?? 'Compte supprimé' }}</a
+                  >
+                </td>
+                <td data-label="Opérateur"><app-method-badge [method]="item.method" /></td>
+                <td data-label="Montant" class="amount">{{ item.amount | money }}</td>
+                <td data-label="Offre">{{ item.plan ?? '–' }}</td>
+                <td data-label="Statut">
+                  <span [class]="'badge tone-' + statuses[item.status].tone">{{
+                    statuses[item.status].label
+                  }}</span>
+                </td>
+                <td data-label="Date" class="date">
+                  {{ item.createdAt | date: 'd MMM y, HH:mm' }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty muted">Aucun paiement pour le moment.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+  <section class="card" aria-labelledby="campaigns-title">
+    <div class="panel-head">
+      <h2 id="campaigns-title" class="tone-gold">
+        <app-icon name="speakerphone" />Campagnes en cours
+      </h2>
+      <a class="button primary" routerLink="/campagnes/nouvelle"
+        ><app-icon name="plus" />Nouvelle campagne</a
+      >
+    </div>
+    @if (campaigns(); as list) {
+      <div class="list">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Campagne</th>
+              <th scope="col">Période</th>
+              <th scope="col" class="amount">Affichages</th>
+              <th scope="col" class="amount">Clics</th>
+              <th scope="col">Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of list; track item.id) {
+              <tr>
+                <td class="title">
+                  <a [routerLink]="['/campagnes', item.id]">{{ item.name }}</a>
+                  <span class="muted">{{ item.advertiserName }}</span>
+                </td>
+                <td data-label="Période" class="date">
+                  {{ item.startDate | date: 'd MMM' }} – {{ item.endDate | date: 'd MMM y' }}
+                </td>
+                <td data-label="Affichages" class="amount">{{ item.views | number }}</td>
+                <td data-label="Clics" class="amount">{{ item.clicks | number }}</td>
+                <td data-label="Statut"><app-campaign-badge [state]="item.state" /></td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty muted">Aucune campagne en cours.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
+
+<div class="row two">
+  <section class="card" aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title" class="tone-gold"><app-icon name="bolt" />Actions rapides</h2>
+    <div class="tiles">
+      @for (item of shortcuts; track item.path) {
+        <a [routerLink]="item.path" [class]="'shortcut tone-' + item.tone"
+          ><app-icon [name]="item.icon" />{{ item.label }}</a
+        >
+      }
+    </div>
+  </section>
+  <section class="card" aria-labelledby="performance-title">
+    <h2 id="performance-title"><app-icon name="target" />Performances des campagnes</h2>
+    <div class="tiles">
+      @for (item of performance(); track item.label) {
+        <div [class]="'figure tone-' + item.tone">
+          <app-icon [name]="item.icon" />
+          <div>
+            <strong>{{ item.value }}</strong>{{ item.label }}<small>{{ item.change }}</small>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+</div>

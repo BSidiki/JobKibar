@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 
 export interface ChartPoint {
-  /** Sous l'axe, en abrégé. */
+  /** Sous l'axe, en abrégé. Vide pour un point intermédiaire. */
   label: string;
   /** Au survol et pour les lecteurs d'écran. */
   name: string;
@@ -54,7 +54,13 @@ const RIGHT = 20;
       <path fill="url(#area-fill)" [attr.d]="area()" />
       <path class="line" [attr.d]="line()" />
       @for (point of plotted(); track $index) {
-        <circle [attr.cx]="point.x" [attr.cy]="point.y" [attr.r]="active() === $index ? 6 : 4.5" />
+        @if (point.label || active() === $index) {
+          <circle
+            [attr.cx]="point.x"
+            [attr.cy]="point.y"
+            [attr.r]="active() === $index ? 6 : 4.5"
+          />
+        }
         <text class="tick" text-anchor="middle" [attr.x]="point.x" [attr.y]="height - 6">
           {{ point.label }}
         </text>
