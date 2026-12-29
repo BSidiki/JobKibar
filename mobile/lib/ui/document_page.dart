@@ -7,6 +7,7 @@ import 'package:pdfrx/pdfrx.dart';
 import '../data/api_client.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
+import 'brand/icons.dart';
 import 'formats.dart';
 import 'links.dart';
 import 'message_view.dart';
@@ -87,7 +88,7 @@ class _DocumentPageState extends State<DocumentPage> {
         actions: [
           IconButton(
             onPressed: _download,
-            icon: const Icon(Icons.download),
+            icon: const JkIcon(JkIcons.download),
             tooltip: l10n.documentDownload,
           ),
         ],
@@ -138,7 +139,7 @@ class _Viewer extends StatelessWidget {
         ),
         errorBannerBuilder: (context, error, stackTrace, documentRef) =>
             MessageView(
-              icon: Icons.picture_as_pdf_outlined,
+              icon: JkIcons.filePdf,
               text: l10n.documentUnreadable,
               actionLabel: l10n.documentDownload,
               onAction: onDownload,

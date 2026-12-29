@@ -4,8 +4,10 @@ import '../data/account_controller.dart';
 import '../data/api_client.dart';
 import '../data/premium_status.dart';
 import '../l10n/app_localizations.dart';
+import 'brand/icons.dart';
 import 'formats.dart';
 import 'message_view.dart';
+import 'theme.dart';
 
 /// État de l'abonnement et contenu de Premium.
 ///
@@ -50,7 +52,12 @@ class _PremiumPageState extends State<PremiumPage> {
             return ListView(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.workspace_premium_outlined),
+                  leading: const JkIcon(
+                    JkIcons.crown,
+                    filled: true,
+                    size: 30,
+                    color: JobKibarColors.gold,
+                  ),
                   title: Text(switch (status.until) {
                     final until? => l10n.premiumUntil(formatDate(l10n, until)),
                     null => l10n.premiumNone,
@@ -66,7 +73,11 @@ class _PremiumPageState extends State<PremiumPage> {
                   l10n.premiumAlerts,
                 ])
                   ListTile(
-                    leading: const Icon(Icons.check),
+                    leading: const JkIcon(
+                      JkIcons.check,
+                      filled: true,
+                      color: JobKibarColors.verified,
+                    ),
                     title: Text(benefit),
                   ),
                 Padding(

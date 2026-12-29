@@ -13,6 +13,30 @@ String noticeTypeLabel(AppLocalizations l10n, NoticeType type) =>
       NoticeType.stage => l10n.typeStage,
       NoticeType.concours => l10n.typeConcours,
       NoticeType.consultance => l10n.typeConsultance,
+      NoticeType.bourse => l10n.typeBourse,
+    };
+
+String sectorLabel(AppLocalizations l10n, OrganizationSector sector) =>
+    switch (sector) {
+      OrganizationSector.administration => l10n.sectorAdministration,
+      OrganizationSector.publicCompany => l10n.sectorPublicCompany,
+      OrganizationSector.privateCompany => l10n.sectorPrivateCompany,
+      OrganizationSector.ngo => l10n.sectorNgo,
+      OrganizationSector.international => l10n.sectorInternational,
+    };
+
+/// Nom d'un niveau choisi dans les filtres ; un texte libre enregistré auparavant reste tel quel.
+String levelLabel(AppLocalizations l10n, String level) =>
+    switch (EducationLevel.fromCode(level)) {
+      EducationLevel.cep => l10n.levelCep,
+      EducationLevel.bepc => l10n.levelBepc,
+      EducationLevel.capBep => l10n.levelCapBep,
+      EducationLevel.bac => l10n.levelBac,
+      EducationLevel.bac2 => l10n.levelBac2,
+      EducationLevel.licence => l10n.levelLicence,
+      EducationLevel.master => l10n.levelMaster,
+      EducationLevel.doctorat => l10n.levelDoctorat,
+      null => level,
     };
 
 String reportReasonLabel(AppLocalizations l10n, ReportReason reason) =>
@@ -48,6 +72,26 @@ int daysLeft(DateTime deadline, DateTime now) {
     deadline.month,
     deadline.day,
   ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+}
+
+/// Vrai pendant les sept derniers jours, le dernier compris.
+bool isUrgent(DateTime? deadline, [DateTime? now]) {
+  if (deadline == null) return false;
+  final days = daysLeft(deadline, now ?? DateTime.now());
+  return days >= 0 && days <= 7;
+}
+
+/// Date limite en toutes lettres, avec les jours restants quand elle approche.
+String deadlineSentence(
+  AppLocalizations l10n,
+  DateTime? deadline, [
+  DateTime? now,
+]) {
+  if (deadline == null) return l10n.deadlineUnknown;
+  final date = formatDate(l10n, deadline);
+  if (!isUrgent(deadline, now)) return l10n.deadlineOn(date);
+  final days = daysLeft(deadline, now ?? DateTime.now());
+  return days == 0 ? l10n.deadlineToday : l10n.deadlineInDays(days, date);
 }
 
 /// Langue d'origine d'un titre affiché traduit.

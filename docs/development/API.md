@@ -14,10 +14,12 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/auth/candidate/register`, `/login` | Public : compte candidat |
 | POST | `/api/v1/auth/candidate/password-reset/request`, `/password-reset` | Public : mot de passe oublié |
 | POST | `/api/v1/candidate/account/email-verification/request`, `/email-verification` | Candidat |
+| PUT | `/api/v1/candidate/account/name` | Candidat |
 | POST | `/api/v1/candidate/account/deletion` | Candidat |
 | GET | `/api/v1/candidate/favorites`, `/ids` | Candidat |
 | PUT, DELETE | `/api/v1/candidate/favorites/{noticeId}` | Candidat |
 | GET, POST | `/api/v1/candidate/saved-searches` | Candidat |
+| GET, POST | `/api/v1/candidate/saved-searches/news`, `/news/seen` | Candidat |
 | PUT, DELETE | `/api/v1/candidate/saved-searches/{id}` | Candidat |
 | GET | `/api/v1/candidate/premium` | Candidat |
 | POST | `/api/v1/candidate/premium/payments` | Candidat |
@@ -120,7 +122,8 @@ l'administration répond 403.
 ## Comptes candidats
 
 `POST /api/v1/auth/candidate/register` et `/login` reçoivent `{"email": "...", "password": "..."}` et répondent comme la
-connexion d'un administrateur, avec `"roles": ["CANDIDATE"]` et `fullName` à `null`. Renouvellement, déconnexion et
+connexion d'un administrateur, avec `"roles": ["CANDIDATE"]`. `fullName` est un prénom facultatif (60 caractères au plus) : accepté à l'inscription,
+changé par `PUT /api/v1/candidate/account/name` avec `{"fullName": "Awa"}` (204), effacé par une valeur vide. Renouvellement, déconnexion et
 changement de mot de passe utilisent les mêmes routes que les administrateurs.
 
 - Mot de passe : 8 caractères au moins, 72 octets au plus. Un refus porte le code `PasswordPolicy` dans `errors`.
@@ -174,7 +177,7 @@ Seul un avis publié et ouvert peut être ajouté (404 sinon), dans la limite de
 
 ```json
 {"name": "Santé au Mali", "alertEnabled": true, "language": "fr", "q": "infirmier", "country": ["ML"], "category": [],
- "type": ["CDD"], "organizationId": null, "educationLevel": null, "locality": null}
+ "type": ["CDD"], "sector": [], "organizationId": null, "educationLevel": null, "locality": null}
 ```
 
 - `name` (80 caractères au plus) et `alertEnabled` sont obligatoires, ainsi qu'au moins un critère (sinon 400, code
@@ -186,6 +189,9 @@ Seul un avis publié et ouvert peut être ajouté (404 sinon), dans la limite de
 
 Une alerte annonce les avis mis en ligne après son activation, en un seul e-mail pour toutes les recherches, une fois par jour (toutes les
 4 heures au plus pour un abonné Premium), et seulement si l'adresse est vérifiée. L'e-mail cite 10 avis au plus par recherche et compte les autres.
+
+`GET /api/v1/candidate/saved-searches/news` renvoie `{"unseen": 3, "notices": [...]}` : les avis encore ouverts qui répondent aux
+alertes actives, et combien n'ont pas été vus. `POST .../news/seen` (204) remet ce nombre à zéro. L'adresse n'a pas besoin d'être vérifiée.
 
 `GET /api/v1/public/alerts/unsubscribe?key=...&lang=fr` affiche une page de confirmation ; le `POST` à la même adresse coupe toutes
 les alertes de la personne, sans supprimer ses recherches. Les deux renvoient du HTML.
@@ -342,16 +348,19 @@ Filtres combinables de `GET /api/v1/public/notices`, également acceptés par `/
 |---|---|
 | `q` | Mots-clés, tous exigés : titre, description, localité, traduction publique, nom ou sigle de l'organisme |
 | `country`, `category` | Codes, répétables : `country=BF&country=ML`. Sans pays : tous |
-| `type` | Type d'avis, répétable |
+| `type` | Type d'avis, répétable : `CDI`, `CDD`, `STAGE`, `CONCOURS`, `CONSULTANCE`, `BOURSE` |
+| `sector` | Secteur de l'organisme, répétable : `ADMINISTRATION`, `ENTREPRISE_PUBLIQUE`, `ENTREPRISE_PRIVEE`, `ONG`, `ORGANISATION_INTERNATIONALE` |
 | `organizationId` | Identifiant, à chercher avec `/api/v1/public/organizations?q=` |
-| `educationLevel`, `locality` | Fragment de texte |
+| `educationLevel` | Niveau (`CEP`, `BEPC`, `CAP_BEP`, `BAC`, `BAC2`, `LICENCE`, `MASTER`, `DOCTORAT`), reconnu sous ses écritures courantes, ou fragment de texte |
+| `locality` | Fragment de texte |
 | `publishedFrom`, `publishedTo` | Bornes incluses sur la date de publication de la source |
 | `deadlineFrom`, `deadlineTo` | Bornes incluses sur la date limite |
 | `status` | Administration seulement, répétable |
 | `collected` | Administration seulement : `true` pour les avis collectés, `false` pour les avis saisis |
 
 Les textes sont comparés sans tenir compte de la casse ni des accents. Tris publics : `publishedAt` (par défaut, du plus
-récent au plus ancien), `publicationDate`, `deadline`, `title`.
+récent au plus ancien), `publicationDate`, `deadline`, `title`, et `relevance` : les avis dont le
+titre contient les mots-clés d'abord.
 
 ## Traductions
 

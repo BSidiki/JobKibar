@@ -2,18 +2,22 @@ import 'models.dart';
 
 enum NoticeSort {
   recent('publishedAt,desc'),
-  deadline('deadline,asc');
+  deadline('deadline,asc'),
+
+  /// N'a de sens qu'avec des mots-clés.
+  relevance('relevance');
 
   const NoticeSort(this.parameter);
 
   final String parameter;
 }
 
-/// Critères de la page de filtres, hors mots-clés et pays qui restent visibles à l'accueil.
+/// Critères de la page de filtres, hors mots-clés et pays.
 class NoticeFilters {
   const NoticeFilters({
     this.categories = const {},
     this.types = const {},
+    this.sectors = const {},
     this.organization,
     this.educationLevel = '',
     this.locality = '',
@@ -25,7 +29,10 @@ class NoticeFilters {
 
   final Set<String> categories;
   final Set<NoticeType> types;
+  final Set<OrganizationSector> sectors;
   final Organization? organization;
+
+  /// Code d'un [EducationLevel], ou texte libre d'une recherche enregistrée auparavant.
   final String educationLevel;
   final String locality;
   final DateTime? publishedFrom;
@@ -37,6 +44,7 @@ class NoticeFilters {
   int get activeCount => [
     categories.isNotEmpty,
     types.isNotEmpty,
+    sectors.isNotEmpty,
     organization != null,
     educationLevel.isNotEmpty,
     locality.isNotEmpty,
@@ -60,6 +68,9 @@ class NoticeQuery {
   final NoticeFilters filters;
   final NoticeSort sort;
 
+  /// Nombre de rubriques utilisées dans la page de filtres.
+  int get filterCount => filters.activeCount + (countries == null ? 0 : 1);
+
   bool get isDefault =>
       keywords.isEmpty && countries == null && filters.activeCount == 0;
 
@@ -76,6 +87,7 @@ class NoticeQuery {
     filters: NoticeFilters(
       categories: filters.categories,
       types: filters.types,
+      sectors: filters.sectors,
       organization: filters.organization,
       educationLevel: filters.educationLevel,
       locality: filters.locality,
@@ -99,6 +111,7 @@ class NoticeQuery {
     addAll('country', countries ?? const {});
     addAll('category', filters.categories);
     addAll('type', filters.types.map((type) => type.code));
+    addAll('sector', filters.sectors.map((sector) => sector.code));
     add('organizationId', filters.organization?.id);
     add('educationLevel', filters.educationLevel);
     add('locality', filters.locality);

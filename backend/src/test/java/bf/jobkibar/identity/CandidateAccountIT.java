@@ -52,6 +52,24 @@ class CandidateAccountIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Le prénom est facultatif, se change et s'efface")
+    void introducesHimself() throws Exception {
+        ResultActions registered = mvc.perform(from(json(post("/api/v1/auth/candidate/register"),
+                "{\"email\": \"" + email + "\", \"password\": \"" + PASSWORD + "\", \"fullName\": \" Awa \"}")));
+        registered.andExpect(status().isCreated()).andExpect(jsonPath("$.user.fullName").value("Awa"));
+        String bearer = bearer(registered);
+        String name = "/api/v1/candidate/account/name";
+        call(json(put(name), "{\"fullName\": \"Mariam\"}"), bearer).andExpect(status().isNoContent());
+        signIn(PASSWORD).andExpect(jsonPath("$.user.fullName").value("Mariam"));
+        call(json(put(name), "{\"fullName\": \" \"}"), bearer).andExpect(status().isNoContent());
+        signIn(PASSWORD).andExpect(jsonPath("$.user.fullName").isEmpty());
+        call(json(put(name), "{\"fullName\": \"" + "a".repeat(61) + "\"}"), bearer)
+                .andExpect(status().isBadRequest());
+        assertUnauthenticated(mvc.perform(json(put(name), "{\"fullName\": \"Awa\"}")));
+        call(json(put(name), "{\"fullName\": \"Awa\"}"), bearerFor(Roles.SUPER_ADMIN)).andExpect(status().isForbidden());
+    }
+
+    @Test
     void validatesRegistration() throws Exception {
         signUp("pas-un-email", PASSWORD).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("email"));

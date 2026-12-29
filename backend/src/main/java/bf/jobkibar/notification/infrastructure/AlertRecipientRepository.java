@@ -39,6 +39,11 @@ public interface AlertRecipientRepository extends JpaRepository<AlertRecipient, 
     @Query("update AlertRecipient r set r.lastCheckedAt = :at, r.lastSentAt = :at where r.userId = :userId")
     void markSent(UUID userId, Instant at);
 
+    /** Sans effet pour un candidat qui n'a jamais enregistré de recherche. */
+    @Modifying
+    @Query("update AlertRecipient r set r.newsSeenAt = :at where r.userId = :userId")
+    void markNewsSeen(UUID userId, Instant at);
+
     @Query(nativeQuery = true, value = "select notice_id from alerted_notice where user_id = :userId")
     Set<UUID> findAlertedNotices(UUID userId);
 

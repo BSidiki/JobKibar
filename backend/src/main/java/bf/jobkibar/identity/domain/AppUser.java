@@ -31,7 +31,7 @@ public class AppUser extends AuditableEntity {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
-    /** Absent d'un compte candidat. */
+    /** Pour un candidat, prénom facultatif. */
     @Column(name = "full_name")
     private String fullName;
 
@@ -69,12 +69,18 @@ public class AppUser extends AuditableEntity {
         this.roles.addAll(roles);
     }
 
-    public static AppUser candidate(String email, String passwordHash) {
+    public static AppUser candidate(String email, String passwordHash, String firstName) {
         AppUser user = new AppUser();
         user.type = AccountType.CANDIDATE;
         user.email = normalizeEmail(email);
         user.passwordHash = passwordHash;
+        user.introduce(firstName);
         return user;
+    }
+
+    /** Prénom qu'un candidat choisit de donner ; vide, il l'efface. */
+    public void introduce(String firstName) {
+        this.fullName = firstName == null || firstName.isBlank() ? null : firstName.strip();
     }
 
     /** Forme unique sous laquelle un e-mail est enregistré et recherché. */

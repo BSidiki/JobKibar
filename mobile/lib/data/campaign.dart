@@ -55,7 +55,7 @@ class Campaign {
       language == 'en' ? _textEn ?? _textFr : _textFr;
 }
 
-/// Élément de la liste d'accueil.
+/// Élément de la liste des offres.
 sealed class ListEntry {
   const ListEntry();
 }
@@ -72,10 +72,10 @@ class CampaignEntry extends ListEntry {
   final Campaign campaign;
 }
 
-const _firstCampaignAfter = 4;
+const _firstCampaignAfter = 2;
 const _campaignEvery = 12;
 
-/// Place les publicités après le 4e avis, puis tous les 12 avis, chacune une seule fois. Une liste plus courte en montre
+/// Place les publicités après le 2e avis, puis tous les 12 avis, chacune une seule fois. Une liste plus courte en montre
 /// une à la fin ; une liste vide, aucune.
 List<ListEntry> withCampaigns(
   List<NoticeSummary> notices,

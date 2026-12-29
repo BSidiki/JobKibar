@@ -165,7 +165,7 @@ class AlertIT extends IntegrationTest {
                 insert into notice_translation (notice_id, language, title, description, original_fingerprint,
                     verified_by, verified_at)
                 select id, 'EN', 'Accountant', 'Text', notice_fingerprint(language, title, description),
-                    (select id from app_user limit 1), now()
+                    (select id from app_user where account_type = 'ADMIN' limit 1), now()
                 from recruitment_notice where id = ?::uuid""", id);
         try {
             assertThat(alerts.sendDue()).isEqualTo(1);

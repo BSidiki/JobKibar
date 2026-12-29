@@ -65,6 +65,7 @@
           <tr>
             <th scope="col">Organisme</th>
             <th scope="col">Pays</th>
+            <th scope="col">Secteur</th>
             <th scope="col">Site web</th>
             <th scope="col">État</th>
             <th scope="col">Actions</th>
@@ -81,6 +82,9 @@
               </td>
               <td data-label="Pays">
                 {{ references.countryName(item.countryCode) ?? 'Régional ou international' }}
+              </td>
+              <td data-label="Secteur">
+                {{ item.sector ? sectorLabels[item.sector] : 'Non renseigné' }}
               </td>
               <td data-label="Site web" class="site">
                 @if (item.websiteUrl) {

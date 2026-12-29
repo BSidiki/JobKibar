@@ -38,7 +38,8 @@ class SavedSearchIT extends IntegrationTest {
         try {
             String id = read(create("""
                     {"name": " Infirmiers ", "alertEnabled": true, "q": " infirmier ", "country": ["ML", "BF", "ML"],
-                     "category": ["SANTE_SOCIAL"], "type": ["CDD", "STAGE"], "organizationId": "%s",
+                     "category": ["SANTE_SOCIAL"], "type": ["CDD", "STAGE"], "sector": ["ONG"],
+                     "organizationId": "%s",
                      "educationLevel": "Licence", "locality": " "}""".formatted(organization))
                     .andExpect(status().isCreated()), "$.id");
             call(get(SEARCHES), bearer).andExpect(status().isOk())
@@ -50,6 +51,7 @@ class SavedSearchIT extends IntegrationTest {
                     .andExpect(jsonPath("$.content[0].country", contains("ML", "BF")))
                     .andExpect(jsonPath("$.content[0].category", contains("SANTE_SOCIAL")))
                     .andExpect(jsonPath("$.content[0].type", contains("CDD", "STAGE")))
+                    .andExpect(jsonPath("$.content[0].sector", contains("ONG")))
                     .andExpect(jsonPath("$.content[0].organization.acronym").value("OE"))
                     .andExpect(jsonPath("$.content[0].educationLevel").value("Licence"))
                     .andExpect(jsonPath("$.content[0].locality").isEmpty());
@@ -69,6 +71,36 @@ class SavedSearchIT extends IntegrationTest {
         } finally {
             jdbc.update("delete from saved_search where organization_id = ?::uuid", organization);
             jdbc.update("delete from organization where id = ?::uuid", organization);
+        }
+    }
+
+    @Test
+    @DisplayName("Les nouveautés réunissent les avis des alertes actives, et se comptent jusqu'à leur ouverture")
+    void tellsNews() throws Exception {
+        String news = SEARCHES + "/news";
+        call(get(news), bearer).andExpect(status().isOk()).andExpect(jsonPath("$.unseen").value(0));
+        call(post(news + "/seen"), bearer).andExpect(status().isNoContent());
+        try {
+            insertNotice("Comptable paru avant", "PUBLIE", "null");
+            create(search("Compta")).andExpect(status().isCreated());
+            create("{\"name\": \"Burkina\", \"alertEnabled\": true, \"q\": \"comptable\", \"country\": [\"BF\"]}");
+            create("{\"name\": \"Sans alerte\", \"alertEnabled\": false, \"q\": \"chauffeur\"}");
+            String first = insertNotice("Comptable", "PUBLIE", "null");
+            insertNotice("Chauffeur", "PUBLIE", "null");
+            insertNotice("Comptable suspendu", "SUSPENDU", "null");
+            call(get(news), bearer).andExpect(jsonPath("$.unseen").value(1))
+                    .andExpect(jsonPath("$.notices[*].id", contains(first)));
+
+            call(post(news + "/seen"), bearer).andExpect(status().isNoContent());
+            call(get(news), bearer).andExpect(jsonPath("$.unseen").value(0))
+                    .andExpect(jsonPath("$.notices[*].id", contains(first)));
+            String second = insertNotice("Aide-comptable", "PUBLIE", "null");
+            call(get(news), bearer).andExpect(jsonPath("$.unseen").value(1))
+                    .andExpect(jsonPath("$.notices[*].id", contains(second, first)));
+            call(get(news), candidateBearer()).andExpect(jsonPath("$.notices", hasSize(0)));
+            assertUnauthenticated(mvc.perform(get(news)));
+        } finally {
+            deleteInsertedNotices();
         }
     }
 

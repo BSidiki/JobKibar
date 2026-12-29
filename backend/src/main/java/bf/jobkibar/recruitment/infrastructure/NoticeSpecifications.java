@@ -1,13 +1,18 @@
 package bf.jobkibar.recruitment.infrastructure;
 
+import bf.jobkibar.recruitment.domain.EducationLevel;
 import bf.jobkibar.recruitment.domain.NoticeStatus;
 import bf.jobkibar.recruitment.domain.RecruitmentNotice;
+import bf.jobkibar.reference.domain.OrganizationSector;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -58,6 +63,47 @@ public final class NoticeSpecifications {
         return StringUtils.hasText(text)
                 ? (root, query, cb) -> contains(cb, normalized(cb, root.get(attribute)), text.strip())
                 : Specification.unrestricted();
+    }
+
+    /** Code d'un {@link EducationLevel}, reconnu sous ses écritures courantes, ou texte libre. */
+    public static Specification<RecruitmentNotice> matchesEducationLevel(String level) {
+        return EducationLevel.fromCode(level)
+                .<Specification<RecruitmentNotice>>map(known -> (root, query, cb) -> cb.isTrue(cb.function(
+                        "regexp_like", Boolean.class, normalized(cb, root.get("educationLevel")),
+                        cb.literal(known.pattern()))))
+                .orElseGet(() -> containsText("educationLevel", level));
+    }
+
+    /** Un organisme dont le secteur n'est pas renseigné ne répond à aucun secteur. */
+    public static Specification<RecruitmentNotice> hasSectorIn(Collection<OrganizationSector> sectors) {
+        return sectors == null || sectors.isEmpty()
+                ? Specification.unrestricted()
+                : (root, query, cb) -> root.join("organization", JoinType.LEFT).get("sector").in(sectors);
+    }
+
+    /** Mis en ligne après cette date. */
+    public static Specification<RecruitmentNotice> publishedAfter(Instant since) {
+        return (root, query, cb) -> cb.greaterThan(root.get("publishedAt"), since);
+    }
+
+    /** Ne filtre rien : place d'abord les avis dont le titre contient tous les mots, puis les plus récents. */
+    public static Specification<RecruitmentNotice> titleMatchesFirst(String text) {
+        return (root, query, cb) -> {
+            // La requête qui compte les résultats n'admet pas de tri.
+            if (query != null && query.getResultType() != Long.class && query.getResultType() != long.class) {
+                List<Order> orders = new ArrayList<>();
+                if (StringUtils.hasText(text)) {
+                    Predicate inTitle = cb.and(Arrays.stream(text.strip().split("\\s+"))
+                            .map(word -> contains(cb, normalized(cb, root.get("title")), word))
+                            .toArray(Predicate[]::new));
+                    orders.add(cb.asc(cb.selectCase().when(inTitle, 0).otherwise(1)));
+                }
+                orders.add(cb.desc(root.get("publishedAt")));
+                orders.add(cb.asc(root.get("id")));
+                query.orderBy(orders);
+            }
+            return cb.conjunction();
+        };
     }
 
     public static Specification<RecruitmentNotice> hasValueIn(String attribute, Collection<?> values) {

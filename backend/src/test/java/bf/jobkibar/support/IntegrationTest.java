@@ -104,7 +104,7 @@ public abstract class IntegrationTest {
                     published_at)
                 select '%s', ?, 'Texte', 'FR', ?, (select id from country where code = 'BF'),
                     (select id from category where code = 'SANTE_SOCIAL'), ?, 'https://exemple.test/avis/1',
-                    current_date - 5, %s, (select id from app_user limit 1), now(), now()
+                    current_date - 5, %s, (select id from app_user where account_type = 'ADMIN' limit 1), now(), now()
                 returning id
                 """.formatted(status, deadline), UUID.class, title, organization, source);
         insertedNotices.add(id);

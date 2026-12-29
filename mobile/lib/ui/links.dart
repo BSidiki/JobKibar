@@ -5,6 +5,9 @@ import '../l10n/app_localizations.dart';
 /// Ouvre une adresse hors de l'application ; renvoie `false` si aucune application ne le peut.
 typedef OpenLink = Future<bool> Function(Uri uri);
 
+/// Propose à la personne de partager un texte avec une autre application.
+typedef ShareText = Future<void> Function(String text);
+
 /// Ouvre un lien, uniquement en http ou https, et prévient en cas d'échec. Renvoie vrai s'il s'est ouvert.
 Future<bool> openNoticeLink(
   BuildContext context,

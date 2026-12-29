@@ -3,6 +3,7 @@ package bf.jobkibar.notification.domain;
 import bf.jobkibar.common.audit.AuditableEntity;
 import bf.jobkibar.recruitment.domain.NoticeType;
 import bf.jobkibar.reference.domain.Organization;
+import bf.jobkibar.reference.domain.OrganizationSector;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -43,6 +44,12 @@ public class SavedSearch extends AuditableEntity {
     @Column(name = "notice_types", nullable = false)
     private List<NoticeType> types;
 
+    /** Secteurs d'activité de l'organisme. */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private List<OrganizationSector> sectors;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "organization_id")
     private Organization organization;
@@ -59,13 +66,15 @@ public class SavedSearch extends AuditableEntity {
     }
 
     public SavedSearch(UUID userId, String name, String keywords, List<String> countries, List<String> categories,
-            List<NoticeType> types, Organization organization, String educationLevel, String locality) {
+            List<NoticeType> types, List<OrganizationSector> sectors, Organization organization, String educationLevel,
+            String locality) {
         this.userId = userId;
         this.name = name;
         this.keywords = keywords;
         this.countries = countries;
         this.categories = categories;
         this.types = types;
+        this.sectors = sectors;
         this.organization = organization;
         this.educationLevel = educationLevel;
         this.locality = locality;
@@ -74,7 +83,7 @@ public class SavedSearch extends AuditableEntity {
     /** Vrai si tous les avis y répondraient. */
     public boolean isUnrestricted() {
         return keywords == null && countries.isEmpty() && categories.isEmpty() && types.isEmpty()
-                && organization == null && educationLevel == null && locality == null;
+                && sectors.isEmpty() && organization == null && educationLevel == null && locality == null;
     }
 
     public void rename(String name) {
@@ -110,6 +119,10 @@ public class SavedSearch extends AuditableEntity {
 
     public List<NoticeType> getTypes() {
         return types;
+    }
+
+    public List<OrganizationSector> getSectors() {
+        return sectors;
     }
 
     public Organization getOrganization() {

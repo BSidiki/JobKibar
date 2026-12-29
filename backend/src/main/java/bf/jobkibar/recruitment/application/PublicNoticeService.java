@@ -1,5 +1,7 @@
 package bf.jobkibar.recruitment.application;
 
+import static bf.jobkibar.recruitment.infrastructure.NoticeSpecifications.publishedAfter;
+import static bf.jobkibar.recruitment.infrastructure.NoticeSpecifications.titleMatchesFirst;
 import static bf.jobkibar.recruitment.infrastructure.NoticeSpecifications.visibleToPublic;
 
 import bf.jobkibar.common.api.SortRules;
@@ -31,6 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class PublicNoticeService {
 
     private static final Set<String> SORTABLE = Set.of("publishedAt", "publicationDate", "deadline", "title");
+    /** Tri à part : il dépend des mots-clés. */
+    private static final String RELEVANCE = "relevance";
 
     private final RecruitmentNoticeRepository notices;
     private final DocumentService documents;
@@ -46,6 +50,10 @@ public class PublicNoticeService {
     }
 
     public Page<PublicNoticeSummary> search(NoticeSearchCriteria criteria, Pageable pageable) {
+        if (pageable.getSort().getOrderFor(RELEVANCE) != null) {
+            return summaries(titleMatchesFirst(criteria.q()).and(criteria.toSpecification()),
+                    PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
+        }
         return summaries(criteria.toSpecification(), SortRules.restrict(pageable, SORTABLE));
     }
 
@@ -68,6 +76,20 @@ public class PublicNoticeService {
                 : cb.and(cb.greaterThan(root.get("publishedAt"), since), cb.not(root.get("id").in(excluded)));
         return summaries(recent.and(criteria.toSpecification()),
                 PageRequest.of(0, limit, Sort.by(Sort.Order.desc("publishedAt"), Sort.Order.asc("id"))));
+    }
+
+    /** Avis visibles qui répondent à l'une de ces recherches, chacune depuis sa date, les plus récents d'abord. */
+    public Page<PublicNoticeSummary> publishedSince(List<DatedSearch> searches, int limit) {
+        if (searches.isEmpty()) {
+            return Page.empty();
+        }
+        return summaries(Specification.anyOf(searches.stream()
+                        .map(search -> publishedAfter(search.since()).and(search.criteria().toSpecification()))
+                        .toList()),
+                PageRequest.of(0, limit, Sort.by(Sort.Order.desc("publishedAt"), Sort.Order.asc("id"))));
+    }
+
+    public record DatedSearch(NoticeSearchCriteria criteria, Instant since) {
     }
 
     /** Un avis non publié répond comme un avis inexistant. */

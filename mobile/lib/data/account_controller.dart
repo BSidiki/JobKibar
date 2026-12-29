@@ -22,7 +22,9 @@ class AccountController extends ChangeNotifier {
   final SessionStore _store;
 
   String? _email;
+  String? _name;
   bool _emailVerified = false;
+  int _unseenNews = 0;
   String? _refreshToken;
   String? _accessToken;
   DateTime? _accessExpiry;
@@ -42,6 +44,12 @@ class AccountController extends ChangeNotifier {
   /// `null` sans compte connecté.
   String? get email => _email;
 
+  /// Prénom donné par la personne, ou `null`.
+  String? get name => _name;
+
+  /// Nouveaux avis pour ses alertes, pas encore vus.
+  int get unseenNews => _unseenNews;
+
   /// Vrai une fois l'adresse confirmée par un code.
   bool get emailVerified => _emailVerified;
 
@@ -53,7 +61,7 @@ class AccountController extends ChangeNotifier {
     if (!_restored.isCompleted) _restored.complete();
     if (!resumed) return;
     _notify();
-    await loadFavorites();
+    await Future.wait([loadFavorites(), loadNews()]);
   }
 
   Future<bool> _restore() async {
@@ -62,6 +70,7 @@ class AccountController extends ChangeNotifier {
       if (saved == null || signedIn) return false;
       final json = jsonDecode(saved) as Json;
       _email = json['email'] as String;
+      _name = json['name'] as String?;
       _emailVerified = json['emailVerified'] as bool? ?? false;
       _refreshToken = json['refreshToken'] as String;
       return true;
@@ -72,8 +81,17 @@ class AccountController extends ChangeNotifier {
     }
   }
 
-  Future<void> register(String email, String password) async =>
-      _open(await _api.register(email, password));
+  Future<void> register(String email, String password, {String? name}) async =>
+      _open(await _api.register(email, password, name: name));
+
+  Future<void> setName(String name) async {
+    final trimmed = name.trim();
+    await _authorized((token) => _api.setName(token, trimmed));
+    if (!signedIn) return;
+    _name = trimmed.isEmpty ? null : trimmed;
+    _notify();
+    await _saveSession();
+  }
 
   Future<void> signIn(String email, String password) async =>
       _open(await _api.signIn(email, password));
@@ -119,7 +137,7 @@ class AccountController extends ChangeNotifier {
     _revision++;
     await _accept(tokens);
     _notify();
-    await loadFavorites();
+    await Future.wait([loadFavorites(), loadNews()]);
   }
 
   /// Ferme la session sur ce téléphone, même hors ligne.
@@ -158,6 +176,38 @@ class AccountController extends ChangeNotifier {
     } on ApiException {
       return;
     }
+  }
+
+  /// Compte les nouveautés pour la pastille de la cloche. Un échec est sans conséquence.
+  Future<void> loadNews() async {
+    if (!signedIn) return;
+    try {
+      await news();
+    } on ApiException {
+      return;
+    }
+  }
+
+  Future<CandidateNews> news() async {
+    final loaded = await _authorized(_api.news);
+    if (signedIn) _setUnseenNews(loaded.unseen);
+    return loaded;
+  }
+
+  /// Sans effet sur l'écran en cas d'échec : elles seront comptées de nouveau à la prochaine ouverture.
+  Future<void> markNewsSeen() async {
+    try {
+      await _authorized(_api.markNewsSeen);
+      _setUnseenNews(0);
+    } on ApiException {
+      return;
+    }
+  }
+
+  void _setUnseenNews(int count) {
+    if (_unseenNews == count) return;
+    _unseenNews = count;
+    _notify();
   }
 
   Future<List<Favorite>> favorites() async {
@@ -278,6 +328,7 @@ class AccountController extends ChangeNotifier {
 
   Future<void> _accept(SessionTokens tokens) {
     _email = tokens.email;
+    _name = tokens.name;
     _emailVerified = tokens.emailVerified;
     _refreshToken = tokens.refreshToken;
     _accessToken = tokens.accessToken;
@@ -288,6 +339,7 @@ class AccountController extends ChangeNotifier {
   Future<void> _saveSession() => _save(
     jsonEncode({
       'email': _email,
+      'name': ?_name,
       'emailVerified': _emailVerified,
       'refreshToken': _refreshToken,
     }),
@@ -295,6 +347,8 @@ class AccountController extends ChangeNotifier {
 
   Future<void> _close() {
     _email = null;
+    _name = null;
+    _unseenNews = 0;
     _emailVerified = false;
     _refreshToken = null;
     _accessToken = null;

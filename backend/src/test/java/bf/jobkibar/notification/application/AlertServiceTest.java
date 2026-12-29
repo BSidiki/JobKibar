@@ -58,7 +58,7 @@ class AlertServiceTest {
         when(mailer.isConfigured()).thenReturn(true);
         when(recipients.findAlertedNotices(any())).thenAnswer(call -> new HashSet<>());
         SavedSearch search = new SavedSearch(
-                UUID.randomUUID(), "Compta", "comptable", List.of(), List.of(), List.of(), null, null, null);
+                UUID.randomUUID(), "Compta", "comptable", List.of(), List.of(), List.of(), List.of(), null, null, null);
         search.setAlert(true, NOW.minusSeconds(60));
         when(searches.findByUserIdAndAlertSinceNotNullOrderByCreatedAt(any())).thenReturn(List.of(search));
         PublicReferenceResponse reference = new PublicReferenceResponse("BF", "Burkina Faso", "Burkina Faso");

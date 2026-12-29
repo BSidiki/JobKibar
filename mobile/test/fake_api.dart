@@ -68,6 +68,11 @@ class FakeApi {
   final List<String> emails = [];
   bool emailVerified = false;
 
+  /// Prénom enregistré, et nouveautés des alertes pas encore vues.
+  String? name;
+  int unseenNews = 0;
+  int newsCount = 0;
+
   /// Seuls jetons acceptés ; chaque connexion ou renouvellement les remplace.
   String? accessToken;
   String? refreshToken;
@@ -141,7 +146,7 @@ class FakeApi {
         'description': 'Texte original <b>brut</b>',
         'sourceName': 'Site officiel',
         'sourceUrl': 'https://exemple.test/avis/$id',
-        'applicationUrl': null,
+        'applicationUrl': id == '2' ? 'https://exemple.test/postuler' : null,
         // L'avis 0 n'a aucun document.
         'documents': [
           if (id != '0')
@@ -179,6 +184,7 @@ class FakeApi {
       case 'candidate/register':
         if (accounts.containsKey(email)) return http.Response('{}', 409);
         accounts[email!] = password!;
+        name = body['fullName'] as String?;
         return _session(email, 201);
       case 'candidate/login':
         if (accounts[email] != password) return http.Response('{}', 401);
@@ -215,7 +221,11 @@ class FakeApi {
       'accessToken': accessToken,
       'refreshToken': refreshToken,
       'expiresIn': 900,
-      'user': {'email': email, 'emailVerified': emailVerified},
+      'user': {
+        'email': email,
+        'fullName': name,
+        'emailVerified': emailVerified,
+      },
     }, status);
   }
 
@@ -253,6 +263,17 @@ class FakeApi {
         if (body!['currentPassword'] != accounts[email]) return _wrongPassword;
         accounts[email] = body['newPassword'] as String;
         return _session(email);
+      case ['candidate', 'account', 'name']:
+        name = body!['fullName'] as String?;
+        return http.Response('', 204);
+      case ['candidate', 'saved-searches', 'news']:
+        return _json({
+          'unseen': unseenNews,
+          'notices': [for (var id = 0; id < newsCount; id++) notice(id)],
+        });
+      case ['candidate', 'saved-searches', 'news', 'seen']:
+        unseenNews = 0;
+        return http.Response('', 204);
       case ['candidate', 'account', 'email-verification', 'request']:
         if (emailVerified) return http.Response('{}', 409);
         emails.add('$email ${body!['language']}');

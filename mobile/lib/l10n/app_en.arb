@@ -1,16 +1,12 @@
 {
   "@@locale": "en",
-  "searchHint": "Job, organisation, city…",
+  "searchHint": "Search for a job, an exam…",
   "clearSearch": "Clear search",
   "changeLanguage": "Français",
-  "countriesLabel": "Countries",
-  "keepOneCountry": "Keep at least one country.",
-  "filters": "Filters",
-  "filtersWithCount": "Filters ({count})",
-  "sortBy": "Sort",
+  "filters": "Search filters",
   "sortRecent": "Most recent",
-  "sortDeadline": "Closing soonest",
-  "resultCount": "{count, plural, =0{No notices} =1{1 notice} other{{formatted} notices}}",
+  "sortDeadline": "Closing soon",
+  "resultCount": "{count, plural, =0{No offers} =1{1 offer found} other{{formatted} offers found}}",
   "emptyTitle": "No matching notices",
   "emptyFiltered": "Try other keywords or remove some filters.",
   "emptyAll": "No notices are published at the moment. Check back soon.",
@@ -29,14 +25,11 @@
   "typeStage": "Internship",
   "typeConcours": "Competitive exam",
   "typeConsultance": "Consultancy",
-  "noticeTitle": "Notice",
-  "fieldCountry": "Country",
+  "noticeTitle": "Offer details",
   "fieldLocality": "Location",
-  "fieldCategory": "Category",
   "fieldType": "Type",
   "fieldLevel": "Required level",
   "fieldPositions": "Positions",
-  "fieldPublished": "Publication date",
   "fieldSource": "Source",
   "originalFrench": "Original text, in French.",
   "originalEnglish": "Original text, in English.",
@@ -48,8 +41,7 @@
   "showOriginal": "Show the original text",
   "readFrenchTranslation": "Read the French translation",
   "readEnglishTranslation": "Read the English translation",
-  "descriptionTitle": "Notice text",
-  "apply": "Apply on the website",
+  "apply": "Apply now",
   "openSource": "View the original notice",
   "linkFailed": "This link can’t be opened on this phone.",
   "documentOriginal": "Original notice (PDF)",
@@ -77,23 +69,15 @@
   "reportSend": "Send report",
   "reportSent": "Thank you. Your report has been sent to JobKibar.",
   "reportAlreadyKnown": "This notice has already been reported several times. JobKibar needs to check it.",
-  "filterCategory": "Category",
-  "filterType": "Notice type",
+  "filterType": "Type of opportunity",
   "filterOrganization": "Organisation",
   "anyOrganization": "All organisations",
   "removeOrganization": "Remove this organisation",
-  "filterLevel": "Education level",
-  "filterLevelHint": "For example: BEPC, Licence",
+  "filterLevel": "Level of education",
   "filterLocality": "City or town",
   "filterDeadline": "Deadline",
   "filterPublished": "Publication date",
-  "dateFrom": "From",
-  "dateTo": "Until",
-  "dateAny": "Any",
   "clearDate": "Clear date",
-  "dateOrderError": "The end date is before the start date.",
-  "clearFilters": "Clear",
-  "showResults": "Show notices",
   "referencesFailed": "Categories could not be loaded.",
   "organizationSearch": "Name or acronym",
   "organizationNone": "No organisation found.",
@@ -103,12 +87,11 @@
   "favoriteAdd": "Save this notice",
   "favoriteRemove": "Remove from saved notices",
   "favoritesNone": "No saved notices",
-  "favoritesNoneHint": "Tap the bookmark on a notice to find it here.",
+  "favoritesNoneHint": "Tap the heart on an offer to find it here.",
   "favoritesFull": "You have reached 200 saved notices. Remove some to save another.",
   "favoriteExpired": "Offer expired",
   "favoriteWithdrawn": "This notice was removed by JobKibar.",
   "searches": "My searches",
-  "searchSave": "Save this search",
   "searchSaveAction": "Save",
   "searchName": "Name of the search",
   "searchNameMissing": "Give this search a name.",
@@ -118,7 +101,7 @@
   "searchAlertShort": "Email alert",
   "searchAlertUnverified": "Verify your email address to receive your alerts.",
   "searchesNone": "No saved searches",
-  "searchesNoneHint": "Run a search, then tap “Save this search”.",
+  "searchesNoneHint": "Run a search in the offers, then tap “Create an alert”.",
   "searchesFull": "You have reached your maximum number of saved searches. Delete one to add another.",
   "searchDelete": "Delete",
   "searchDeleteQuestion": "Delete this search?",
@@ -179,5 +162,150 @@
   "premiumFree": "Reading notices, searching and documents stay free for everyone.",
   "adLabel": "Advertisement",
   "adMore": "Learn more",
-  "configurationError": "API address missing or invalid. The app must be built with JOBKIBAR_API_URL."
+  "configurationError": "API address missing or invalid. The app must be built with JOBKIBAR_API_URL.",
+  "tagline": "Jobs and opportunities at your fingertips.",
+  "welcomeTitle": "Find the best opportunities with ease",
+  "welcomeText": "Jobs, competitive exams, recruitment and internships across the AES.",
+  "welcomeStart": "Get started",
+  "tabHome": "Home",
+  "tabNotices": "Jobs",
+  "tabFavorites": "Favourites",
+  "tabAlerts": "Alerts",
+  "tabProfile": "Profile",
+  "menu": "Menu",
+  "greeting": "Hello! 👋",
+  "greetingName": "Hello {name}! 👋",
+  "@greetingName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeIntro": "Explore job offers and recruitment notices across the AES.",
+  "searchAction": "Search",
+  "tileJobs": "Jobs",
+  "tileContests": "Exams",
+  "tileInternships": "Internships",
+  "tileScholarships": "Grants",
+  "recentNotices": "Latest offers",
+  "seeAll": "See all",
+  "noticesTitle": "Job offers",
+  "sortRelevance": "Most relevant",
+  "filtersReset": "Reset",
+  "filtersApply": "Apply filters",
+  "filterAll": "All",
+  "filterSector": "Sector",
+  "anySector": "All sectors",
+  "anyType": "All types",
+  "anyLevel": "All levels",
+  "filterDomain": "Field",
+  "anyDomain": "All fields",
+  "anyDate": "Any date",
+  "dateToday": "Today",
+  "dateWeek": "Last 7 days",
+  "dateMonth": "Last 30 days",
+  "dateChoose": "Choose a period…",
+  "dateSince": "Since {date}",
+  "@dateSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dateUntil": "Until {date}",
+  "@dateUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dateBetween": "{from} to {to}",
+  "@dateBetween": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "verifiedOnly": "Verified offers only",
+  "verifiedAlways": "JobKibar checks every offer against its source before publishing it, so this filter is always on.",
+  "moreCriteria": "More criteria",
+  "validate": "Done",
+  "levelCep": "Primary certificate (CEP)",
+  "levelBepc": "Lower secondary (BEPC)",
+  "levelCapBep": "Vocational (CAP, BEP)",
+  "levelBac": "Baccalauréat",
+  "levelBac2": "Two years after Bac (BTS, DUT)",
+  "levelLicence": "Bachelor’s (Bac +3)",
+  "levelMaster": "Master’s (Bac +5)",
+  "levelDoctorat": "Doctorate",
+  "sectorAdministration": "Government",
+  "sectorPublicCompany": "State-owned company",
+  "sectorPrivateCompany": "Private company",
+  "sectorNgo": "NGOs and associations",
+  "sectorInternational": "International organisation",
+  "typeBourse": "Scholarship",
+  "tagRecruitment": "Recruitment",
+  "deadlineNone": "Not given",
+  "noticeVerified": "Verified offer",
+  "share": "Share",
+  "publishedOn": "Published: {date}",
+  "@publishedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "tabDescription": "Description",
+  "tabDocuments": "Files ({count})",
+  "@tabDocuments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tabContact": "Contact",
+  "documentsNone": "No file is attached to this offer.",
+  "downloadNotice": "Download the notice ({size})",
+  "@downloadNotice": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "applyWebsite": "Apply online",
+  "contactHint": "Any address or phone number to use when applying is given in the description or in the attached files.",
+  "factsTitle": "Key facts",
+  "alertCreate": "Create an alert",
+  "alertsNews": "New offers for you",
+  "alertsNewsNone": "No new offers for your alerts.",
+  "alertsUnseen": "{count, plural, =1{1 new offer} other{{count} new offers}}",
+  "@alertsUnseen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsGuest": "Create a free account to save your searches and get new offers.",
+  "favoritesGuest": "Create a free account to keep your favourite offers.",
+  "profileGuest": "Create a free account to keep favourites and get alerts. Browsing stays free.",
+  "nameLabel": "First name (optional)",
+  "nameEdit": "My first name",
+  "nameInfo": "It is only used to greet you on the home page. Leave it empty to remove it.",
+  "nameSave": "Save",
+  "nameSaved": "First name saved.",
+  "languageLabel": "Language",
+  "languageName": "English",
+  "adBadge": "Ad",
+  "filterCountry": "Country"
 }

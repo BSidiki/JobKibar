@@ -171,8 +171,23 @@ class ApiClient {
     );
   }
 
-  Future<SessionTokens> register(String email, String password) =>
-      _session('candidate/register', {'email': email, 'password': password});
+  Future<SessionTokens> register(
+    String email,
+    String password, {
+    String? name,
+  }) => _session('candidate/register', {
+    'email': email,
+    'password': password,
+    'fullName': ?name,
+  });
+
+  /// Un prénom vide efface le précédent.
+  Future<void> setName(String token, String name) => _call(
+    'PUT',
+    ['candidate', 'account', 'name'],
+    token: token,
+    body: {'fullName': name},
+  );
 
   Future<SessionTokens> signIn(String email, String password) =>
       _session('candidate/login', {'email': email, 'password': password});
@@ -299,6 +314,7 @@ class ApiClient {
       'country': [...?query.countries],
       'category': [...query.filters.categories],
       'type': [for (final type in query.filters.types) type.code],
+      'sector': [for (final sector in query.filters.sectors) sector.code],
       'organizationId': query.filters.organization?.id,
       'educationLevel': query.filters.educationLevel,
       'locality': query.filters.locality,
@@ -319,6 +335,18 @@ class ApiClient {
 
   Future<void> deleteSearch(String token, String id) =>
       _call('DELETE', ['candidate', 'saved-searches', id], token: token);
+
+  Future<CandidateNews> news(String token) async => _parse(
+    await _call('GET', ['candidate', 'saved-searches', 'news'], token: token),
+    CandidateNews.fromJson,
+  );
+
+  Future<void> markNewsSeen(String token) => _call('POST', [
+    'candidate',
+    'saved-searches',
+    'news',
+    'seen',
+  ], token: token);
 
   Future<SessionTokens> _session(String path, Json body) async => _parse(
     await _call('POST', ['auth', ...path.split('/')], body: body),

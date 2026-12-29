@@ -4,24 +4,26 @@ import '../data/account_controller.dart';
 import '../data/api_client.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
+import 'brand/icons.dart';
 import 'favorite_button.dart';
-import 'links.dart';
 import 'message_view.dart';
 import 'notice_card.dart';
-import 'notice_detail_page.dart';
+import 'sign_in_page.dart';
 
 /// Avis favoris, du plus récemment ajouté au plus ancien.
 class FavoritesPage extends StatefulWidget {
   const FavoritesPage({
     super.key,
-    required this.api,
     required this.account,
-    required this.openLink,
+    required this.onBack,
+    required this.onNotice,
   });
 
-  final ApiClient api;
   final AccountController account;
-  final OpenLink openLink;
+  final VoidCallback onBack;
+
+  /// Ouvre l'avis qui porte cet identifiant.
+  final ValueChanged<String> onNotice;
 
   @override
   State<FavoritesPage> createState() => _FavoritesPageState();
@@ -34,7 +36,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.account.signedIn) _load();
   }
 
   Future<void> _load() async {
@@ -80,32 +82,31 @@ class _FavoritesPageState extends State<FavoritesPage> {
     }
   }
 
-  void _openNotice(Favorite favorite) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => NoticeDetailPage(
-        api: widget.api,
-        account: widget.account,
-        noticeId: favorite.noticeId,
-        openLink: widget.openLink,
-      ),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final favorites = _favorites;
     final failure = _failure;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.favorites)),
+      appBar: AppBar(
+        leading: BackButton(onPressed: widget.onBack),
+        title: Text(l10n.favorites),
+      ),
       body: SafeArea(
-        child: failure != null
+        child: !widget.account.signedIn
+            ? MessageView(
+                icon: JkIcons.heart,
+                text: l10n.favoritesGuest,
+                actionLabel: l10n.registerTitle,
+                onAction: () => askToSignIn(context, widget.account),
+              )
+            : failure != null
             ? FailureView(failure: failure, onRetry: _load)
             : favorites == null
             ? const Center(child: CircularProgressIndicator())
             : favorites.isEmpty
             ? MessageView(
-                icon: Icons.bookmark_border,
+                icon: JkIcons.heart,
                 title: l10n.favoritesNone,
                 text: l10n.favoritesNoneHint,
               )
@@ -113,9 +114,9 @@ class _FavoritesPageState extends State<FavoritesPage> {
                 onRefresh: _load,
                 child: ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
                   itemCount: favorites.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) =>
+                      const Divider(indent: 16, endIndent: 16),
                   itemBuilder: (_, index) => _buildItem(l10n, favorites[index]),
                 ),
               ),
@@ -127,17 +128,14 @@ class _FavoritesPageState extends State<FavoritesPage> {
     final notice = favorite.notice;
     final removeButton = IconButton(
       tooltip: l10n.favoriteRemove,
-      icon: const Icon(Icons.delete_outline),
+      icon: const JkIcon(JkIcons.trash),
       onPressed: () => _remove(favorite),
     );
     if (notice == null) {
-      return Card.outlined(
-        margin: EdgeInsets.zero,
-        child: ListTile(
-          contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 6),
-          title: Text(l10n.favoriteWithdrawn),
-          trailing: removeButton,
-        ),
+      return ListTile(
+        contentPadding: const EdgeInsetsDirectional.only(start: 20, end: 8),
+        title: Text(l10n.favoriteWithdrawn),
+        trailing: removeButton,
       );
     }
     return NoticeCard(
@@ -147,7 +145,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
       action: favorite.open
           ? FavoriteButton(account: widget.account, noticeId: notice.id)
           : removeButton,
-      onTap: favorite.open ? () => _openNotice(favorite) : null,
+      onTap: favorite.open ? () => widget.onNotice(notice.id) : null,
     );
   }
 }

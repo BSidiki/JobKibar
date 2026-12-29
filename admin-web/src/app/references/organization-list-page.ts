@@ -5,6 +5,7 @@ import { ORGANIZATIONS_URL } from '../core/references';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { Pagination } from '../shared/pagination';
 import { ActiveBadge } from '../shared/active-badge';
+import { SECTOR_LABELS } from './labels';
 import { OrganizationDialog } from './organization-dialog';
 import { ReferenceList } from './reference-list';
 
@@ -16,6 +17,7 @@ import { ReferenceList } from './reference-list';
 })
 export class OrganizationListPage extends ReferenceList<Organization> {
   protected override readonly url = ORGANIZATIONS_URL;
+  protected readonly sectorLabels = SECTOR_LABELS;
 
   protected override sendActive(id: string, active: boolean) {
     return this.references.setOrganizationActive(id, active);

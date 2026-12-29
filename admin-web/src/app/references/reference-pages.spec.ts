@@ -27,6 +27,7 @@ const organization: Organization = {
   countryId: 'ml',
   countryCode: 'ML',
   websiteUrl: 'https://sante.exemple.test',
+  sector: 'ADMINISTRATION',
   active: true,
 };
 const source: Source = {
@@ -128,6 +129,7 @@ describe('Pages des organismes et des sources', () => {
       acronym: 'MS',
       countryId: 'ml',
       websiteUrl: 'https://sante.exemple.test',
+      sector: 'ADMINISTRATION',
       active: true,
     });
     await reply('GET', ORGANIZATIONS, page([corrected]));
