@@ -3,27 +3,34 @@ import 'dart:async';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/account_controller.dart';
 import '../data/api_client.dart';
 import '../data/models.dart';
 import '../data/notice_list_controller.dart';
 import '../data/notice_query.dart';
 import '../l10n/app_localizations.dart';
+import 'account_page.dart';
+import 'favorite_button.dart';
+import 'favorites_page.dart';
 import 'filter_page.dart';
 import 'links.dart';
 import 'message_view.dart';
 import 'notice_card.dart';
 import 'notice_detail_page.dart';
+import 'sign_in_page.dart';
 
 /// Accueil : recherche, choix des pays et liste des avis publiés.
 class NoticeListPage extends StatefulWidget {
   const NoticeListPage({
     super.key,
     required this.api,
+    required this.account,
     required this.openLink,
     required this.onToggleLanguage,
   });
 
   final ApiClient api;
+  final AccountController account;
   final OpenLink openLink;
   final VoidCallback onToggleLanguage;
 
@@ -96,12 +103,34 @@ class _NoticeListPageState extends State<NoticeListPage> {
       MaterialPageRoute(
         builder: (_) => NoticeDetailPage(
           api: widget.api,
+          account: widget.account,
           noticeId: notice.id,
           openLink: widget.openLink,
         ),
       ),
     );
   }
+
+  /// Demande d'abord de se connecter si nécessaire.
+  Future<void> _openWithAccount(Widget page) async {
+    final account = widget.account;
+    if (!account.signedIn && !await askToSignIn(context, account)) return;
+    if (!mounted) return;
+    await Navigator.of(context)
+        .push<void>(MaterialPageRoute(builder: (_) => page));
+  }
+
+  Future<void> _openAccount() async {
+    // Après l'inscription, la personne revient à sa recherche.
+    if (!widget.account.signedIn) {
+      await askToSignIn(context, widget.account);
+      return;
+    }
+    await _openWithAccount(AccountPage(account: widget.account));
+  }
+
+  Future<void> _refresh() =>
+      Future.wait([_controller.refresh(), widget.account.loadFavorites()]);
 
   bool _onScroll(ScrollNotification notification) {
     // Après un échec, la suite n'est redemandée que par le bouton « Réessayer ».
@@ -123,10 +152,30 @@ class _NoticeListPageState extends State<NoticeListPage> {
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
         actions: [
+          IconButton(
+            tooltip: l10n.favorites,
+            icon: const Icon(Icons.bookmarks_outlined),
+            onPressed: () => _openWithAccount(
+              FavoritesPage(
+                api: widget.api,
+                account: widget.account,
+                openLink: widget.openLink,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.account,
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: _openAccount,
+          ),
           TextButton(
             onPressed: widget.onToggleLanguage,
             style: TextButton.styleFrom(foregroundColor: Colors.white),
-            child: Text(l10n.changeLanguage),
+            // Trois boutons doivent tenir sur un petit écran, même en grands caractères.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: Text(l10n.changeLanguage),
+            ),
           ),
         ],
       ),
@@ -134,7 +183,7 @@ class _NoticeListPageState extends State<NoticeListPage> {
         child: ListenableBuilder(
           listenable: _controller,
           builder: (context, _) => RefreshIndicator(
-            onRefresh: _controller.refresh,
+            onRefresh: _refresh,
             child: NotificationListener<ScrollNotification>(
               onNotification: _onScroll,
               child: CustomScrollView(
@@ -292,6 +341,10 @@ class _NoticeListPageState extends State<NoticeListPage> {
           itemBuilder: (context, index) => NoticeCard(
             key: ValueKey(notices[index].id),
             notice: notices[index],
+            action: FavoriteButton(
+              account: widget.account,
+              noticeId: notices[index].id,
+            ),
             onTap: () => _openNotice(notices[index]),
           ),
         ),

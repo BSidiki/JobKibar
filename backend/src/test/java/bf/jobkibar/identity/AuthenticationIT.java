@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import bf.jobkibar.common.security.Roles;
+import bf.jobkibar.identity.domain.AccountType;
 import bf.jobkibar.identity.domain.AppUser;
 import bf.jobkibar.support.IntegrationTest;
 import org.junit.jupiter.api.DisplayName;
@@ -32,7 +33,7 @@ class AuthenticationIT extends IntegrationTest {
         mvc.perform(get("/api/v1/admin/countries").header("Authorization", "Bearer " + read(login, "$.accessToken")))
                 .andExpect(status().isOk());
 
-        AppUser admin = users.findByEmail(ADMIN_EMAIL).orElseThrow();
+        AppUser admin = users.findByTypeAndEmail(AccountType.ADMIN, ADMIN_EMAIL).orElseThrow();
         assertThat(admin.getPasswordHash()).startsWith("$2").doesNotContain(ADMIN_PASSWORD);
         assertThat(admin.getLastLoginAt()).isNotNull();
     }
@@ -88,7 +89,7 @@ class AuthenticationIT extends IntegrationTest {
         String expiredEmail = createUser(Roles.ADMIN_RECRUITMENT);
         String expired = refreshTokenOf(expiredEmail);
         jdbc.update("update refresh_token set expires_at = now() - interval '1 second' where user_id = ?",
-                users.findByEmail(expiredEmail).orElseThrow().getId());
+                users.findByTypeAndEmail(AccountType.ADMIN, expiredEmail).orElseThrow().getId());
         assertInvalidRefresh(refresh(expired));
 
         String disabledEmail = createUser(Roles.ADMIN_RECRUITMENT);
@@ -136,7 +137,7 @@ class AuthenticationIT extends IntegrationTest {
     }
 
     private void disable(String email) {
-        AppUser user = users.findByEmail(email).orElseThrow();
+        AppUser user = users.findByTypeAndEmail(AccountType.ADMIN, email).orElseThrow();
         user.disable();
         users.save(user);
     }

@@ -1,0 +1,221 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import 'api_client.dart';
+import 'models.dart';
+import 'session_store.dart';
+
+/// Compte candidat connecté et ses avis favoris. L'application reste utilisable sans compte.
+class AccountController extends ChangeNotifier {
+  AccountController(this._api, this._store);
+
+  /// Marge avant l'expiration annoncée du jeton d'accès.
+  static const _margin = Duration(seconds: 30);
+
+  final ApiClient _api;
+  final SessionStore _store;
+
+  String? _email;
+  String? _refreshToken;
+  String? _accessToken;
+  DateTime? _accessExpiry;
+  Future<String>? _renewal;
+  Set<String> _favorites = const {};
+  final Set<String> _changing = {};
+
+  /// Augmente à chaque changement : une liste demandée avant lui n'est plus à jour.
+  int _revision = 0;
+  bool _disposed = false;
+
+  bool get signedIn => _refreshToken != null;
+
+  /// `null` sans compte connecté.
+  String? get email => _email;
+
+  bool isFavorite(String noticeId) => _favorites.contains(noticeId);
+
+  /// Reprend la session de la dernière ouverture, même sans réseau.
+  Future<void> start() async {
+    try {
+      final saved = await _store.read();
+      if (saved == null || signedIn) return;
+      final json = jsonDecode(saved) as Json;
+      _email = json['email'] as String;
+      _refreshToken = json['refreshToken'] as String;
+    } on Object {
+      // Stockage illisible, par exemple après une restauration : il faut se reconnecter.
+      _email = null;
+      return;
+    }
+    _notify();
+    await loadFavorites();
+  }
+
+  Future<void> register(String email, String password) async =>
+      _open(await _api.register(email, password));
+
+  Future<void> signIn(String email, String password) async =>
+      _open(await _api.signIn(email, password));
+
+  Future<void> _open(SessionTokens tokens) async {
+    _favorites = const {};
+    _revision++;
+    await _accept(tokens);
+    _notify();
+    await loadFavorites();
+  }
+
+  /// Ferme la session sur ce téléphone, même hors ligne.
+  Future<void> signOut() async {
+    final token = _refreshToken;
+    await _close();
+    if (token == null) return;
+    try {
+      await _api.signOut(token);
+    } on ApiException {
+      // Le serveur garde la session jusqu'à son expiration, mais son jeton n'existe plus ici.
+    }
+  }
+
+  Future<void> changePassword(String current, String replacement) async =>
+      _accept(
+        await _authorized(
+          (token) => _api.changePassword(token, current, replacement),
+        ),
+      );
+
+  Future<void> deleteAccount(String password) async {
+    await _authorized((token) => _api.deleteAccount(token, password));
+    await _close();
+  }
+
+  /// Un échec est sans conséquence : seules les marques des favoris manquent jusqu'à l'actualisation.
+  Future<void> loadFavorites() async {
+    if (!signedIn) return;
+    final revision = _revision;
+    try {
+      final ids = await _authorized(_api.favoriteIds);
+      if (revision != _revision) return;
+      _favorites = ids;
+      _notify();
+    } on ApiException {
+      return;
+    }
+  }
+
+  Future<List<Favorite>> favorites() async {
+    final all = <Favorite>[];
+    PageOf<Favorite> page;
+    var index = 0;
+    do {
+      final current = index++;
+      page = await _authorized((token) => _api.favorites(token, current));
+      all.addAll(page.content);
+    } while (page.hasNext);
+    return all;
+  }
+
+  /// Le changement s'affiche aussitôt, et s'annule si le serveur le refuse.
+  Future<void> setFavorite(String noticeId, bool favorite) async {
+    if (!_changing.add(noticeId)) return;
+    final before = isFavorite(noticeId);
+    _mark(noticeId, favorite);
+    try {
+      await _authorized((token) => _api.setFavorite(token, noticeId, favorite));
+    } on ApiException {
+      if (signedIn) _mark(noticeId, before);
+      rethrow;
+    } finally {
+      _changing.remove(noticeId);
+    }
+  }
+
+  void _mark(String noticeId, bool favorite) {
+    _revision++;
+    _favorites = {
+      ..._favorites.where((id) => id != noticeId),
+      if (favorite) noticeId,
+    };
+    _notify();
+  }
+
+  /// Appelle l'API avec un jeton valable, renouvelé si le serveur l'a retiré.
+  Future<T> _authorized<T>(Future<T> Function(String token) call) async {
+    final token = await _validToken();
+    try {
+      return await call(token);
+    } on ApiException catch (error) {
+      if (error.failure != ApiFailure.unauthorized) rethrow;
+      if (_accessToken == token) _accessToken = null;
+      return call(await _validToken());
+    }
+  }
+
+  Future<String> _validToken() {
+    final token = _accessToken;
+    if (token != null && DateTime.now().isBefore(_accessExpiry!)) {
+      return Future.value(token);
+    }
+    // Jamais deux renouvellements à la fois : le serveur y verrait un jeton volé.
+    return _renewal ??= _renew().whenComplete(() => _renewal = null);
+  }
+
+  Future<String> _renew() async {
+    final used = _refreshToken;
+    if (used == null) throw const ApiException(ApiFailure.unauthorized);
+    final SessionTokens tokens;
+    try {
+      tokens = await _api.renew(used);
+    } on ApiException catch (error) {
+      if (error.failure == ApiFailure.unauthorized && _refreshToken == used) {
+        await _close();
+      }
+      rethrow;
+    }
+    // Déconnexion ou autre compte pendant l'attente.
+    if (_refreshToken != used) {
+      throw const ApiException(ApiFailure.unauthorized);
+    }
+    await _accept(tokens);
+    return tokens.accessToken;
+  }
+
+  Future<void> _accept(SessionTokens tokens) {
+    _email = tokens.email;
+    _refreshToken = tokens.refreshToken;
+    _accessToken = tokens.accessToken;
+    _accessExpiry = DateTime.now().add(tokens.lifetime - _margin);
+    return _save(
+      jsonEncode({'email': tokens.email, 'refreshToken': tokens.refreshToken}),
+    );
+  }
+
+  Future<void> _close() {
+    _email = null;
+    _refreshToken = null;
+    _accessToken = null;
+    _favorites = const {};
+    _revision++;
+    _notify();
+    return _save(null);
+  }
+
+  Future<void> _save(String? value) async {
+    try {
+      await _store.write(value);
+    } on Exception {
+      // Sans stockage, la session vaut jusqu'à la fermeture de l'application.
+    }
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

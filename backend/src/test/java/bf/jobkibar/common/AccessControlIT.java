@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import bf.jobkibar.common.security.JwtProperties;
 import bf.jobkibar.common.security.Roles;
+import bf.jobkibar.identity.domain.AccountType;
 import bf.jobkibar.identity.domain.AppUser;
 import bf.jobkibar.support.IntegrationTest;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -118,7 +119,7 @@ class AccessControlIT extends IntegrationTest {
     }
 
     private String token(String secret, String issuer, Instant expiresAt) throws Exception {
-        AppUser admin = users.findByEmail(ADMIN_EMAIL).orElseThrow();
+        AppUser admin = users.findByTypeAndEmail(AccountType.ADMIN, ADMIN_EMAIL).orElseThrow();
         SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), new JWTClaimsSet.Builder()
                 .issuer(issuer)
                 .subject(admin.getId().toString())

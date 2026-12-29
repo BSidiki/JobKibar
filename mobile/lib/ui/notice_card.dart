@@ -6,10 +6,22 @@ import 'deadline_text.dart';
 import 'formats.dart';
 
 class NoticeCard extends StatelessWidget {
-  const NoticeCard({super.key, required this.notice, required this.onTap});
+  const NoticeCard({
+    super.key,
+    required this.notice,
+    required this.action,
+    this.expired = false,
+    this.onTap,
+  });
 
   final NoticeSummary notice;
-  final VoidCallback onTap;
+
+  /// Bouton en haut à droite.
+  final Widget action;
+
+  /// Remplace la date limite par la mention « Offre expirée ».
+  final bool expired;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -39,18 +51,29 @@ class NoticeCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 6, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                translated?.title ?? notice.title,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  height: 1.3,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(
+                        translated?.title ?? notice.title,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ),
+                  action,
+                ],
               ),
               if (translated != null) ...[
                 const SizedBox(height: 2),
@@ -71,7 +94,13 @@ class NoticeCard extends StatelessWidget {
                 style: muted,
               ),
               const SizedBox(height: 10),
-              DeadlineText(notice.deadline),
+              if (expired)
+                Text(
+                  l10n.favoriteExpired,
+                  style: muted?.copyWith(fontWeight: FontWeight.w600),
+                )
+              else
+                DeadlineText(notice.deadline),
             ],
           ),
         ),

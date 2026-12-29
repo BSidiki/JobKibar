@@ -5,6 +5,7 @@ import bf.jobkibar.identity.application.LoginRequest;
 import bf.jobkibar.identity.application.LoginThrottle;
 import bf.jobkibar.identity.application.RefreshRequest;
 import bf.jobkibar.identity.application.TokenResponse;
+import bf.jobkibar.identity.domain.AccountType;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,13 +36,14 @@ public class AuthController {
     @Operation(summary = "Connecter un administrateur",
             description = "Après plusieurs échecs, répond 429 avec le délai d'attente dans l'en-tête Retry-After.")
     public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
-        return uncached(loginThrottle.guard(
-                http.getRemoteAddr(), request.email(), () -> authService.login(request)));
+        return uncached(loginThrottle.guard(AccountType.ADMIN, http.getRemoteAddr(), request.email(),
+                () -> authService.login(AccountType.ADMIN, request)));
     }
 
     @PostMapping("/refresh")
     @Operation(summary = "Renouveler les jetons",
-            description = "Le jeton transmis devient inutilisable. Le réutiliser révoque toute la session.")
+            description = "Le jeton transmis devient inutilisable. Le réutiliser révoque toute la session. "
+                    + "Exception pour un candidat : l'ancien jeton est repris tant que le nouveau n'a pas servi.")
     public ResponseEntity<TokenResponse> refresh(@Valid @RequestBody RefreshRequest request) {
         return uncached(authService.refresh(request));
     }

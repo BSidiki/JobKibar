@@ -4,6 +4,20 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:jobkibar/data/api_client.dart';
+import 'package:jobkibar/data/session_store.dart';
+
+/// Stockage de session en mémoire.
+class MemorySessionStore implements SessionStore {
+  MemorySessionStore([this.value]);
+
+  String? value;
+
+  @override
+  Future<String?> read() async => value;
+
+  @override
+  Future<void> write(String? value) async => this.value = value;
+}
 
 /// API simulée : mêmes chemins et mêmes champs que docs/development/API.md.
 class FakeApi {
@@ -24,6 +38,19 @@ class FakeApi {
   /// Contenu renvoyé pour tout document, et taille annoncée dans l'avis.
   List<int> document = utf8.encode('%PDF-1.4');
   int documentSize = 8;
+
+  /// Mot de passe de chaque compte candidat.
+  final Map<String, String> accounts = {};
+  final List<String> favorites = [];
+
+  /// Avis favoris dont la date limite est passée, ou retirés par JobKibar.
+  final Set<String> expired = {};
+  final Set<String> withdrawn = {};
+
+  /// Seuls jetons acceptés ; chaque connexion ou renouvellement les remplace.
+  String? accessToken;
+  String? refreshToken;
+  int _tokens = 0;
 
   /// Corps des signalements acceptés.
   final List<Object?> reports = [];
@@ -47,6 +74,15 @@ class FakeApi {
     if (status == 0) throw http.ClientException('hors ligne');
     if (status != null) return http.Response('{}', status);
     final segments = uri.pathSegments;
+    if (segments case ['api', 'v1', 'auth', ...final path]) {
+      return _auth(path.join('/'), jsonDecode(request.body) as Map);
+    }
+    if (segments case ['api', 'v1', 'candidate' || 'account', ...]) {
+      if (request.headers['Authorization'] != 'Bearer $accessToken') {
+        return http.Response('{}', 401);
+      }
+      return _account(request);
+    }
     return switch (segments) {
       ['api', 'v1', 'public', 'countries'] => _page(uri, [
         _reference('BF', 'Burkina Faso', 'Burkina Faso'),
@@ -104,6 +140,82 @@ class FakeApi {
     };
   }
 
+  http.Response _auth(String path, Map<Object?, Object?> body) {
+    final email = body['email'] as String?;
+    final password = body['password'] as String?;
+    switch (path) {
+      case 'candidate/register':
+        if (accounts.containsKey(email)) return http.Response('{}', 409);
+        accounts[email!] = password!;
+        return _session(email, 201);
+      case 'candidate/login':
+        if (accounts[email] != password) return http.Response('{}', 401);
+        return _session(email!);
+      case 'refresh':
+        if (body['refreshToken'] != refreshToken) {
+          return http.Response('{}', 401);
+        }
+        return _session(accounts.keys.single);
+      case 'logout':
+        refreshToken = null;
+        return http.Response('', 204);
+    }
+    return http.Response('{}', 404);
+  }
+
+  http.Response _session(String email, [int status = 200]) {
+    _tokens++;
+    accessToken = 'acces-$_tokens';
+    refreshToken = 'renouvellement-$_tokens';
+    return _json({
+      'accessToken': accessToken,
+      'refreshToken': refreshToken,
+      'expiresIn': 900,
+      'user': {'email': email},
+    }, status);
+  }
+
+  http.Response _account(http.Request request) {
+    final email = accounts.keys.single;
+    final body = request.body.isEmpty ? null : jsonDecode(request.body) as Map;
+    switch (request.url.pathSegments.skip(2).toList()) {
+      case ['account', 'password']:
+        if (body!['currentPassword'] != accounts[email]) return _wrongPassword;
+        accounts[email] = body['newPassword'] as String;
+        return _session(email);
+      case ['candidate', 'account', 'deletion']:
+        if (body!['password'] != accounts[email]) return _wrongPassword;
+        accounts.clear();
+        return http.Response('', 204);
+      case ['candidate', 'favorites', 'ids']:
+        return _json({'noticeIds': favorites});
+      case ['candidate', 'favorites']:
+        return _page(request.url, [
+          for (final id in favorites)
+            {
+              'noticeId': id,
+              'availability': withdrawn.contains(id)
+                  ? 'RETIRE'
+                  : expired.contains(id)
+                  ? 'EXPIRE'
+                  : 'OUVERT',
+              'notice': withdrawn.contains(id) ? null : notice(int.parse(id)),
+            },
+        ]);
+      case ['candidate', 'favorites', final id]:
+        favorites.remove(id);
+        if (request.method == 'PUT') favorites.insert(0, id);
+        return http.Response('', 204);
+    }
+    return http.Response('{}', 404);
+  }
+
+  static http.Response get _wrongPassword => _json({
+    'errors': [
+      {'code': 'WrongPassword'},
+    ],
+  }, 400);
+
   static Map<String, Object?> _reference(String code, String fr, String en) => {
     'code': code,
     'nameFr': fr,
@@ -143,6 +255,6 @@ class FakeApi {
     });
   }
 
-  static http.Response _json(Object body) =>
-      http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
+  static http.Response _json(Object body, [int status = 200]) =>
+      http.Response.bytes(utf8.encode(jsonEncode(body)), status);
 }

@@ -8,11 +8,13 @@ import 'fake_api.dart';
 void main() {
   late FakeApi api;
   late List<Uri> opened;
+  late MemorySessionStore store;
   String? savedLanguage;
 
   setUp(() {
     api = FakeApi();
     opened = [];
+    store = MemorySessionStore();
     savedLanguage = null;
   });
 
@@ -25,6 +27,7 @@ void main() {
     await tester.pumpWidget(
       JobKibarApp(
         api: configured ? api.client : null,
+        sessionStore: store,
         initialLanguage: language,
         onLanguageChanged: (code) => savedLanguage = code,
         openLink: (uri) async {

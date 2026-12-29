@@ -1,5 +1,6 @@
 package bf.jobkibar.identity.infrastructure;
 
+import bf.jobkibar.identity.domain.AccountType;
 import bf.jobkibar.identity.domain.AppRole;
 import bf.jobkibar.identity.domain.AppUser;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -15,6 +16,10 @@ public final class UserSpecifications {
     private static final char ESCAPE = '\\';
 
     private UserSpecifications() {
+    }
+
+    public static Specification<AppUser> hasType(AccountType type) {
+        return (root, query, cb) -> cb.equal(root.get("type"), type);
     }
 
     /** Fragment du nom ou de l'e-mail, sans tenir compte de la casse ni des accents. */

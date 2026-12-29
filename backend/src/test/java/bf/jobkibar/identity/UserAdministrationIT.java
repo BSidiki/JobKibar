@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import bf.jobkibar.common.security.Roles;
+import bf.jobkibar.identity.domain.AccountType;
 import bf.jobkibar.support.IntegrationTest;
 import java.util.List;
 import java.util.UUID;
@@ -241,7 +242,7 @@ class UserAdministrationIT extends IntegrationTest {
     }
 
     private UUID idOf(String email) {
-        return users.findByEmail(email).orElseThrow().getId();
+        return users.findByTypeAndEmail(AccountType.ADMIN, email).orElseThrow().getId();
     }
 
     private static String newEmail() {

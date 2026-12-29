@@ -1,8 +1,11 @@
 package bf.jobkibar.identity.domain;
 
 import bf.jobkibar.common.audit.AuditableEntity;
+import bf.jobkibar.common.security.Roles;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
@@ -18,13 +21,18 @@ import org.hibernate.annotations.BatchSize;
 @Table(name = "app_user")
 public class AppUser extends AuditableEntity {
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_type", nullable = false, updatable = false)
+    private AccountType type = AccountType.ADMIN;
+
     @Column(nullable = false)
     private String email;
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
-    @Column(name = "full_name", nullable = false)
+    /** Absent d'un compte candidat. */
+    @Column(name = "full_name")
     private String fullName;
 
     @Column(nullable = false)
@@ -49,11 +57,20 @@ public class AppUser extends AuditableEntity {
     protected AppUser() {
     }
 
+    /** Compte administrateur. */
     public AppUser(String email, String passwordHash, String fullName, Set<AppRole> roles) {
         this.email = normalizeEmail(email);
         this.passwordHash = passwordHash;
         this.fullName = fullName.strip();
         this.roles.addAll(roles);
+    }
+
+    public static AppUser candidate(String email, String passwordHash) {
+        AppUser user = new AppUser();
+        user.type = AccountType.CANDIDATE;
+        user.email = normalizeEmail(email);
+        user.passwordHash = passwordHash;
+        return user;
     }
 
     /** Forme unique sous laquelle un e-mail est enregistré et recherché. */
@@ -110,8 +127,16 @@ public class AppUser extends AuditableEntity {
         return Set.copyOf(roles);
     }
 
+    /** Un candidat ne porte que son propre rôle, quoi que contienne la base. */
     public List<String> getRoleCodes() {
+        if (type == AccountType.CANDIDATE) {
+            return List.of(Roles.CANDIDATE);
+        }
         return roles.stream().map(AppRole::getCode).sorted().toList();
+    }
+
+    public AccountType getType() {
+        return type;
     }
 
     public String getEmail() {

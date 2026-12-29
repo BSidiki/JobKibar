@@ -185,6 +185,39 @@ class NoticeDetail extends NoticeSummary {
   final NoticeTranslation? translation;
 }
 
+/// Avis favori. [notice] est absent si l'avis a été retiré.
+class Favorite {
+  Favorite.fromJson(Json json)
+    : noticeId = json['noticeId'] as String,
+      open = json['availability'] == 'OUVERT',
+      notice = switch (json['notice']) {
+        final Json value => NoticeSummary.fromJson(value),
+        _ => null,
+      };
+
+  final String noticeId;
+
+  /// Faux si l'avis a expiré ou a été retiré : sa fiche ne s'ouvre plus.
+  final bool open;
+  final NoticeSummary? notice;
+}
+
+/// Jetons remis à la connexion et à chaque renouvellement.
+class SessionTokens {
+  SessionTokens.fromJson(Json json)
+    : accessToken = json['accessToken'] as String,
+      refreshToken = json['refreshToken'] as String,
+      lifetime = Duration(seconds: json['expiresIn'] as int),
+      email = (json['user'] as Json)['email'] as String;
+
+  final String accessToken;
+  final String refreshToken;
+
+  /// Durée du jeton d'accès.
+  final Duration lifetime;
+  final String email;
+}
+
 class PageOf<T> {
   const PageOf({
     required this.content,

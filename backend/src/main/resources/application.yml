@@ -68,6 +68,7 @@ jobkibar:
       issuer: jobkibar-api
       access-token-ttl: ${JOBKIBAR_JWT_ACCESS_TTL:PT15M}
       refresh-token-ttl: ${JOBKIBAR_JWT_REFRESH_TTL:P7D}
+      candidate-refresh-token-ttl: ${JOBKIBAR_JWT_CANDIDATE_REFRESH_TTL:P90D}
     bootstrap-admin:
       email: ${JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL:}
       password: ${JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD:}

@@ -4,9 +4,14 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-/** Paramètres des jetons. Une configuration invalide empêche le démarrage. */
+/**
+ * Paramètres des jetons. Une configuration invalide empêche le démarrage.
+ *
+ * @param candidateRefreshTokenTtl durée sans ouvrir l'application après laquelle un candidat doit se reconnecter
+ */
 @ConfigurationProperties("jobkibar.security.jwt")
-public record JwtProperties(String secret, String issuer, Duration accessTokenTtl, Duration refreshTokenTtl) {
+public record JwtProperties(String secret, String issuer, Duration accessTokenTtl, Duration refreshTokenTtl,
+        Duration candidateRefreshTokenTtl) {
 
     private static final int MIN_SECRET_BYTES = 32;
 
@@ -17,6 +22,7 @@ public record JwtProperties(String secret, String issuer, Duration accessTokenTt
         }
         requirePositive(accessTokenTtl, "JOBKIBAR_JWT_ACCESS_TTL");
         requirePositive(refreshTokenTtl, "JOBKIBAR_JWT_REFRESH_TTL");
+        requirePositive(candidateRefreshTokenTtl, "JOBKIBAR_JWT_CANDIDATE_REFRESH_TTL");
     }
 
     private static void requirePositive(Duration duration, String variable) {
@@ -29,6 +35,7 @@ public record JwtProperties(String secret, String issuer, Duration accessTokenTt
     @Override
     public String toString() {
         return "JwtProperties[issuer=" + issuer + ", accessTokenTtl=" + accessTokenTtl
-                + ", refreshTokenTtl=" + refreshTokenTtl + "]";
+                + ", refreshTokenTtl=" + refreshTokenTtl
+                + ", candidateRefreshTokenTtl=" + candidateRefreshTokenTtl + "]";
     }
 }

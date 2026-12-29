@@ -44,6 +44,7 @@ $octets = New-Object byte[] 32
 | `JOBKIBAR_STORAGE_PORT` | Port local du stockage, 19000 par défaut ; le même que dans `_ENDPOINT` |
 | `JOBKIBAR_JWT_SECRET` | Clé de signature, 32 caractères au moins |
 | `JOBKIBAR_JWT_ACCESS_TTL`, `JOBKIBAR_JWT_REFRESH_TTL` | Durées de vie des jetons (`PT15M`, `P7D`) |
+| `JOBKIBAR_JWT_CANDIDATE_REFRESH_TTL` | Durée de la session d'un candidat, prolongée à chaque usage (`P90D`) |
 | `JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL`, `_PASSWORD`, `_NAME` | Premier administrateur (étape 5) |
 | `JOBKIBAR_COLLECTOR_KEY` | Clé du programme de collecte, 32 caractères au moins ; vide : collecte fermée (voir [COLLECTION.md](COLLECTION.md)) |
 | `JOBKIBAR_COLLECTOR_DAILY_LIMIT` | Brouillons acceptés de la collecte par 24 heures ; 200 par défaut |

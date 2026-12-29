@@ -37,6 +37,10 @@ public class RefreshToken {
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
+    /** Jeton remis en échange de celui-ci. */
+    @Column(name = "successor_id")
+    private UUID successorId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -61,6 +65,15 @@ public class RefreshToken {
 
     public void revoke(Instant at) {
         this.revokedAt = at;
+    }
+
+    /** Un successeur remplace le précédent, par exemple quand la réponse qui le portait s'est perdue. */
+    public void replaceWith(RefreshToken successor) {
+        this.successorId = successor.id;
+    }
+
+    public UUID getSuccessorId() {
+        return successorId;
     }
 
     public AppUser getUser() {
