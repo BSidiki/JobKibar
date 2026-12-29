@@ -7,18 +7,33 @@ import 'package:http/http.dart' as http;
 import 'models.dart';
 import 'notice_query.dart';
 
-enum ApiFailure { offline, notFound, conflict, busy, server }
+enum ApiFailure {
+  offline,
+
+  /// Saisie refusée ; [ApiException.reason] dit pourquoi.
+  invalid,
+
+  /// Identifiants refusés, ou session terminée.
+  unauthorized,
+  notFound,
+  conflict,
+  busy,
+  server,
+}
 
 class ApiException implements Exception {
-  const ApiException(this.failure);
+  const ApiException(this.failure, {this.reason});
 
   final ApiFailure failure;
+
+  /// Code du premier champ refusé, par exemple `WrongPassword`.
+  final String? reason;
 
   @override
   String toString() => 'ApiException(${failure.name})';
 }
 
-/// Consultation publique et signalements, sans compte.
+/// Accès à l'API. La session est gérée par `AccountController`, qui fournit les jetons.
 class ApiClient {
   ApiClient(
     this.baseUrl, {
@@ -61,7 +76,7 @@ class ApiClient {
       _get(['notices', id], const {}, NoticeDetail.fromJson);
 
   Uri documentUri(String noticeId, String documentId) =>
-      _uri(['notices', noticeId, 'documents', documentId]);
+      _uri(['public', 'notices', noticeId, 'documents', documentId]);
 
   /// Contenu d'un PDF d'origine. Sur un réseau lent, seul un silence de [timeout] interrompt la lecture.
   Future<Uint8List> document(
@@ -105,22 +120,80 @@ class ApiClient {
     ReportReason reason,
     String message,
   ) async {
-    final body = jsonEncode({
-      'reason': reason.code,
-      'message': message.isEmpty ? null : message,
-    });
-    await _send(
-      () => _http.post(
-        _uri(['notices', noticeId, 'reports']),
-        headers: const {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: body,
-      ),
-      expectedStatus: 204,
+    await _call(
+      'POST',
+      ['public', 'notices', noticeId, 'reports'],
+      body: {
+        'reason': reason.code,
+        'message': message.isEmpty ? null : message,
+      },
     );
   }
+
+  Future<SessionTokens> register(String email, String password) =>
+      _session('candidate/register', {'email': email, 'password': password});
+
+  Future<SessionTokens> signIn(String email, String password) =>
+      _session('candidate/login', {'email': email, 'password': password});
+
+  /// Chaque jeton de renouvellement ne sert qu'une fois.
+  Future<SessionTokens> renew(String refreshToken) =>
+      _session('refresh', {'refreshToken': refreshToken});
+
+  Future<void> signOut(String refreshToken) =>
+      _call('POST', ['auth', 'logout'], body: {'refreshToken': refreshToken});
+
+  /// Retire tous les jetons précédents, y compris [token].
+  Future<SessionTokens> changePassword(
+    String token,
+    String current,
+    String replacement,
+  ) async => _parse(
+    await _call(
+      'POST',
+      ['account', 'password'],
+      token: token,
+      body: {'currentPassword': current, 'newPassword': replacement},
+    ),
+    SessionTokens.fromJson,
+  );
+
+  Future<void> deleteAccount(String token, String password) => _call(
+    'POST',
+    ['candidate', 'account', 'deletion'],
+    token: token,
+    body: {'password': password},
+  );
+
+  Future<Set<String>> favoriteIds(String token) async => _parse(
+    await _call('GET', ['candidate', 'favorites', 'ids'], token: token),
+    (json) => {for (final id in json['noticeIds'] as List) id as String},
+  );
+
+  Future<PageOf<Favorite>> favorites(String token, int page) async => _parse(
+    await _call(
+      'GET',
+      ['candidate', 'favorites'],
+      token: token,
+      parameters: {
+        'page': ['$page'],
+        'size': ['$_maxPageSize'],
+      },
+    ),
+    (json) => PageOf.fromJson(json, Favorite.fromJson),
+  );
+
+  Future<void> setFavorite(String token, String noticeId, bool favorite) =>
+      _call(favorite ? 'PUT' : 'DELETE', [
+        'candidate',
+        'favorites',
+        noticeId,
+      ], token: token);
+
+  Future<SessionTokens> _session(String path, Json body) async => _parse(
+    await _call('POST', ['auth', ...path.split('/')], body: body),
+    SessionTokens.fromJson,
+  );
 
   Future<List<Reference>> _references(String path) => _get(
     [path],
@@ -138,7 +211,6 @@ class ApiClient {
       ...baseUrl.pathSegments.where((segment) => segment.isNotEmpty),
       'api',
       'v1',
-      'public',
       ...path,
     ],
     queryParameters: parameters.isEmpty ? null : parameters,
@@ -148,13 +220,12 @@ class ApiClient {
     List<String> path,
     Map<String, List<String>> parameters,
     T Function(Json) parse,
-  ) async {
-    final response = await _send(
-      () => _http.get(
-        _uri(path, parameters),
-        headers: const {'Accept': 'application/json'},
-      ),
-    );
+  ) async => _parse(
+    await _call('GET', ['public', ...path], parameters: parameters),
+    parse,
+  );
+
+  static T _parse<T>(http.Response response, T Function(Json) parse) {
     try {
       return parse(jsonDecode(utf8.decode(response.bodyBytes)) as Json);
     } on FormatException {
@@ -165,22 +236,50 @@ class ApiClient {
     }
   }
 
-  Future<http.Response> _send(
-    Future<http.Response> Function() request, {
-    int expectedStatus = 200,
+  Future<http.Response> _call(
+    String method,
+    List<String> path, {
+    Map<String, List<String>> parameters = const {},
+    String? token,
+    Json? body,
   }) async {
+    final request = http.Request(method, _uri(path, parameters))
+      ..headers['Accept'] = 'application/json';
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
+    if (body != null) {
+      request
+        ..headers['Content-Type'] = 'application/json'
+        ..body = jsonEncode(body);
+    }
     final http.Response response;
     try {
-      response = await request().timeout(timeout);
+      response = await _http
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(timeout);
     } on Exception {
       // Pas de réseau, serveur injoignable, délai dépassé ou certificat refusé.
       throw const ApiException(ApiFailure.offline);
     }
-    if (response.statusCode == expectedStatus) return response;
-    throw ApiException(_failureOf(response.statusCode));
+    if (const {200, 201, 204}.contains(response.statusCode)) return response;
+    throw ApiException(
+      _failureOf(response.statusCode),
+      reason: response.statusCode == 400 ? _reasonOf(response) : null,
+    );
+  }
+
+  static String? _reasonOf(http.Response response) {
+    try {
+      final json = jsonDecode(utf8.decode(response.bodyBytes)) as Json;
+      return ((json['errors'] as List).first as Json)['code'] as String;
+    } on Object {
+      return null;
+    }
   }
 
   static ApiFailure _failureOf(int statusCode) => switch (statusCode) {
+    400 => ApiFailure.invalid,
+    401 => ApiFailure.unauthorized,
     404 => ApiFailure.notFound,
     409 => ApiFailure.conflict,
     429 => ApiFailure.busy,

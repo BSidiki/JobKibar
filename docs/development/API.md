@@ -11,6 +11,10 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/auth/login` | Public |
 | POST | `/api/v1/auth/refresh` | Public, avec un jeton de renouvellement |
 | POST | `/api/v1/auth/logout` | Public, avec un jeton de renouvellement |
+| POST | `/api/v1/auth/candidate/register`, `/login` | Public : compte candidat |
+| POST | `/api/v1/candidate/account/deletion` | Candidat |
+| GET | `/api/v1/candidate/favorites`, `/ids` | Candidat |
+| PUT, DELETE | `/api/v1/candidate/favorites/{noticeId}` | Candidat |
 | POST | `/api/v1/account/password` | Toute personne connectée |
 | GET | `/api/v1/public/countries` | Public |
 | GET | `/api/v1/public/categories` | Public |
@@ -84,12 +88,42 @@ révoquée ; le dernier jeton d'accès reste valable jusqu'à son expiration, 15
 ### Changer son mot de passe
 
 `POST /api/v1/account/password` avec `{"currentPassword": "...", "newPassword": "..."}` : 12 caractères au moins, 72 octets
-au plus, différent de l'actuel. La réponse a le format de la connexion : remplacer **les deux** jetons, car tous les
+au plus, différent de l'actuel (8 caractères au moins pour un candidat). La réponse a le format de la connexion : remplacer **les deux** jetons, car tous les
 précédents sont retirés et les autres sessions fermées. Un mot de passe actuel incorrect donne 400 sur le champ
 `currentPassword`, et compte dans la limite des échecs de connexion.
 
 Si `mustChangePassword` vaut `true`, le mot de passe est provisoire : les jetons n'ouvrent que cette route, et
 l'administration répond 403.
+
+## Comptes candidats
+
+`POST /api/v1/auth/candidate/register` et `/login` reçoivent `{"email": "...", "password": "..."}` et répondent comme la
+connexion d'un administrateur, avec `"roles": ["CANDIDATE"]` et `fullName` à `null`. Renouvellement, déconnexion et
+changement de mot de passe utilisent les mêmes routes que les administrateurs.
+
+- Mot de passe : 8 caractères au moins, 72 octets au plus. Un refus porte le code `PasswordPolicy` dans `errors`.
+- 409 si l'adresse a déjà un compte candidat. Un compte administrateur avec la même adresse est sans rapport.
+- 429 après 30 inscriptions en une heure, 5 échecs de connexion sur un compte ou 100 au total depuis la même adresse IP.
+- L'adresse e-mail n'est pas vérifiée et un mot de passe oublié ne peut pas être remplacé : il faut un service d'envoi.
+- Si la réponse d'un renouvellement s'est perdue, renvoyer le même jeton : il est repris tant que son successeur n'a pas
+  servi. Cette tolérance ne vaut que pour les candidats.
+
+`POST /api/v1/candidate/account/deletion` avec `{"password": "..."}` efface aussitôt le compte, ses sessions et ses favoris.
+Réponse 204, ou 400 avec le code `WrongPassword`.
+
+### Favoris
+
+`PUT` et `DELETE /api/v1/candidate/favorites/{noticeId}` répondent 204, y compris si l'avis est déjà favori ou déjà retiré.
+Seul un avis publié et ouvert peut être ajouté (404 sinon), dans la limite de 200 (409).
+
+`GET /api/v1/candidate/favorites/ids` renvoie `{"noticeIds": ["..."]}`, pour marquer les avis d'une liste.
+`GET /api/v1/candidate/favorites` est paginé, du plus récemment ajouté au plus ancien :
+
+```json
+{"noticeId": "...", "addedAt": "2026-12-29T13:00:00Z", "availability": "OUVERT", "notice": {"title": "..."}}
+```
+
+`availability` vaut `OUVERT`, `EXPIRE` (résumé seulement : la fiche n'est plus servie) ou `RETIRE` (`notice` est `null`).
 
 ## Comptes administrateurs
 
@@ -305,7 +339,7 @@ sur `code`, qui est stable.
 | 404 | `NOT_FOUND` | Ressource ou route introuvable |
 | 405, 406, 415 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | Requête incompatible |
 | 413 | `PAYLOAD_TOO_LARGE` | Fichier de plus de 10 Mo |
-| 409 | `CONFLICT` | Doublon, contrainte d'intégrité, version périmée, action impossible au statut actuel, ou avis déjà très signalé |
-| 429 | `TOO_MANY_REQUESTS` | Trop d'échecs de connexion ou de signalements, ou limite quotidienne de la collecte atteinte ; voir `Retry-After` |
+| 409 | `CONFLICT` | Doublon, contrainte d'intégrité, version périmée, action impossible au statut actuel, avis déjà très signalé, ou 200 favoris atteints |
+| 429 | `TOO_MANY_REQUESTS` | Trop d'échecs de connexion, d'inscriptions ou de signalements, ou limite quotidienne de la collecte atteinte ; voir `Retry-After` |
 | 500 | `INTERNAL_ERROR` | Erreur interne, détaillée uniquement dans les journaux |
 | 503 | `SERVICE_UNAVAILABLE` | Stockage des PDF injoignable ou non configuré |

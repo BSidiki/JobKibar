@@ -44,7 +44,7 @@ class NoticeReportIT extends IntegrationTest {
     @BeforeEach
     void prepare() throws Exception {
         bearer = bearerFor(Roles.ADMIN_RECRUITMENT);
-        noticeId = insertNotice("PUBLIE", "null");
+        noticeId = insertNotice("Avis signalé", "PUBLIE", "null");
     }
 
     @Test
@@ -84,8 +84,8 @@ class NoticeReportIT extends IntegrationTest {
     @Test
     @DisplayName("Un avis qui n'est pas visible du public ne peut pas être signalé")
     void refusesHiddenNotices() throws Exception {
-        report(insertNotice("SUSPENDU", "null"), "LIEN", null).andExpect(status().isNotFound());
-        report(insertNotice("PUBLIE", "current_date - 2"), "LIEN", null).andExpect(status().isNotFound());
+        report(insertNotice("Avis signalé", "SUSPENDU", "null"), "LIEN", null).andExpect(status().isNotFound());
+        report(insertNotice("Avis signalé", "PUBLIE", "current_date - 2"), "LIEN", null).andExpect(status().isNotFound());
         report(UUID.randomUUID().toString(), "LIEN", null).andExpect(status().isNotFound());
     }
 
@@ -116,7 +116,7 @@ class NoticeReportIT extends IntegrationTest {
                 UUID.fromString(noticeId));
         report(noticeId, "LIEN", null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CONFLICT"));
-        report(insertNotice("PUBLIE", "null"), "LIEN", null).andExpect(status().isNoContent());
+        report(insertNotice("Avis signalé", "PUBLIE", "null"), "LIEN", null).andExpect(status().isNoContent());
     }
 
     @Test
@@ -166,22 +166,6 @@ class NoticeReportIT extends IntegrationTest {
         String list = ids.length == 0 ? "" : "\"" + String.join("\", \"", ids) + "\"";
         return call(json(post(ADMIN + "/handling"),
                 "{\"ids\": [" + list + "], \"outcome\": \"" + outcome + "\", \"comment\": \" Vérifié \"}"), bearer);
-    }
-
-    private String insertNotice(String status, String deadline) {
-        UUID organization = jdbc.queryForObject(
-                "insert into organization (name) values (?) returning id", UUID.class, "Organisme " + UUID.randomUUID());
-        UUID source = jdbc.queryForObject("insert into source (name, url) values (?, ?) returning id",
-                UUID.class, "Source " + UUID.randomUUID(), "https://exemple.test/" + UUID.randomUUID());
-        return jdbc.queryForObject("""
-                insert into recruitment_notice (status, title, description, language, organization_id, country_id,
-                    category_id, source_id, source_url, publication_date, deadline, validated_by, validated_at,
-                    published_at)
-                select '%s', 'Avis signalé', 'Texte', 'FR', ?, (select id from country where code = 'BF'),
-                    (select id from category where code = 'SANTE_SOCIAL'), ?, 'https://exemple.test/avis/1',
-                    current_date - 5, %s, (select id from app_user limit 1), now(), now()
-                returning id
-                """.formatted(status, deadline), UUID.class, organization, source).toString();
     }
 
     /** Simule des requêtes indépendantes : la prochaine lecture vient de la base. */

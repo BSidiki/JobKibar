@@ -1,6 +1,7 @@
 package bf.jobkibar.identity.application;
 
 import bf.jobkibar.common.security.Roles;
+import bf.jobkibar.identity.domain.AccountType;
 import bf.jobkibar.identity.domain.AppRole;
 import bf.jobkibar.identity.domain.AppUser;
 import bf.jobkibar.identity.infrastructure.AppRoleRepository;
@@ -62,9 +63,9 @@ public class SuperAdminBootstrap implements ApplicationRunner {
         if (!StringUtils.hasText(email) || !email.strip().matches("[^@\\s]+@[^@\\s]+")) {
             throw new IllegalStateException("JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL n'est pas une adresse e-mail valide.");
         }
-        if (!PasswordPolicy.accepts(properties.password())) {
+        if (!PasswordPolicy.accepts(AccountType.ADMIN, properties.password())) {
             throw new IllegalStateException("JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD doit contenir entre "
-                    + PasswordPolicy.MIN_LENGTH + " et " + PasswordPolicy.MAX_BYTES + " caractères.");
+                    + PasswordPolicy.minLength(AccountType.ADMIN) + " et " + PasswordPolicy.MAX_BYTES + " caractères.");
         }
     }
 }

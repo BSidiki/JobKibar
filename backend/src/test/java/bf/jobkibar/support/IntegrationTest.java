@@ -9,6 +9,9 @@ import bf.jobkibar.identity.domain.AppUser;
 import bf.jobkibar.identity.infrastructure.AppRoleRepository;
 import bf.jobkibar.identity.infrastructure.AppUserRepository;
 import com.jayway.jsonpath.JsonPath;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +39,8 @@ public abstract class IntegrationTest {
 
     protected static final String ADMIN_EMAIL = "admin@test.jobkibar";
     protected static final String ADMIN_PASSWORD = "mot-de-passe-de-test";
+
+    private final List<UUID> insertedNotices = new ArrayList<>();
 
     @Autowired
     protected MockMvc mvc;
@@ -83,6 +88,52 @@ public abstract class IntegrationTest {
         return json(post("/api/v1/account/password"),
                 "{\"currentPassword\": \"" + current + "\", \"newPassword\": \"" + replacement + "\"}")
                 .header("Authorization", bearer);
+    }
+
+    /** Insère directement un avis complet dans cet état et renvoie son identifiant. */
+    protected String insertNotice(String title, String status, String deadline) {
+        UUID organization = jdbc.queryForObject(
+                "insert into organization (name) values (?) returning id", UUID.class, "Organisme " + UUID.randomUUID());
+        UUID source = jdbc.queryForObject("insert into source (name, url) values (?, ?) returning id",
+                UUID.class, "Source " + UUID.randomUUID(), "https://exemple.test/" + UUID.randomUUID());
+        UUID id = jdbc.queryForObject("""
+                insert into recruitment_notice (status, title, description, language, organization_id, country_id,
+                    category_id, source_id, source_url, publication_date, deadline, validated_by, validated_at,
+                    published_at)
+                select '%s', ?, 'Texte', 'FR', ?, (select id from country where code = 'BF'),
+                    (select id from category where code = 'SANTE_SOCIAL'), ?, 'https://exemple.test/avis/1',
+                    current_date - 5, %s, (select id from app_user limit 1), now(), now()
+                returning id
+                """.formatted(status, deadline), UUID.class, title, organization, source);
+        insertedNotices.add(id);
+        return id.toString();
+    }
+
+    /**
+     * Efface les avis insérés, avec leurs favoris. À appeler après chaque test non transactionnel : ces avis publiés
+     * fausseraient les listes attendues par les autres classes.
+     */
+    protected void deleteInsertedNotices() {
+        for (UUID id : insertedNotices) {
+            Map<String, Object> notice = jdbc.queryForMap(
+                    "select organization_id, source_id from recruitment_notice where id = ?", id);
+            jdbc.update("delete from favorite_notice where notice_id = ?", id);
+            jdbc.update("delete from recruitment_notice where id = ?", id);
+            jdbc.update("delete from organization where id = ?", notice.get("organization_id"));
+            jdbc.update("delete from source where id = ?", notice.get("source_id"));
+        }
+        insertedNotices.clear();
+    }
+
+    /** Crée un compte candidat à usage unique et renvoie la réponse, jetons compris. */
+    protected ResultActions register(String email, String password) throws Exception {
+        return mvc.perform(json(post("/api/v1/auth/candidate/register"),
+                "{\"email\": \"" + email + "\", \"password\": \"" + password + "\"}"));
+    }
+
+    protected String candidateBearer() throws Exception {
+        return "Bearer " + read(register(UUID.randomUUID() + "@test.jobkibar", ADMIN_PASSWORD)
+                .andExpect(status().isCreated()), "$.accessToken");
     }
 
     protected static void assertUnauthenticated(ResultActions result) throws Exception {

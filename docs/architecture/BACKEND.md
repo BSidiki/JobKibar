@@ -24,9 +24,9 @@ Package racine : `bf.jobkibar`.
 | Module | État |
 |---|---|
 | `common` | Configuration, sécurité, erreurs, horodatage, pagination, santé |
-| `identity` | Comptes, rôles, connexion, renouvellement de jeton, mots de passe |
+| `identity` | Comptes administrateurs et candidats, rôles, connexion, renouvellement de jeton, mots de passe |
 | `reference` | Pays, catégories, organismes, sources |
-| `recruitment` | Avis : saisie, vérification, publication, expiration, historique, consultation publique |
+| `recruitment` | Avis : saisie, vérification, publication, expiration, historique, consultation publique, favoris des candidats |
 | `collection` | Dépôt de brouillons par un collecteur externe, sur les sources autorisées (voir [COLLECTION.md](../development/COLLECTION.md)) |
 | `moderation` | Signalements anonymes d'informations incorrectes et leur traitement |
 | `document`, `common.storage` | PDF joints aux avis : contrôle, métadonnées, stockage S3 |
@@ -61,6 +61,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V8__create_notice_report` | `notice_report` |
 | `V9__create_notice_translation` | `notice_translation`, empreinte de l'original et recherche dans la traduction publique |
 | `V10__create_notice_document` | `notice_document` |
+| `V11__add_candidate_accounts` | Sorte de compte, reprise d'un renouvellement, `favorite_notice` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -95,7 +96,9 @@ Une nouvelle route est donc protégée par défaut. Seuls les avis au statut PUB
 |---|---|---|---|
 | Pays | Lecture et écriture | Lecture | Aucun |
 | Catégories, organismes, sources, avis, signalements | Lecture et écriture | Lecture et écriture | Aucun |
-| Comptes | Lecture et écriture | Aucun | Aucun |
+| Comptes administrateurs | Lecture et écriture | Aucun | Aucun |
+
+Un candidat n'accède qu'à `/api/v1/candidate/**` et à son mot de passe ; un administrateur n'accède pas à cet espace.
 
 Personne ne peut se désactiver ni changer ses propres rôles, et il reste toujours un SUPER_ADMIN actif.
 
@@ -112,6 +115,20 @@ Personne ne peut se désactiver ni changer ses propres rôles, et il reste toujo
   connexion.
 - Changer `JOBKIBAR_JWT_SECRET` invalide immédiatement tous les jetons d'accès.
 
+### Comptes candidats
+
+Administrateurs et candidats partagent `app_user`, séparés par `account_type`, et le code des sessions. L'e-mail est unique
+**par sorte de compte** : l'inscription publique ne peut ni révéler, ni occuper l'adresse d'un administrateur. Le rôle
+`CANDIDATE` vient de la sorte de compte, pas de `app_role` : il ne s'attribue pas et ne se cumule pas.
+
+- Seuls l'e-mail et l'empreinte du mot de passe sont enregistrés. Aucun historique n'est tenu.
+- La suppression par le candidat efface réellement les lignes. Les sauvegardes les gardent 12 mois au plus, ce que
+  l'application annonce : corriger ce texte si leur durée change.
+- La session dure 90 jours, prolongés à chaque usage. Un renouvellement dont la réponse s'est perdue sur le réseau peut être
+  repris (`refresh_token.successor_id`) ; la réutilisation d'un jeton dont le successeur a servi révoque toujours la session.
+- L'adresse n'est pas vérifiée : ne rien lui associer de sensible, et ne rien lui envoyer, avant de l'avoir confirmée.
+- Un favori reste listé quand l'avis n'est plus public. Le contenu d'un avis suspendu, archivé ou en correction n'est pas montré.
+
 ### Mots de passe
 
 BCrypt, coût 12. Compte inconnu, compte désactivé et mot de passe faux renvoient la même réponse.
@@ -126,11 +143,12 @@ ni annuler une désactivation, ni survivre à un changement de mot de passe.
 ### Tentatives de connexion
 
 `LoginThrottle` ferme la connexion à une adresse IP pendant 15 minutes au plus, avec une réponse 429, après 5 échecs sur un
-même compte ou 20 échecs tous comptes confondus. Un compte n'est jamais bloqué pour tout le monde : connaître l'e-mail
+même compte ou 20 échecs tous comptes confondus (100 pour les candidats, comptés à part). Un compte n'est jamais bloqué pour tout le monde : connaître l'e-mail
 d'un administrateur suffirait sinon à l'empêcher de travailler.
 
 - Les compteurs sont en mémoire : avec plusieurs instances de l'API, il faudrait les partager.
-- Plusieurs personnes derrière la même adresse IP partagent le quota de 20 échecs.
+- Plusieurs personnes derrière la même adresse IP partagent ce second quota.
+- Les inscriptions sont limitées à 30 par heure et par adresse IP (`RegistrationThrottle`).
 - Derrière un reverse proxy, `SERVER_FORWARD_HEADERS_STRATEGY=native` est indispensable pour lire la véritable adresse. Sans
   proxy, ne pas l'activer : un client pourrait alors choisir l'adresse annoncée.
 
@@ -173,6 +191,7 @@ recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregist
 
 ## Pas encore en place
 
+- Vérification de l'e-mail et mot de passe oublié : aucun service d'envoi n'est choisi.
 - Limitation du nombre de requêtes sur la consultation publique, téléchargement des PDF compris.
 - Journal d'audit général (principe 10 de `DECISIONS.md`). Les avis ont leur historique (auteur, action, motif, date),
   sans le détail des champs modifiés ; les comptes ont le leur, avec les anciennes et nouvelles valeurs ; les référentiels n'ont que leurs dates de création et de modification.

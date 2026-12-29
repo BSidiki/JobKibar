@@ -1,5 +1,6 @@
 package bf.jobkibar.identity.infrastructure;
 
+import bf.jobkibar.identity.domain.AccountType;
 import bf.jobkibar.identity.domain.AppUser;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
@@ -13,13 +14,15 @@ import org.springframework.data.jpa.repository.Query;
 public interface AppUserRepository extends JpaRepository<AppUser, UUID>, JpaSpecificationExecutor<AppUser> {
 
     @EntityGraph(attributePaths = "roles")
-    Optional<AppUser> findByEmail(String email);
+    Optional<AppUser> findByTypeAndEmail(AccountType type, String email);
 
     /** Lit l'empreinte sans charger le compte, qui devra être relu sous verrou avant toute modification. */
-    @Query("select u.id as id, u.email as email, u.passwordHash as passwordHash from AppUser u where u.email = :email")
-    Optional<Credentials> findCredentialsByEmail(String email);
+    @Query("select u.id as id, u.type as type, u.email as email, u.passwordHash as passwordHash from AppUser u "
+            + "where u.type = :type and u.email = :email")
+    Optional<Credentials> findCredentials(AccountType type, String email);
 
-    @Query("select u.id as id, u.email as email, u.passwordHash as passwordHash from AppUser u where u.id = :id")
+    @Query("select u.id as id, u.type as type, u.email as email, u.passwordHash as passwordHash from AppUser u "
+            + "where u.id = :id")
     Optional<Credentials> findCredentialsById(UUID id);
 
     /**
@@ -31,9 +34,11 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID>, JpaSpec
     @Query("select u from AppUser u where u.id = :id")
     Optional<AppUser> findAndLock(UUID id);
 
-    boolean existsByEmail(String email);
+    boolean existsByTypeAndEmail(AccountType type, String email);
 
-    boolean existsByEmailAndIdNot(String email, UUID id);
+    boolean existsByTypeAndEmailAndIdNot(AccountType type, String email, UUID id);
+
+    boolean existsByTypeAndId(AccountType type, UUID id);
 
     boolean existsByRolesCode(String roleCode);
 
@@ -44,6 +49,8 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID>, JpaSpec
     interface Credentials {
 
         UUID getId();
+
+        AccountType getType();
 
         String getEmail();
 

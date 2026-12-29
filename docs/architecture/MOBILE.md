@@ -7,7 +7,7 @@ mobile/lib
 ├── main.dart      Démarrage : adresse de l'API, langue mémorisée, ouverture des liens
 ├── app.dart       Thème, langue et page d'accueil
 ├── config.dart    Contrôle de l'adresse de l'API
-├── data/          Modèles, critères de recherche, client HTTP, état de la liste
+├── data/          Modèles, critères de recherche, client HTTP, état de la liste, session et favoris
 ├── ui/            Pages et composants
 └── l10n/          Textes français (référence) et anglais, au format ARB
 ```
@@ -23,6 +23,7 @@ simulée (`mobile/test/fake_api.dart`).
 | Composants | `material_ui`, qui remplace `package:flutter/material.dart`, déprécié depuis Flutter 3.50 |
 | Versions | Dépendances directes fixées dans `pubspec.yaml`, les autres dans `pubspec.lock` |
 | Lecture des PDF | `pdfrx` (moteur PDFium), dans l'application : aucun lecteur n'est exigé sur le téléphone |
+| Session | `flutter_secure_storage` : chiffrée par une clé du téléphone, exclue des sauvegardes Android |
 | Identifiant Android | `bf.jobkibar.app` ; il ne pourra plus changer après la première publication sur Google Play |
 
 ## Règles
@@ -41,10 +42,17 @@ simulée (`mobile/test/fake_api.dart`).
 - **PDF** : lu en mémoire, avec sa taille annoncée avant l'ouverture. Rien n'est enregistré sans « Télécharger », qui passe
   par le navigateur du téléphone et ne demande donc aucune autorisation. Quitter la page interrompt la lecture.
 - **Signalement** : anonyme, depuis la fiche d'un avis. Un échec garde la saisie à l'écran.
+- **Compte** : jamais demandé pour consulter. Il n'est proposé qu'en touchant un favori ou « Mon compte », et l'avis choisi est
+  ajouté dès l'inscription. Le mot de passe n'est jamais conservé sur le téléphone.
+- **Session** : `AccountController` ajoute et renouvelle les jetons, un renouvellement à la fois. L'absence de réseau ne
+  déconnecte pas ; seul un refus du serveur le fait.
+- **Favoris** : le marque-page change aussitôt, et revient à son état si le serveur refuse. Un avis expiré ou retiré reste
+  dans la liste avec son explication.
 - **Réseau** : une version de production exige une adresse HTTPS. HTTP n'est accepté que dans les versions `debug` et
   `profile`.
 
 ## Restes
 
-Comptes candidats, Premium, publicités et notifications.
-Avant Google Play : clé de publication, conservée hors de Git.
+Mot de passe oublié, recherches enregistrées, Premium, publicités et notifications.
+Avant Google Play : clé de publication, conservée hors de Git ; page web de demande de suppression de compte et politique de
+confidentialité, exigées pour toute application qui crée des comptes.

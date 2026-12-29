@@ -4,6 +4,7 @@ import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.common.exception.ErrorCode;
 import bf.jobkibar.common.exception.FieldViolation;
 import bf.jobkibar.common.security.JwtProperties;
+import bf.jobkibar.identity.domain.AccountType;
 import bf.jobkibar.identity.domain.AppUser;
 import bf.jobkibar.identity.domain.RefreshToken;
 import bf.jobkibar.identity.domain.UserAction;
@@ -17,6 +18,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -62,8 +64,9 @@ public class AuthService {
 
     /** Compte inconnu, désactivé ou mot de passe faux : la réponse et le temps de calcul sont les mêmes. */
     @Transactional
-    public TokenResponse login(LoginRequest request) {
-        Credentials credentials = users.findCredentialsByEmail(AppUser.normalizeEmail(request.email())).orElse(null);
+    public TokenResponse login(AccountType type, LoginRequest request) {
+        Credentials credentials =
+                users.findCredentials(type, AppUser.normalizeEmail(request.email())).orElse(null);
         boolean passwordMatches = passwordEncoder.matches(
                 request.password(), credentials == null ? decoyHash : credentials.getPasswordHash());
         if (credentials == null || !passwordMatches) {
@@ -75,15 +78,27 @@ public class AuthService {
             throw ApiException.invalidCredentials(
                     "Ce mot de passe provisoire a expiré. Demandez-en un nouveau à un super administrateur.");
         }
+        return openSession(user, now);
+    }
+
+    TokenResponse openSession(AppUser user) {
+        return openSession(user, clock.instant());
+    }
+
+    private TokenResponse openSession(AppUser user, Instant now) {
         user.recordLogin(now);
         refreshTokens.deleteExpired(user.getId(), now);
-        return issueTokens(user, UUID.randomUUID(), now);
+        return issueTokens(user, UUID.randomUUID(), now, null);
     }
 
     /**
      * Échange un jeton de renouvellement contre une nouvelle paire. Présenter un jeton déjà utilisé
      * révèle un possible vol : toute la famille est révoquée. Cette révocation doit être enregistrée
      * malgré l'exception, d'où {@code noRollbackFor}.
+     *
+     * <p>Sur un réseau mobile, la réponse se perd souvent. Un candidat peut donc représenter un jeton échangé tant
+     * que son successeur n'a pas servi : ce successeur est alors remplacé. Dès que deux personnes utilisent la même
+     * session, l'une d'elles présente un jeton dont le successeur a servi, et la famille est révoquée.
      */
     @Transactional(noRollbackFor = ApiException.class)
     public TokenResponse refresh(RefreshRequest request) {
@@ -91,7 +106,8 @@ public class AuthService {
                 .orElseThrow(() -> new ApiException(ErrorCode.INVALID_REFRESH_TOKEN));
         Instant now = clock.instant();
         AppUser user = token.getUser();
-        if (token.isRevoked() || !user.isEnabled()) {
+        RefreshToken current = token.isRevoked() ? unusedSuccessor(token).orElse(null) : token;
+        if (current == null || !user.isEnabled()) {
             log.warn("Jeton de renouvellement refusé et famille révoquée pour le compte {}", user.getId());
             refreshTokens.revokeFamily(token.getFamilyId(), now);
             throw new ApiException(ErrorCode.INVALID_REFRESH_TOKEN);
@@ -99,8 +115,16 @@ public class AuthService {
         if (token.isExpired(now)) {
             throw new ApiException(ErrorCode.INVALID_REFRESH_TOKEN);
         }
-        token.revoke(now);
-        return issueTokens(user, token.getFamilyId(), now);
+        current.revoke(now);
+        // Une session de candidat dure des mois sans nouvelle connexion : le ménage se fait donc ici aussi.
+        refreshTokens.deleteExpired(user.getId(), now);
+        return issueTokens(user, token.getFamilyId(), now, token);
+    }
+
+    private Optional<RefreshToken> unusedSuccessor(RefreshToken token) {
+        return token.getUser().getType() == AccountType.CANDIDATE && token.getSuccessorId() != null
+                ? refreshTokens.findById(token.getSuccessorId()).filter(successor -> !successor.isRevoked())
+                : Optional.empty();
     }
 
     /** Révoque toute la session. Un jeton inconnu est ignoré : le client est déjà déconnecté. */
@@ -116,28 +140,41 @@ public class AuthService {
      */
     @Transactional
     public TokenResponse changePassword(UUID userId, PasswordChangeRequest request, String address) {
-        if (!PasswordPolicy.accepts(request.newPassword())) {
-            throw refused("newPassword", "PasswordPolicy", "Choisissez entre " + PasswordPolicy.MIN_LENGTH + " et "
-                    + PasswordPolicy.MAX_BYTES + " caractères ; une lettre accentuée compte double.");
-        }
         if (request.newPassword().equals(request.currentPassword())) {
             throw refused("newPassword", "Unchanged", "Choisissez un mot de passe différent de l'actuel.");
         }
-        Credentials credentials = users.findCredentialsById(userId)
-                .orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED));
-        loginThrottle.guard(address, credentials.getEmail(), () -> {
-            if (!passwordEncoder.matches(request.currentPassword(), credentials.getPasswordHash())) {
-                throw refused("currentPassword", "WrongPassword", "Le mot de passe actuel est incorrect.");
-            }
-            return null;
-        });
+        Credentials credentials = findCredentials(userId);
+        PasswordPolicy.require(credentials.getType(), "newPassword", request.newPassword());
+        checkPassword(credentials, "currentPassword", request.currentPassword(), address);
         String newHash = passwordEncoder.encode(request.newPassword());
         AppUser user = lockUnchanged(credentials).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED));
         Instant now = clock.instant();
         user.changePassword(newHash);
         refreshTokens.revokeAll(userId, now);
-        events.save(new UserEvent(userId, UserAction.CHANGE_PASSWORD, null, userId, now));
-        return issueTokens(user, UUID.randomUUID(), now);
+        if (user.getType() == AccountType.ADMIN) {
+            events.save(new UserEvent(userId, UserAction.CHANGE_PASSWORD, null, userId, now));
+        }
+        return issueTokens(user, UUID.randomUUID(), now, null);
+    }
+
+    /** Verrouille et renvoie le compte de la personne connectée si ce mot de passe, saisi dans ce champ, est le sien. */
+    AppUser confirmPassword(UUID userId, String field, String password, String address) {
+        Credentials credentials = findCredentials(userId);
+        checkPassword(credentials, field, password, address);
+        return lockUnchanged(credentials).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED));
+    }
+
+    private Credentials findCredentials(UUID userId) {
+        return users.findCredentialsById(userId).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED));
+    }
+
+    private void checkPassword(Credentials credentials, String field, String password, String address) {
+        loginThrottle.guard(credentials.getType(), address, credentials.getEmail(), () -> {
+            if (!passwordEncoder.matches(password, credentials.getPasswordHash())) {
+                throw refused(field, "WrongPassword", "Le mot de passe actuel est incorrect.");
+            }
+            return null;
+        });
     }
 
     /**
@@ -161,16 +198,22 @@ public class AuthService {
         return ApiException.invalid(List.of(new FieldViolation(field, code, message)));
     }
 
-    private TokenResponse issueTokens(AppUser user, UUID familyId, Instant now) {
+    /** @param replaced jeton échangé, ou {@code null} à l'ouverture d'une session */
+    private TokenResponse issueTokens(AppUser user, UUID familyId, Instant now, RefreshToken replaced) {
+        Duration refreshTtl = user.getType() == AccountType.CANDIDATE
+                ? properties.candidateRefreshTokenTtl() : properties.refreshTokenTtl();
         String refreshToken = randomToken();
-        refreshTokens.save(new RefreshToken(
-                user, familyId, hash(refreshToken), now, now.plus(properties.refreshTokenTtl())));
+        RefreshToken saved = refreshTokens.save(
+                new RefreshToken(user, familyId, hash(refreshToken), now, now.plus(refreshTtl)));
+        if (replaced != null) {
+            replaced.replaceWith(saved);
+        }
         return new TokenResponse(
                 accessTokenIssuer.issue(user, now),
                 refreshToken,
                 "Bearer",
                 properties.accessTokenTtl().toSeconds(),
-                properties.refreshTokenTtl().toSeconds(),
+                refreshTtl.toSeconds(),
                 new TokenResponse.UserSummary(user.getId(), user.getEmail(), user.getFullName(), user.getRoleCodes(),
                         user.mustChangePassword()));
     }

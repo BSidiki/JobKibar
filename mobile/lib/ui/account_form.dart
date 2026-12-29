@@ -1,0 +1,179 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/api_client.dart';
+import '../l10n/app_localizations.dart';
+import 'message_view.dart';
+
+/// Formulaire de compte : explication, champs, erreur et bouton d'envoi.
+class AccountForm extends StatefulWidget {
+  const AccountForm({
+    super.key,
+    required this.intro,
+    required this.fields,
+    required this.action,
+    required this.onSubmit,
+    this.destructive = false,
+    this.footer,
+    this.describe,
+  });
+
+  final String intro;
+  final List<Widget> fields;
+  final String action;
+
+  /// Appelé une fois tous les champs valides. Une [ApiException] s'affiche au-dessus du bouton.
+  final Future<void> Function() onSubmit;
+  final bool destructive;
+  final Widget? footer;
+
+  /// Explication propre à cette page, ou `null` pour le message habituel.
+  final String? Function(ApiException error)? describe;
+
+  @override
+  State<AccountForm> createState() => AccountFormState();
+}
+
+class AccountFormState extends State<AccountForm> {
+  final _form = GlobalKey<FormState>();
+  bool _sending = false;
+  ApiException? _error;
+
+  Future<void> submit() async {
+    if (_sending) return;
+    setState(() => _error = null);
+    if (!_form.currentState!.validate()) return;
+    setState(() => _sending = true);
+    try {
+      await widget.onSubmit();
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  String _describe(AppLocalizations l10n, ApiException error) =>
+      widget.describe?.call(error) ??
+      switch (error.reason) {
+        'WrongPassword' => l10n.passwordWrong,
+        'PasswordPolicy' => l10n.passwordInvalid,
+        'Unchanged' => l10n.passwordSame,
+        'Email' => l10n.emailInvalid,
+        _ => failureText(l10n, error.failure),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Form(
+        key: _form,
+        child: AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(widget.intro, style: theme.textTheme.bodyLarge),
+              const SizedBox(height: 20),
+              for (final field in widget.fields) ...[
+                field,
+                const SizedBox(height: 16),
+              ],
+              if (_error case final error?)
+                Semantics(
+                  liveRegion: true,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      _describe(l10n, error),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ),
+              FilledButton(
+                onPressed: _sending ? null : submit,
+                style: widget.destructive
+                    ? FilledButton.styleFrom(
+                        backgroundColor: theme.colorScheme.error,
+                      )
+                    : null,
+                child: _sending
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(widget.action, textAlign: TextAlign.center),
+              ),
+              ?widget.footer,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class PasswordField extends StatefulWidget {
+  const PasswordField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.isNew = false,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String label;
+
+  /// Mot de passe à choisir : sa longueur est expliquée et contrôlée.
+  final bool isNew;
+  final VoidCallback? onSubmitted;
+
+  @override
+  State<PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<PasswordField> {
+  bool _visible = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final onSubmitted = widget.onSubmitted;
+    return TextFormField(
+      controller: widget.controller,
+      obscureText: !_visible,
+      autocorrect: false,
+      enableSuggestions: false,
+      autofillHints: [
+        widget.isNew ? AutofillHints.newPassword : AutofillHints.password,
+      ],
+      textInputAction: onSubmitted == null
+          ? TextInputAction.next
+          : TextInputAction.done,
+      onFieldSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
+      validator: (value) {
+        if (value == null || value.isEmpty) return l10n.passwordMissing;
+        return widget.isNew && value.length < 8 ? l10n.passwordInvalid : null;
+      },
+      decoration: InputDecoration(
+        labelText: widget.label,
+        helperText: widget.isNew ? l10n.passwordHint : null,
+        helperMaxLines: 3,
+        errorMaxLines: 4,
+        suffixIcon: IconButton(
+          tooltip: _visible ? l10n.passwordHide : l10n.passwordShow,
+          icon: Icon(
+            _visible
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
+          ),
+          onPressed: () => setState(() => _visible = !_visible),
+        ),
+      ),
+    );
+  }
+}

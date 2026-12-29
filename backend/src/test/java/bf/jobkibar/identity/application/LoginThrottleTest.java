@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.common.exception.ErrorCode;
+import bf.jobkibar.identity.domain.AccountType;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -44,11 +45,26 @@ class LoginThrottleTest {
     @Test
     @DisplayName("Essayer beaucoup de comptes ferme l'adresse")
     void blocksAddressTryingManyAccounts() {
-        for (int i = 0; i < LoginThrottle.MAX_FAILURES_PER_ADDRESS; i++) {
+        for (int i = 0; i < LoginThrottle.MAX_ADMIN_FAILURES_PER_ADDRESS; i++) {
             fail(ADDRESS, i + "@test.jobkibar", 1);
         }
         assertBlocked(ADDRESS, EMAIL);
         assertOpen("203.0.113.8", EMAIL);
+    }
+
+    @Test
+    @DisplayName("Les échecs des candidats ne bloquent pas les administrateurs derrière la même adresse")
+    void countsCandidatesApart() {
+        for (int i = 0; i < LoginThrottle.MAX_CANDIDATE_FAILURES_PER_ADDRESS; i++) {
+            String email = i + "@test.jobkibar";
+            assertThatExceptionOfType(ApiException.class)
+                    .isThrownBy(() -> throttle.guard(AccountType.CANDIDATE, ADDRESS, email, WRONG))
+                    .satisfies(ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.INVALID_CREDENTIALS));
+        }
+        assertThatExceptionOfType(ApiException.class)
+                .isThrownBy(() -> throttle.guard(AccountType.CANDIDATE, ADDRESS, EMAIL, () -> "ok"))
+                .satisfies(ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.TOO_MANY_REQUESTS));
+        assertOpen(ADDRESS, EMAIL);
     }
 
     @Test
@@ -67,7 +83,7 @@ class LoginThrottleTest {
     void outageIsNotCounted() {
         for (int i = 0; i < 30; i++) {
             assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() ->
-                    throttle.guard(ADDRESS, EMAIL, () -> {
+                    throttle.guard(AccountType.ADMIN, ADDRESS, EMAIL, () -> {
                         throw new IllegalStateException("base injoignable");
                     }));
         }
@@ -93,18 +109,18 @@ class LoginThrottleTest {
 
     private void fail(String address, String email, int times) {
         for (int i = 0; i < times; i++) {
-            assertThatExceptionOfType(ApiException.class).isThrownBy(() -> throttle.guard(address, email, WRONG))
+            assertThatExceptionOfType(ApiException.class).isThrownBy(() -> throttle.guard(AccountType.ADMIN, address, email, WRONG))
                     .satisfies(ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.INVALID_CREDENTIALS));
         }
     }
 
     private void assertOpen(String address, String email) {
-        assertThat(throttle.guard(address, email, () -> "ok")).isEqualTo("ok");
+        assertThat(throttle.guard(AccountType.ADMIN, address, email, () -> "ok")).isEqualTo("ok");
     }
 
     private void assertBlocked(String address, String email) {
         assertThatExceptionOfType(ApiException.class)
-                .isThrownBy(() -> throttle.guard(address, email, () -> "ok"))
+                .isThrownBy(() -> throttle.guard(AccountType.ADMIN, address, email, () -> "ok"))
                 .satisfies(ex -> {
                     assertThat(ex.getCode()).isEqualTo(ErrorCode.TOO_MANY_REQUESTS);
                     assertThat(ex.getRetryAfter()).isPositive().isLessThanOrEqualTo(

@@ -2,6 +2,7 @@ package bf.jobkibar.identity.application;
 
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.common.security.ClientNetwork;
+import bf.jobkibar.identity.domain.AccountType;
 import bf.jobkibar.identity.domain.AppUser;
 import java.time.Clock;
 import java.time.Duration;
@@ -16,8 +17,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Freine la recherche de mots de passe : 5 échecs pour un même compte depuis une même adresse, ou 20 échecs depuis
- * une même adresse tous comptes confondus, ferment la connexion à cette adresse jusqu'à la fin de la période.
+ * Freine la recherche de mots de passe : 5 échecs pour un même compte depuis une même adresse, ou trop d'échecs
+ * depuis une même adresse tous comptes confondus, ferment la connexion à cette adresse jusqu'à la fin de la période.
+ * Administrateurs et candidats sont comptés à part : les erreurs des uns ne bloquent pas les autres.
  *
  * <p>Un compte n'est jamais bloqué pour tout le monde : il suffirait sinon de connaître l'e-mail d'un administrateur
  * pour l'empêcher de travailler. Les compteurs sont en mémoire : ils valent pour une seule instance de l'API et
@@ -27,7 +29,9 @@ import org.springframework.stereotype.Component;
 public class LoginThrottle {
 
     static final int MAX_FAILURES_PER_ACCOUNT = 5;
-    static final int MAX_FAILURES_PER_ADDRESS = 20;
+    static final int MAX_ADMIN_FAILURES_PER_ADDRESS = 20;
+    /** Plus large : les opérateurs mobiles font passer beaucoup de candidats par la même adresse. */
+    static final int MAX_CANDIDATE_FAILURES_PER_ADDRESS = 100;
     static final Duration PERIOD = Duration.ofMinutes(15);
 
     private static final Logger log = LoggerFactory.getLogger(LoginThrottle.class);
@@ -43,10 +47,12 @@ public class LoginThrottle {
      * Exécute la connexion si le quota le permet. L'essai est compté avant d'être exécuté, puis rendu s'il n'a pas
      * échoué sur les identifiants : des essais simultanés ne peuvent donc pas dépasser le quota.
      */
-    public <T> T guard(String address, String email, Supplier<T> login) {
-        String network = ClientNetwork.of(address);
+    public <T> T guard(AccountType type, String address, String email, Supplier<T> login) {
+        String network = type + " " + ClientNetwork.of(address);
+        int networkLimit = type == AccountType.ADMIN
+                ? MAX_ADMIN_FAILURES_PER_ADDRESS : MAX_CANDIDATE_FAILURES_PER_ADDRESS;
         String account = network + ' ' + AppUser.normalizeEmail(email);
-        acquire(network, account);
+        acquire(network, networkLimit, account);
         try {
             T result = login.get();
             succeed(network, account);
@@ -54,18 +60,18 @@ public class LoginThrottle {
         } catch (ApiException ex) {
             throw ex;
         } catch (RuntimeException ex) {
-            // Panne, par exemple de la base : l'administrateur n'y est pour rien.
+            // Panne, par exemple de la base : la personne n'y est pour rien.
             release(network, account);
             throw ex;
         }
     }
 
-    private synchronized void acquire(String network, String account) {
+    private synchronized void acquire(String network, int networkLimit, String account) {
         Instant now = clock.instant();
         Counter byNetwork = current(network, now);
         Counter byAccount = current(account, now);
         Instant until = null;
-        if (byNetwork.attempts >= MAX_FAILURES_PER_ADDRESS) {
+        if (byNetwork.attempts >= networkLimit) {
             until = byNetwork.end;
         } else if (byAccount.attempts >= MAX_FAILURES_PER_ACCOUNT) {
             until = byAccount.end;

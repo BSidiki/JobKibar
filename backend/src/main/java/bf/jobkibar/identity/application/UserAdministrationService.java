@@ -1,12 +1,14 @@
 package bf.jobkibar.identity.application;
 
 import static bf.jobkibar.identity.infrastructure.UserSpecifications.hasRole;
+import static bf.jobkibar.identity.infrastructure.UserSpecifications.hasType;
 import static bf.jobkibar.identity.infrastructure.UserSpecifications.isEnabled;
 import static bf.jobkibar.identity.infrastructure.UserSpecifications.matches;
 
 import bf.jobkibar.common.api.SortRules;
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.common.security.Roles;
+import bf.jobkibar.identity.domain.AccountType;
 import bf.jobkibar.identity.domain.AppRole;
 import bf.jobkibar.identity.domain.AppUser;
 import bf.jobkibar.identity.domain.UserAction;
@@ -33,7 +35,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Gestion des comptes par un SUPER_ADMIN. Personne ne peut se retirer ses propres droits, et il reste toujours au
+ * Gestion des comptes administrateurs par un SUPER_ADMIN ; un compte candidat y est introuvable. Personne ne peut se retirer ses propres droits, et il reste toujours au
  * moins un SUPER_ADMIN actif.
  */
 @Service
@@ -63,16 +65,18 @@ public class UserAdministrationService {
     }
 
     public Page<UserResponse> search(String text, String role, Boolean active, Pageable pageable) {
-        Specification<AppUser> filter = Specification.allOf(matches(text), hasRole(role), isEnabled(active));
+        Specification<AppUser> filter = Specification.allOf(
+                hasType(AccountType.ADMIN), matches(text), hasRole(role), isEnabled(active));
         return users.findAll(filter, SortRules.restrict(pageable, SORTABLE)).map(UserResponse::of);
     }
 
     public UserResponse get(UUID id) {
-        return UserResponse.of(users.findById(id).orElseThrow(UserAdministrationService::notFound));
+        return UserResponse.of(users.findById(id).filter(UserAdministrationService::isAdmin)
+                .orElseThrow(UserAdministrationService::notFound));
     }
 
     public Page<UserEventResponse> history(UUID id, Pageable pageable) {
-        if (!users.existsById(id)) {
+        if (!users.existsByTypeAndId(AccountType.ADMIN, id)) {
             throw notFound();
         }
         Page<UserEvent> page = events.findByUserId(id, SortRules.restrict(pageable, HISTORY_SORTABLE));
@@ -83,7 +87,7 @@ public class UserAdministrationService {
     @Transactional
     public TemporaryPasswordResponse create(UserRequest request, UUID actorId) {
         Set<AppRole> assigned = findRoles(request.roles());
-        if (users.existsByEmail(AppUser.normalizeEmail(request.email()))) {
+        if (users.existsByTypeAndEmail(AccountType.ADMIN, AppUser.normalizeEmail(request.email()))) {
             throw duplicateEmail();
         }
         String password = PasswordPolicy.generateTemporary();
@@ -106,7 +110,7 @@ public class UserAdministrationService {
             changes.add("Nom : " + user.getFullName() + " → " + fullName);
         }
         if (!email.equals(user.getEmail())) {
-            if (users.existsByEmailAndIdNot(email, id)) {
+            if (users.existsByTypeAndEmailAndIdNot(AccountType.ADMIN, email, id)) {
                 throw duplicateEmail();
             }
             changes.add("E-mail : " + user.getEmail() + " → " + email);
@@ -184,7 +188,12 @@ public class UserAdministrationService {
     }
 
     private AppUser findAndLock(UUID id) {
-        return users.findAndLock(id).orElseThrow(UserAdministrationService::notFound);
+        return users.findAndLock(id).filter(UserAdministrationService::isAdmin)
+                .orElseThrow(UserAdministrationService::notFound);
+    }
+
+    private static boolean isAdmin(AppUser user) {
+        return user.getType() == AccountType.ADMIN;
     }
 
     private Set<AppRole> findRoles(Set<String> codes) {

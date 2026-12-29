@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/account_controller.dart';
 import '../data/api_client.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import 'deadline_text.dart';
 import 'document_page.dart';
+import 'favorite_button.dart';
 import 'formats.dart';
 import 'links.dart';
 import 'message_view.dart';
@@ -14,11 +16,13 @@ class NoticeDetailPage extends StatefulWidget {
   const NoticeDetailPage({
     super.key,
     required this.api,
+    required this.account,
     required this.noticeId,
     required this.openLink,
   });
 
   final ApiClient api;
+  final AccountController account;
   final String noticeId;
   final OpenLink openLink;
 
@@ -76,7 +80,13 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
     final notice = _notice;
     final failure = _failure;
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context).noticeTitle)),
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context).noticeTitle),
+        actions: [
+          if (notice != null)
+            FavoriteButton(account: widget.account, noticeId: notice.id),
+        ],
+      ),
       body: SafeArea(
         child: notice != null
             ? _NoticeBody(
