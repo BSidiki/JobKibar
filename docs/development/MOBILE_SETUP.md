@@ -47,7 +47,41 @@ chercher, ni pare-feu à ouvrir. **À refaire après chaque débranchement** ou 
 
 Seuls les avis au statut `PUBLIE`, dont la date limite n'est pas dépassée, apparaissent.
 
-## 4. Construire un APK
+## 4. Essayer par le Wi-Fi, sans câble
+
+Le téléphone et le PC doivent être sur le même réseau. L'API écoute déjà sur toutes les adresses du PC ; seul le
+pare-feu de Windows peut bloquer le téléphone.
+
+1. Trouver l'adresse du PC, par exemple `192.168.1.20` :
+
+   ```powershell
+   (Get-NetIPConfiguration | Where-Object IPv4DefaultGateway).IPv4Address.IPAddress
+   ```
+
+2. Une seule fois, dans un PowerShell ouvert **en tant qu'administrateur**, autoriser le port pour le réseau local :
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "JobKibar API (essai local)" -Direction Inbound -Protocol TCP -LocalPort 18080 -RemoteAddress LocalSubnet -Action Allow
+   ```
+
+3. API démarrée, ouvrir `http://192.168.1.20:18080/api/v1/health` dans le navigateur du téléphone. La réponse doit être
+   `{"status":"UP"}`. Sinon, l'application ne fonctionnera pas non plus : voir le dépannage.
+4. Construire l'APK avec cette adresse :
+
+   ```powershell
+   Set-Location D:\Application\JobKibar\mobile
+   flutter pub get
+   flutter build apk --profile --dart-define=JOBKIBAR_API_URL=http://192.168.1.20:18080
+   ```
+
+5. Copier `build\app\outputs\flutter-apk\app-profile.apk` sur le téléphone, l'ouvrir et accepter l'installation.
+
+L'adresse est inscrite dans l'APK : si celle du PC change, le reconstruire. Une version `release` refuse HTTP.
+
+Fermer l'accès après les essais, en administrateur :
+`Remove-NetFirewallRule -DisplayName "JobKibar API (essai local)"`.
+
+## 5. Construire un APK
 
 APK d'essai, relié à l'API du PC par le câble :
 
@@ -65,7 +99,7 @@ flutter build apk --release --dart-define=JOBKIBAR_API_URL=https://ADRESSE_DE_L_
 Le fichier est `build\app\outputs\flutter-apk\app-release.apk`. Il est signé avec une clé de test : il s'installe à la
 main, mais Google Play le refuse.
 
-## 5. Tests
+## 6. Tests
 
 Sans téléphone ni API :
 
@@ -74,12 +108,13 @@ flutter analyze
 flutter test
 ```
 
-## 6. Dépannage
+## 7. Dépannage
 
 | Symptôme | Solution |
 |---|---|
 | « Adresse de l'API absente ou invalide » | Relancer avec `--dart-define=JOBKIBAR_API_URL=...` ; en version `release`, l'adresse doit être en HTTPS |
 | « Impossible de joindre JobKibar » | Vérifier que l'API répond (`Invoke-RestMethod http://localhost:18080/api/v1/health`), puis refaire `adb reverse` |
+| L'API ne répond pas au téléphone par le Wi-Fi | Vérifier l'adresse du PC et la règle du pare-feu. Une règle qui bloque Java est prioritaire : la désactiver dans **Pare-feu Windows Defender > Règles de trafic entrant**. Certains Wi-Fi, surtout invités, isolent les appareils : utiliser `adb reverse` |
 | `adb` n'est pas reconnu | Vérifier `%LOCALAPPDATA%\Android\Sdk\platform-tools` dans le `Path`, puis rouvrir PowerShell |
 | `more than one device/emulator` | Débrancher un appareil, ou préciser `adb -s IDENTIFIANT reverse ...` (`adb devices`) |
 | `this and base files have different roots` | Le projet et le cache de Flutter sont sur deux disques : `$env:PUB_CACHE = "D:\outils\pub-cache"`, `flutter clean`, puis relancer |
