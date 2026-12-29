@@ -277,7 +277,7 @@ void main() {
       expect(api.accounts, {_email: _password});
       expect(api.favorites, ['1']);
       expect(find.byTooltip('Retirer des favoris'), findsOneWidget);
-      expect(find.text('Bonjour Awa ! 👋'), findsOneWidget);
+      expect(find.text('Awa 👋'), findsOneWidget);
     });
 
     testWidgets('les conditions se lisent avant de les accepter', (
@@ -303,7 +303,7 @@ void main() {
     ) async {
       await signIn();
       await pumpApp(tester);
-      expect(find.text('Bonjour ! 👋'), findsOneWidget);
+      expect(find.text('Bienvenue 👋'), findsOneWidget);
       await tap(tester, find.text('Profil'));
       await tap(tester, find.text('Mes informations'));
       await fill(tester, ['TRAORE Mariam', '76 12 34 56']);
@@ -311,7 +311,7 @@ void main() {
       await tap(tester, find.text('ML  +223'));
       await tap(tester, find.widgetWithText(FilledButton, 'Enregistrer'));
       await tap(tester, find.text('Accueil'));
-      expect(find.text('Bonjour Mariam ! 👋'), findsOneWidget);
+      expect(find.text('Mariam 👋'), findsOneWidget);
       expect(jsonDecode(store.value!)['name'], 'TRAORE Mariam');
       expect(api.phone, '+22376123456');
       await tap(tester, find.text('Profil'));
@@ -322,7 +322,7 @@ void main() {
       await tap(tester, find.widgetWithText(FilledButton, 'Enregistrer'));
       expect(api.phone, isNull);
       await tap(tester, find.text('Accueil'));
-      expect(find.text('Bonjour ! 👋'), findsOneWidget);
+      expect(find.text('Bienvenue 👋'), findsOneWidget);
     });
 
     testWidgets('renoncer à l’inscription n’ajoute rien', (tester) async {
@@ -576,6 +576,11 @@ void main() {
       await tap(tester, find.text('Favoris'));
       expect(find.text('Avis numéro 1'), findsOneWidget);
       await tap(tester, find.text('Profil'));
+      await tester.scrollUntilVisible(
+        find.text('Vérifier mon adresse'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tap(tester, find.text('Vérifier mon adresse'));
       await tap(tester, find.text('Recevoir un code'));
       expect(find.byType(TextFormField), findsOneWidget);

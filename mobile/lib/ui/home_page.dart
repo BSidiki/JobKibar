@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/account_controller.dart';
@@ -7,9 +8,7 @@ import '../data/campaign_feed.dart';
 import '../data/models.dart';
 import '../data/notice_list_controller.dart';
 import '../l10n/app_localizations.dart';
-import 'brand/decor.dart';
 import 'brand/icons.dart';
-import 'brand/logo.dart';
 import 'campaign_card.dart';
 import 'favorite_button.dart';
 import 'links.dart';
@@ -19,7 +18,10 @@ import 'theme.dart';
 
 const _recentCount = 6;
 
-/// Accueil : salutation, recherche, raccourcis, publicités et offres récentes.
+/// Rang de l'offre récente suivie des publicités.
+const _campaignAfter = 1;
+
+/// Accueil : salutation, recherche, raccourcis, Premium et offres récentes.
 class HomePage extends StatelessWidget {
   const HomePage({
     super.key,
@@ -27,10 +29,10 @@ class HomePage extends StatelessWidget {
     required this.recent,
     required this.campaigns,
     required this.openLink,
-    required this.onMenu,
     required this.onAlerts,
     required this.onSearch,
     required this.onTypes,
+    required this.onPremium,
     required this.onSeeAll,
     required this.onNotice,
     required this.onRefresh,
@@ -42,10 +44,10 @@ class HomePage extends StatelessWidget {
   final NoticeListController recent;
   final CampaignFeed campaigns;
   final OpenLink openLink;
-  final VoidCallback onMenu;
   final VoidCallback onAlerts;
   final ValueChanged<String> onSearch;
   final ValueChanged<Set<NoticeType>> onTypes;
+  final VoidCallback onPremium;
   final VoidCallback onSeeAll;
   final ValueChanged<NoticeSummary> onNotice;
   final Future<void> Function() onRefresh;
@@ -60,28 +62,26 @@ class HomePage extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
-          _Header(
-            account: account,
-            onMenu: onMenu,
-            onAlerts: onAlerts,
-            onSearch: onSearch,
-          ),
-          _Tiles(onTypes: onTypes),
-          const Divider(),
+          SizedBox(height: MediaQuery.paddingOf(context).top + 14),
           ListenableBuilder(
-            listenable: campaigns,
-            builder: (context, _) => campaigns.campaigns.isEmpty
-                ? const SizedBox(height: 4)
-                : _CampaignPager(
-                    // De nouvelles publicités repartent de la première.
-                    key: ValueKey(campaigns.campaigns.first.id),
-                    feed: campaigns,
-                    openLink: openLink,
-                  ),
+            listenable: account,
+            builder: (context, _) =>
+                _Greeting(account: account, onAlerts: onAlerts),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+            child: _SearchField(onSearch: onSearch),
+          ),
+          _Categories(onTypes: onTypes),
+          ListenableBuilder(
+            listenable: account,
+            builder: (context, _) => account.premiumProposed
+                ? _PremiumBanner(onTap: onPremium)
+                : const SizedBox.shrink(),
           ),
           _SectionHeader(onSeeAll: onSeeAll),
           ListenableBuilder(
-            listenable: recent,
+            listenable: Listenable.merge([recent, campaigns]),
             builder: (context, _) => _buildRecent(context),
           ),
           const SizedBox(height: 16),
@@ -110,168 +110,104 @@ class HomePage extends StatelessWidget {
       children: [
         if (failure != null)
           InlineFailure(failure: failure, onRetry: recent.refresh),
-        for (final notice in recent.notices.take(_recentCount)) ...[
+        for (final (index, notice)
+            in recent.notices.take(_recentCount).indexed) ...[
           NoticeCard(
             key: ValueKey(notice.id),
             notice: notice,
-            compact: true,
-            action: FavoriteButton(
-              account: account,
-              noticeId: notice.id,
-              outline: JobKibarColors.red,
-            ),
+            action: SaveButton(account: account, noticeId: notice.id),
             onTap: () => onNotice(notice),
           ),
           const Divider(indent: 20, endIndent: 20),
+          // Après les premières offres, dont elles restent ainsi séparées.
+          if (index == _campaignAfter && campaigns.campaigns.isNotEmpty) ...[
+            _CampaignPager(
+              // De nouvelles publicités repartent de la première.
+              key: ValueKey(campaigns.campaigns.first.id),
+              feed: campaigns,
+              openLink: openLink,
+            ),
+            const SizedBox(height: 12),
+            const Divider(indent: 20, endIndent: 20),
+          ],
         ],
       ],
     );
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.account,
-    required this.onMenu,
-    required this.onAlerts,
-    required this.onSearch,
-  });
+/// « Bonjour, » puis les prénoms en vert, et la cloche des notifications.
+class _Greeting extends StatelessWidget {
+  const _Greeting({required this.account, required this.onAlerts});
 
   final AccountController account;
-  final VoidCallback onMenu;
   final VoidCallback onAlerts;
-  final ValueChanged<String> onSearch;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final width = MediaQuery.sizeOf(context).width;
-    // Au-delà, l'illustration couvrirait le texte sur une tablette.
-    final portrait = width.clamp(0.0, 460.0) * .6;
-    return Stack(
-      clipBehavior: Clip.hardEdge,
-      children: [
-        const Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 220,
-          child: CustomPaint(painter: HillPainter()),
-        ),
-        Positioned(
-          right: -portrait * .1,
-          bottom: 55,
-          width: portrait,
-          child: Image.asset(
-            'assets/images/candidate.webp',
-            fit: BoxFit.fitWidth,
-            excludeFromSemantics: true,
-          ),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(height: MediaQuery.paddingOf(context).top),
-            ListenableBuilder(
-              listenable: account,
-              builder: (context, _) => _TopBar(
-                unseen: account.unseenNotifications,
-                onMenu: onMenu,
-                onAlerts: onAlerts,
-              ),
-            ),
-            Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(22, 18, width * .37, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: ListenableBuilder(
-                      listenable: account,
-                      builder: (context, _) => Text(
-                        switch (account.name) {
-                          final name? => l10n.greetingName(
-                            greetingNameOf(name),
-                          ),
-                          null => l10n.greeting,
-                        },
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontSize: 20,
-                        ),
+    final unseen = account.unseenNotifications;
+    final name = switch (account.name) {
+      final name? => greetingNameOf(name),
+      null => l10n.homeGuest,
+    };
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 10, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: MergeSemantics(
+              child: Semantics(
+                header: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.homeHello,
+                      style: theme.textTheme.bodyLarge?.copyWith(fontSize: 18),
+                    ),
+                    Text(
+                      '$name 👋',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontSize: 23,
+                        color: JobKibarColors.primary,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    l10n.homeIntro,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: 15,
-                      height: 1.6,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-            // La colline et le téléphone restent sous le texte.
-            const SizedBox(height: 106),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: _SearchField(onSearch: onSearch),
-            ),
-            const SizedBox(height: 10),
-            Container(
-              height: 22,
-              decoration: const BoxDecoration(
-                color: JobKibarColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({
-    required this.unseen,
-    required this.onMenu,
-    required this.onAlerts,
-  });
-
-  final int unseen;
-  final VoidCallback onMenu;
-  final VoidCallback onAlerts;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: l10n.menu,
-            onPressed: onMenu,
-            icon: const JkIcon(JkIcons.menu, size: 38, strokeWidth: 1.6),
-          ),
-          const Expanded(
-            child: Center(child: JobKibarLogo.wordmark(width: 142)),
           ),
           IconButton(
             tooltip: unseen == 0
-                ? l10n.tabAlerts
-                : '${l10n.tabAlerts} : ${l10n.notificationsUnseen(unseen)}',
+                ? l10n.notifications
+                : '${l10n.notifications} : ${l10n.notificationsUnseen(unseen)}',
             onPressed: onAlerts,
             icon: Stack(
               clipBehavior: Clip.none,
               children: [
-                const JkIcon(JkIcons.bell, size: 34, strokeWidth: 1.8),
+                const JkIcon(JkIcons.bell, size: 32, strokeWidth: 1.8),
                 if (unseen > 0)
-                  Positioned(top: -5, right: -5, child: _Badge(unseen)),
+                  Positioned(
+                    top: 0,
+                    right: 1,
+                    child: Container(
+                      width: 13,
+                      height: 13,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE80C14),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: JobKibarColors.white,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -279,36 +215,6 @@ class _TopBar extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge(this.count);
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: Color(0xFFE80C14),
-        borderRadius: BorderRadius.all(Radius.circular(10)),
-      ),
-      child: Text(
-        count > 9 ? '9+' : '$count',
-        textScaler: TextScaler.noScaling,
-        style: const TextStyle(
-          fontFamily: 'Poppins',
-          fontWeight: FontWeight.w600,
-          fontSize: 11.5,
-          height: 1.2,
-          color: JobKibarColors.white,
-        ),
-      ),
-    ),
-  );
 }
 
 class _SearchField extends StatefulWidget {
@@ -339,141 +245,207 @@ class _SearchFieldState extends State<_SearchField> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Material(
-      color: JobKibarColors.white,
-      elevation: 3,
-      shadowColor: const Color(0x55000000),
-      shape: const StadiumBorder(),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(24, 6, 6, 6),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _text,
-                maxLength: 100,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _submit(),
-                style: const TextStyle(fontSize: 15.5),
-                decoration: InputDecoration(
-                  isCollapsed: true,
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  hintText: l10n.searchHint,
-                  hintStyle: const TextStyle(color: JobKibarColors.muted),
-                  hintMaxLines: 1,
-                  counterText: '',
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              tooltip: l10n.searchAction,
-              onPressed: _submit,
-              style: IconButton.styleFrom(
-                fixedSize: const Size(50, 45),
-                minimumSize: const Size(50, 45),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(18)),
-                ),
-              ),
-              icon: const JkIcon(
-                JkIcons.search,
-                size: 28,
-                strokeWidth: 2.2,
-                color: JobKibarColors.white,
-              ),
-            ),
-          ],
+    return TextField(
+      controller: _text,
+      maxLength: 100,
+      textInputAction: TextInputAction.search,
+      onSubmitted: (_) => _submit(),
+      decoration: InputDecoration(
+        hintText: l10n.searchHint,
+        hintStyle: const TextStyle(color: JobKibarColors.placeholder),
+        hintMaxLines: 1,
+        counterText: '',
+        contentPadding: const EdgeInsets.symmetric(vertical: 15),
+        prefixIcon: IconButton(
+          tooltip: l10n.searchAction,
+          onPressed: _submit,
+          icon: const JkIcon(
+            JkIcons.search,
+            size: 26,
+            strokeWidth: 2.2,
+            color: JobKibarColors.ink,
+          ),
         ),
       ),
     );
   }
 }
 
-class _Tiles extends StatelessWidget {
-  const _Tiles({required this.onTypes});
+/// Raccourcis ronds vers chaque sorte d'offre, trois par ligne.
+class _Categories extends StatelessWidget {
+  const _Categories({required this.onTypes});
 
   final ValueChanged<Set<NoticeType>> onTypes;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final tiles = [
+    final categories = [
       (
         l10n.tileJobs,
         JkIcons.briefcase,
-        JobKibarColors.briefcase,
+        0xFFC9F2D6,
+        0xFF0B7A33,
         NoticeType.jobs,
+      ),
+      (
+        l10n.tileInternships,
+        JkIcons.clipboard,
+        0xFFE3D6FA,
+        0xFF4B2A9B,
+        {NoticeType.stage},
       ),
       (
         l10n.tileContests,
         JkIcons.trophy,
-        JobKibarColors.trophy,
+        0xFFDCCFFA,
+        0xFF3F1D9E,
         {NoticeType.concours},
       ),
       (
-        l10n.tileInternships,
+        l10n.tileTrainings,
         JkIcons.school,
-        JobKibarColors.red,
-        {NoticeType.stage},
+        0xFFD9E4FF,
+        0xFF1D3FC4,
+        {NoticeType.formation},
       ),
       (
         l10n.tileScholarships,
         JkIcons.coins,
-        JobKibarColors.coins,
+        0xFFFFE3BD,
+        0xFFB05300,
         {NoticeType.bourse},
+      ),
+      (
+        l10n.tileOthers,
+        JkIcons.category,
+        0xFFFFD6D6,
+        0xFFC4161C,
+        NoticeType.others,
       ),
     ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 11),
-      child: Row(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Column(
         children: [
-          for (final (index, (label, icon, color, types)) in tiles.indexed) ...[
-            if (index > 0) const SizedBox(width: 11),
-            Expanded(
-              child: Material(
-                color: JobKibarColors.white,
-                elevation: 2,
-                shadowColor: const Color(0x33000000),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(14)),
-                  side: BorderSide(color: JobKibarColors.line),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Semantics(
-                  button: true,
-                  child: InkWell(
-                    onTap: () => onTypes(types),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
-                      child: Column(
-                        children: [
-                          JkIcon(icon, size: 48, color: color, filled: true),
-                          const SizedBox(height: 7),
-                          // Quatre tuiles tiennent sur une ligne à toute taille de texte.
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              label,
-                              style: const TextStyle(
-                                fontFamily: 'Poppins',
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                                letterSpacing: -.2,
+          for (final row in categories.slices(3))
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (label, icon, background, color, types) in row)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => onTypes(types),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 4, 4, 14),
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 62,
+                                height: 62,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: Color(background),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: JkIcon(
+                                  icon,
+                                  size: 33,
+                                  color: Color(color),
+                                ),
                               ),
+                              const SizedBox(height: 8),
+                              // Trois raccourcis tiennent sur une ligne à toute taille de texte.
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  label,
+                                  style: const TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Présente Premium à qui n'est pas abonné. Mène à la page de l'application, qui n'a ni prix ni bouton d'achat.
+class _PremiumBanner extends StatelessWidget {
+  const _PremiumBanner({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+      child: Material(
+        clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.circular(16),
+        child: Ink(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFFFFD84A), Color(0xFFFBC22D)],
+            ),
+          ),
+          child: Semantics(
+            button: true,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.homePremium,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontSize: 17,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            l10n.homePremiumText,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontSize: 14.5,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    const JkIcon(
+                      JkIcons.crown,
+                      size: 66,
+                      filled: true,
+                      color: Color(0xFFE58A00),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -569,18 +541,8 @@ class _SectionHeader extends StatelessWidget {
           ),
           TextButton(
             onPressed: onSeeAll,
-            style: TextButton.styleFrom(
-              foregroundColor: JobKibarColors.ink,
-              minimumSize: const Size(48, 48),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(child: Text(l10n.seeAll)),
-                const SizedBox(width: 6),
-                const JkIcon(JkIcons.arrowRight, size: 20),
-              ],
-            ),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            child: Text(l10n.seeAll),
           ),
         ],
       ),

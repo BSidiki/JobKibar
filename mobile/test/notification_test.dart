@@ -82,15 +82,15 @@ void main() {
         FakeApi.notification('NOUVELLE_OFFRE', {'notice': FakeApi.notice(id)}),
     ]);
     await pumpApp(tester);
-    await tap(tester, find.byTooltip('Alertes : 3 nouvelles'));
+    await tap(tester, find.byTooltip('Notifications : 3 nouvelles'));
     expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Nouvelle offre publiée'), findsNWidgets(3));
     // Vues par le serveur, elles gardent leur point rouge jusqu'à la prochaine ouverture.
     expect(find.byKey(const ValueKey('non-lue')), findsNWidgets(3));
     expect(api.notifications.first['unseen'], isFalse);
-    await tap(tester, find.text('Accueil'));
-    expect(find.byTooltip('Alertes'), findsOneWidget);
-    await tap(tester, find.byTooltip('Alertes'));
+    await tap(tester, find.byType(BackButton));
+    expect(find.byTooltip('Notifications'), findsOneWidget);
+    await tap(tester, find.byTooltip(RegExp('^Notifications')));
     expect(find.byKey(const ValueKey('non-lue')), findsNothing);
   });
 
@@ -99,7 +99,7 @@ void main() {
   ) async {
     addEach();
     await pumpApp(tester);
-    await tap(tester, find.text('Alertes'));
+    await tap(tester, find.byTooltip(RegExp('^Notifications')));
     expect(find.text('Avis numéro 1 – Clinique Exemple'), findsOneWidget);
     expect(
       find.text('L’offre « Avis numéro 2 » expire dans 3 jours.'),
@@ -133,13 +133,13 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tap(tester, find.text('Alertes'));
+    await tap(tester, find.byTooltip(RegExp('^Notifications')));
     expect(find.text('Aucune notification'), findsOneWidget);
     api.notifications.add(
       FakeApi.notification('NOUVELLE_OFFRE', {'notice': FakeApi.notice(1)}),
     );
-    await tap(tester, find.text('Accueil'));
-    await tap(tester, find.text('Alertes'));
+    await tap(tester, find.byType(BackButton));
+    await tap(tester, find.byTooltip(RegExp('^Notifications')));
     await tap(tester, find.text('Rappels'));
     expect(find.text('Rien dans cette rubrique.'), findsOneWidget);
   });
@@ -148,7 +148,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tap(tester, find.text('Alertes'));
+    await tap(tester, find.byTooltip(RegExp('^Notifications')));
     await tap(tester, find.byTooltip('Mes alertes'));
     await tap(tester, find.text('Rappeler les dates limites'));
     expect(api.notificationSettings, {
@@ -235,7 +235,7 @@ void main() {
     api.favorites.add('1');
     api.followed.addAll(['org-1', 'org-2']);
     await pumpApp(tester);
-    await tap(tester, find.text('Alertes'));
+    await tap(tester, find.byTooltip(RegExp('^Notifications')));
     await tester.scrollUntilVisible(
       find.text('Vérifiez votre adresse e-mail'),
       150,
@@ -247,6 +247,7 @@ void main() {
       100,
       scrollable: find.byType(Scrollable).first,
     );
+    await tap(tester, find.byType(BackButton));
     await tap(tester, find.byType(BackButton));
     await tap(tester, find.text('Favoris'));
     expect(find.text('Avis numéro 1'), findsOneWidget);

@@ -2,34 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import '../theme.dart';
 
-/// Colline verte derrière la recherche de l'accueil.
-class HillPainter extends CustomPainter {
-  const HillPainter();
-
-  /// Hauteur du sommet au-dessus du bas de la zone, sur les maquettes.
-  static const _summit = 146.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Size(:width, :height) = size;
-    double y(double fromBottom) => height - fromBottom * _summit;
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, y(.55))
-        ..cubicTo(width * .1, y(.82), width * .2, y(1), width * .31, y(1))
-        ..cubicTo(width * .45, y(1), width * .52, y(.74), width * .66, y(.7))
-        ..lineTo(width, y(.55))
-        ..lineTo(width, height)
-        ..lineTo(0, height)
-        ..close(),
-      Paint()..color = JobKibarColors.primary,
-    );
-  }
-
-  @override
-  bool shouldRepaint(HillPainter old) => false;
-}
-
 /// Trait doré sous le slogan. Repère de 210 × 10.
 class SwooshPainter extends CustomPainter {
   const SwooshPainter();

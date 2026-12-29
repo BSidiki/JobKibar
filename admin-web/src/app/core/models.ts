@@ -71,7 +71,7 @@ export const NOTICE_STATUSES = [
 ] as const;
 export type NoticeStatus = (typeof NOTICE_STATUSES)[number];
 
-export const NOTICE_TYPES = ['CDI', 'CDD', 'STAGE', 'CONCOURS', 'CONSULTANCE', 'BOURSE'] as const;
+export const NOTICE_TYPES = ['CDI', 'CDD', 'STAGE', 'CONCOURS', 'CONSULTANCE', 'BOURSE', 'FORMATION'] as const;
 export type NoticeType = (typeof NOTICE_TYPES)[number];
 
 export type NoticeLanguage = 'FR' | 'EN';

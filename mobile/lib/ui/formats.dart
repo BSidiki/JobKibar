@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../data/candidacy.dart';
 import '../data/models.dart';
+import '../data/notice_query.dart';
 import '../l10n/app_localizations.dart';
 
 String formatDate(AppLocalizations l10n, DateTime date) =>
@@ -15,7 +16,14 @@ String noticeTypeLabel(AppLocalizations l10n, NoticeType type) =>
       NoticeType.concours => l10n.typeConcours,
       NoticeType.consultance => l10n.typeConsultance,
       NoticeType.bourse => l10n.typeBourse,
+      NoticeType.formation => l10n.typeFormation,
     };
+
+String sortLabel(AppLocalizations l10n, NoticeSort sort) => switch (sort) {
+  NoticeSort.recent => l10n.sortRecent,
+  NoticeSort.deadline => l10n.sortDeadline,
+  NoticeSort.relevance => l10n.sortRelevance,
+};
 
 String candidacyStatusLabel(AppLocalizations l10n, CandidacyStatus status) =>
     switch (status) {

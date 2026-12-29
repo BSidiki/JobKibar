@@ -260,6 +260,16 @@ class RecruitmentNoticeIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Formation publiée et retrouvée par son type")
+    void publishesTraining() throws Exception {
+        Map<String, Object> training = complete("Formation en irrigation");
+        training.put("type", "FORMATION");
+        String id = published(training);
+        assertFound("type=FORMATION", id);
+        assertFound("type=BOURSE");
+    }
+
+    @Test
     @DisplayName("Bourses, secteur de l'organisme, et tri par pertinence")
     void filtersBySectorAndRanks() throws Exception {
         Map<String, Object> grant = complete("Études en agronomie");

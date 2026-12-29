@@ -100,8 +100,12 @@ class FakeApi {
     httpClient: MockClient(_handle),
   );
 
-  Iterable<Uri> get noticeSearches =>
-      requests.where((uri) => uri.path.endsWith('/public/notices'));
+  /// Sans les demandes du seul nombre d'offres, faites par la page des filtres.
+  Iterable<Uri> get noticeSearches => requests.where(
+    (uri) =>
+        uri.path.endsWith('/public/notices') &&
+        uri.queryParameters['size'] != '1',
+  );
 
   Map<String, List<String>> get lastSearch =>
       noticeSearches.last.queryParametersAll;

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/api_client.dart';
@@ -13,9 +16,13 @@ import 'organization_picker_page.dart';
 import 'theme.dart';
 
 /// Choix rendu par la page de filtres. [countries] : `null`, tous.
-typedef FilterChoice = ({Set<String>? countries, NoticeFilters filters});
+typedef FilterChoice = ({
+  Set<String>? countries,
+  NoticeFilters filters,
+  NoticeSort sort,
+});
 
-/// Filtres de recherche. Rien ne change dans la liste avant « Appliquer les filtres ».
+/// Filtres de recherche. Rien ne change dans la liste avant « Appliquer ».
 class FilterPage extends StatefulWidget {
   const FilterPage({super.key, required this.api, required this.controller});
 
@@ -44,19 +51,57 @@ class _FilterPageState extends State<FilterPage> {
     to: _initial.deadlineTo,
   );
 
+  late NoticeSort _sort = widget.controller.query.sort;
+
+  /// Nombre d'offres des critères affichés ; `null` tant que le serveur n'a pas répondu.
+  int? _count;
+  Timer? _countDelay;
+  int _countRequest = 0;
+
   @override
   void initState() {
     super.initState();
     widget.controller.loadReferences();
+    _locality.addListener(_recount);
+    _recount(delay: Duration.zero);
+  }
+
+  /// Change un critère et recompte les offres.
+  void _choose(VoidCallback change) {
+    setState(change);
+    _recount();
+  }
+
+  /// Attend une courte pause, pour ne pas interroger le serveur à chaque case.
+  void _recount({Duration delay = const Duration(milliseconds: 400)}) {
+    final request = ++_countRequest;
+    _countDelay?.cancel();
+    if (_count != null) setState(() => _count = null);
+    _countDelay = Timer(delay, () async {
+      final choice = _choice;
+      try {
+        final count = await widget.api.countNotices(
+          NoticeQuery(
+            keywords: widget.controller.query.keywords,
+            countries: choice.countries,
+            filters: choice.filters,
+          ),
+        );
+        if (mounted && request == _countRequest) setState(() => _count = count);
+      } on ApiException {
+        // Le bouton reste utilisable sans le nombre.
+      }
+    });
   }
 
   @override
   void dispose() {
+    _countDelay?.cancel();
     _locality.dispose();
     super.dispose();
   }
 
-  void _clear() => setState(() {
+  void _clear() => _choose(() {
     _countries = {};
     _sectors = const {};
     _types = const {};
@@ -66,14 +111,15 @@ class _FilterPageState extends State<FilterPage> {
     _organization = null;
     _locality.clear();
     _deadline = _anyPeriod;
+    _sort = NoticeSort.recent;
   });
 
-  void _apply() {
+  FilterChoice get _choice {
     final known = widget.controller.countries.map((country) => country.code);
     final everywhere =
         _countries.isEmpty ||
         known.isNotEmpty && known.every(_countries.contains);
-    Navigator.of(context).pop<FilterChoice>((
+    return (
       countries: everywhere ? null : _countries,
       filters: NoticeFilters(
         categories: _categories,
@@ -87,14 +133,15 @@ class _FilterPageState extends State<FilterPage> {
         deadlineFrom: _deadline.from,
         deadlineTo: _deadline.to,
       ),
-    ));
+      sort: _sort,
+    );
   }
 
   Future<void> _pickOrganization() async {
     final picked = await Navigator.of(context).push<Organization>(
       MaterialPageRoute(builder: (_) => OrganizationPickerPage(widget.api)),
     );
-    if (picked != null && mounted) setState(() => _organization = picked);
+    if (picked != null && mounted) _choose(() => _organization = picked);
   }
 
   Future<void> _pickLevel(AppLocalizations l10n) async {
@@ -108,7 +155,7 @@ class _FilterPageState extends State<FilterPage> {
       ],
       selected: _level,
     );
-    if (picked != null && mounted) setState(() => _level = picked);
+    if (picked != null && mounted) _choose(() => _level = picked);
   }
 
   Future<void> _pickCategories(AppLocalizations l10n) async {
@@ -133,7 +180,7 @@ class _FilterPageState extends State<FilterPage> {
       ],
       selected: _categories,
     );
-    if (picked != null && mounted) setState(() => _categories = picked);
+    if (picked != null && mounted) _choose(() => _categories = picked);
   }
 
   Future<void> _pickPublished(AppLocalizations l10n) async {
@@ -155,10 +202,10 @@ class _FilterPageState extends State<FilterPage> {
     if (choice == null || !mounted) return;
     if (choice == _chosenPeriod) {
       final period = await _pickPeriod(_published, lastDate: today);
-      if (period != null && mounted) setState(() => _published = period);
+      if (period != null && mounted) _choose(() => _published = period);
       return;
     }
-    setState(
+    _choose(
       () => _published = choice < 0
           ? _anyPeriod
           : (from: DateUtils.addDaysToDate(today, -choice), to: null),
@@ -167,7 +214,7 @@ class _FilterPageState extends State<FilterPage> {
 
   Future<void> _pickDeadline() async {
     final period = await _pickPeriod(_deadline);
-    if (period != null && mounted) setState(() => _deadline = period);
+    if (period != null && mounted) _choose(() => _deadline = period);
   }
 
   Future<_Period?> _pickPeriod(_Period current, {DateTime? lastDate}) async {
@@ -191,7 +238,7 @@ class _FilterPageState extends State<FilterPage> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
 
-  void _toggleCountry(String code) => setState(
+  void _toggleCountry(String code) => _choose(
     () => _countries.contains(code)
         ? _countries.remove(code)
         : _countries.add(code),
@@ -205,100 +252,51 @@ class _FilterPageState extends State<FilterPage> {
         title: Text(l10n.filters),
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(),
+          child: Divider(indent: 20, endIndent: 20),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton(
-                onPressed: _clear,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+            _Label(l10n.filterType, top: 12),
+            for (final (label, types) in [
+              (l10n.typeJob, NoticeType.jobs),
+              (l10n.typeStage, const {NoticeType.stage}),
+              (l10n.typeConcours, const {NoticeType.concours}),
+              (l10n.typeFormation, const {NoticeType.formation}),
+              (l10n.typeBourse, const {NoticeType.bourse}),
+              (l10n.typeConsultance, NoticeType.others),
+            ])
+              _CheckLine(
+                label: label,
+                // Une recherche enregistrée peut ne porter que sur une partie du groupe.
+                checked: types.any(_types.contains),
+                onChanged: (checked) => _choose(
+                  () => _types = checked
+                      ? _types.union(types)
+                      : _types.difference(types),
                 ),
-                child: Text(l10n.filtersReset),
               ),
-            ),
-            _Label(l10n.filterCountry, top: 0),
+            _Label(l10n.filterCountry),
             ListenableBuilder(
               listenable: widget.controller,
-              builder: (context, _) => _buildCountries(l10n),
-            ),
-            _Label(l10n.filterSector),
-            _ChoiceField(
-              text: _sectors.isEmpty
-                  ? l10n.anySector
-                  : _sectors.map((one) => sectorLabel(l10n, one)).join(', '),
-              onTap: () async {
-                final picked = await chooseMany(
-                  context,
-                  title: l10n.filterSector,
-                  any: l10n.anySector,
-                  choices: [
-                    for (final sector in OrganizationSector.values)
-                      (sector, sectorLabel(l10n, sector)),
-                  ],
-                  selected: _sectors,
-                );
-                if (picked != null && mounted) {
-                  setState(() => _sectors = picked);
-                }
-              },
-            ),
-            _Label(l10n.filterType),
-            _ChoiceField(
-              text: _types.isEmpty
-                  ? l10n.anyType
-                  : _types.map((one) => noticeTypeLabel(l10n, one)).join(', '),
-              onTap: () async {
-                final picked = await chooseMany(
-                  context,
-                  title: l10n.filterType,
-                  any: l10n.anyType,
-                  choices: [
-                    for (final type in NoticeType.values)
-                      (type, noticeTypeLabel(l10n, type)),
-                  ],
-                  selected: _types,
-                );
-                if (picked != null && mounted) setState(() => _types = picked);
-              },
-            ),
-            _Label(l10n.filterLevel),
-            _ChoiceField(
-              text: _level.isEmpty ? l10n.anyLevel : levelLabel(l10n, _level),
-              onTap: () => _pickLevel(l10n),
-            ),
-            _Label(l10n.filterDomain),
-            ListenableBuilder(
-              listenable: widget.controller,
-              builder: (context, _) => _ChoiceField(
-                text: _categories.isEmpty
-                    ? l10n.anyDomain
-                    : _categories
-                          .map((code) => _categoryName(l10n, code))
-                          .join(', '),
-                onTap: () => _pickCategories(l10n),
+              builder: (context, _) => Column(
+                children: [
+                  for (final country in widget.controller.countries)
+                    _CheckLine(
+                      label: l10n.countryWithCode(
+                        country.name(l10n.localeName),
+                        country.code,
+                      ),
+                      checked: _countries.contains(country.code),
+                      onChanged: (_) => _toggleCountry(country.code),
+                    ),
+                ],
               ),
             ),
-            _Label(l10n.filterPublished),
-            _ChoiceField(
-              text: _periodLabel(l10n, _published),
-              icon: JkIcons.calendar,
-              onTap: () => _pickPublished(l10n),
-            ),
-            const SizedBox(height: 14),
-            // JobKibar ne publie que des offres vérifiées : l'interrupteur le montre, et l'explique si on le touche.
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.verifiedOnly),
-              value: true,
-              onChanged: (_) => _tell(l10n.verifiedAlways),
-            ),
+            const SizedBox(height: 10),
             const Divider(),
             _buildMore(l10n),
           ],
@@ -306,18 +304,39 @@ class _FilterPageState extends State<FilterPage> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-          child: FilledButton(
-            onPressed: _apply,
-            style: FilledButton.styleFrom(minimumSize: const Size(64, 58)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const JkIcon(JkIcons.search, size: 28),
-                const SizedBox(width: 14),
-                Flexible(child: Text(l10n.filtersApply)),
-              ],
-            ),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(_choice),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(64, 58),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(16)),
+                  ),
+                ),
+                child: Text(switch (_count) {
+                  final count? => l10n.filtersApplyCount(
+                    NumberFormat.decimalPattern(l10n.localeName).format(count),
+                  ),
+                  null => l10n.filtersApply,
+                }),
+              ),
+              TextButton(
+                onPressed: _clear,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(64, 48),
+                  textStyle: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontWeight: FontWeight.w500,
+                    fontSize: 16,
+                  ),
+                ),
+                child: Text(l10n.filtersReset),
+              ),
+            ],
           ),
         ),
       ),
@@ -331,26 +350,7 @@ class _FilterPageState extends State<FilterPage> {
           ?.name(l10n.localeName) ??
       code;
 
-  Widget _buildCountries(AppLocalizations l10n) => Wrap(
-    spacing: 13,
-    runSpacing: 4,
-    children: [
-      _CountryChip(
-        label: l10n.filterAll,
-        selected: _countries.isEmpty,
-        onTap: () => setState(() => _countries = {}),
-      ),
-      for (final country in widget.controller.countries)
-        _CountryChip(
-          label: country.code,
-          name: country.name(l10n.localeName),
-          selected: _countries.contains(country.code),
-          onTap: () => _toggleCountry(country.code),
-        ),
-    ],
-  );
-
-  /// Critères absents des maquettes, gardés à portée de main.
+  /// Tri et critères absents de la maquette, gardés à portée de main.
   Widget _buildMore(AppLocalizations l10n) {
     final organization = _organization;
     return ExpansionTile(
@@ -361,16 +361,74 @@ class _FilterPageState extends State<FilterPage> {
       shape: const Border(),
       maintainState: true,
       initiallyExpanded:
-          organization != null ||
-          _initial.locality.isNotEmpty ||
-          _deadline != _anyPeriod,
+          _initial.activeCount > (_initial.types.isEmpty ? 0 : 1),
       children: [
-        _Label(l10n.filterOrganization, top: 0),
+        _Label(l10n.filterSort, top: 0),
+        _ChoiceField(
+          text: sortLabel(l10n, _sort),
+          onTap: () async {
+            final picked = await chooseOne(
+              context,
+              title: l10n.filterSort,
+              choices: [
+                for (final sort in NoticeSort.values)
+                  if (sort != NoticeSort.relevance ||
+                      widget.controller.query.keywords.isNotEmpty)
+                    (sort, sortLabel(l10n, sort)),
+              ],
+              selected: _sort,
+            );
+            if (picked != null && mounted) setState(() => _sort = picked);
+          },
+        ),
+        _Label(l10n.filterSector),
+        _ChoiceField(
+          text: _sectors.isEmpty
+              ? l10n.anySector
+              : _sectors.map((one) => sectorLabel(l10n, one)).join(', '),
+          onTap: () async {
+            final picked = await chooseMany(
+              context,
+              title: l10n.filterSector,
+              any: l10n.anySector,
+              choices: [
+                for (final sector in OrganizationSector.values)
+                  (sector, sectorLabel(l10n, sector)),
+              ],
+              selected: _sectors,
+            );
+            if (picked != null && mounted) _choose(() => _sectors = picked);
+          },
+        ),
+        _Label(l10n.filterLevel),
+        _ChoiceField(
+          text: _level.isEmpty ? l10n.anyLevel : levelLabel(l10n, _level),
+          onTap: () => _pickLevel(l10n),
+        ),
+        _Label(l10n.filterDomain),
+        ListenableBuilder(
+          listenable: widget.controller,
+          builder: (context, _) => _ChoiceField(
+            text: _categories.isEmpty
+                ? l10n.anyDomain
+                : _categories
+                      .map((code) => _categoryName(l10n, code))
+                      .join(', '),
+            onTap: () => _pickCategories(l10n),
+          ),
+        ),
+        _Label(l10n.filterPublished),
+        _ChoiceField(
+          text: _periodLabel(l10n, _published),
+          icon: JkIcons.calendar,
+          onTap: () => _pickPublished(l10n),
+        ),
+        _Label(l10n.filterOrganization),
         _ChoiceField(
           text: organization?.label ?? l10n.anyOrganization,
           onTap: _pickOrganization,
           clearLabel: organization == null ? null : l10n.removeOrganization,
-          onClear: () => setState(() => _organization = null),
+          onClear: () => _choose(() => _organization = null),
         ),
         _Label(l10n.filterLocality),
         TextField(
@@ -384,7 +442,7 @@ class _FilterPageState extends State<FilterPage> {
           icon: JkIcons.calendar,
           onTap: _pickDeadline,
           clearLabel: _deadline == _anyPeriod ? null : l10n.clearDate,
-          onClear: () => setState(() => _deadline = _anyPeriod),
+          onClear: () => _choose(() => _deadline = _anyPeriod),
         ),
       ],
     );
@@ -438,39 +496,38 @@ class _Label extends StatelessWidget {
   );
 }
 
-class _CountryChip extends StatelessWidget {
-  const _CountryChip({
+/// Case à cocher et son nom ; toute la ligne se touche.
+class _CheckLine extends StatelessWidget {
+  const _CheckLine({
     required this.label,
-    required this.selected,
-    required this.onTap,
-    this.name,
+    required this.checked,
+    required this.onChanged,
   });
 
   final String label;
-
-  /// Nom complet, pour les lecteurs d'écran et l'appui long.
-  final String? name;
-  final bool selected;
-  final VoidCallback onTap;
+  final bool checked;
+  final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => ChoiceChip(
-    label: Text(label, semanticsLabel: name),
-    tooltip: name,
-    selected: selected,
-    onSelected: (_) => onTap(),
-    showCheckmark: false,
-    backgroundColor: JobKibarColors.chip,
-    selectedColor: JobKibarColors.primary,
-    side: BorderSide.none,
-    shape: const StadiumBorder(),
-    labelStyle: TextStyle(
-      fontFamily: 'Poppins',
-      fontWeight: FontWeight.w600,
-      fontSize: 15,
-      color: selected ? JobKibarColors.white : JobKibarColors.ink,
+  Widget build(BuildContext context) => MergeSemantics(
+    child: InkWell(
+      onTap: () => onChanged(!checked),
+      child: Row(
+        children: [
+          Transform.scale(
+            scale: 1.15,
+            child: Checkbox(
+              value: checked,
+              onChanged: (value) => onChanged(value!),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
+          ),
+        ],
+      ),
     ),
-    padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 9),
   );
 }
 

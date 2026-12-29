@@ -20,7 +20,6 @@ class NotificationsPage extends StatefulWidget {
   const NotificationsPage({
     super.key,
     required this.account,
-    required this.onBack,
     required this.onSettings,
     required this.onNotice,
     required this.onSearch,
@@ -28,7 +27,6 @@ class NotificationsPage extends StatefulWidget {
   });
 
   final AccountController account;
-  final VoidCallback onBack;
   final Future<void> Function() onSettings;
   final ValueChanged<String> onNotice;
   final ValueChanged<NoticeQuery> onSearch;
@@ -132,7 +130,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        leading: BackButton(onPressed: widget.onBack),
         title: Text(l10n.notifications),
         actions: [
           if (widget.account.signedIn)

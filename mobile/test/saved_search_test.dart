@@ -111,10 +111,10 @@ void main() {
       (tester) async {
         await pumpApp(tester);
         await search(tester, 'infirmier');
-        await tap(tester, find.byTooltip('Filtres de recherche'));
-        await tap(tester, find.text('BF'));
-        await tap(tester, find.text('ML'));
-        await tap(tester, find.text('Appliquer les filtres'));
+        await tap(tester, find.byTooltip('Filtres'));
+        await tap(tester, find.text('Burkina Faso (BF)'));
+        await tap(tester, find.text('Mali (ML)'));
+        await tap(tester, find.textContaining('Appliquer'));
         await tap(tester, find.text('Créer une alerte'));
         await fill(tester, ['Awa', _email, '', _password, _password]);
         await tap(tester, find.byType(Checkbox));
@@ -143,13 +143,14 @@ void main() {
 
         await tap(tester, find.byType(BackButton));
         await tap(tester, find.text('Accueil'));
-        await tap(tester, find.text('Voir tout'));
+        await tap(tester, find.text('Tout voir'));
         expect(api.lastSearch, isNot(contains('q')));
         expect(api.lastSearch, isNot(contains('country')));
-        await tap(tester, find.text('Alertes'));
+        await tap(tester, find.text('Accueil'));
+        await tap(tester, find.byTooltip('Notifications'));
         await tap(tester, find.byTooltip('Mes alertes'));
         await tap(tester, find.text('Soins'));
-        expect(find.text('3 offres trouvées'), findsOneWidget);
+        expect(find.text('Offres d’emploi (3)'), findsOneWidget);
         expect(api.lastSearch['q'], ['infirmier']);
         expect(api.lastSearch['country'], ['BF', 'ML']);
         expect(find.text('infirmier'), findsOneWidget);
@@ -167,7 +168,7 @@ void main() {
         language: 'fr',
       );
       await pumpApp(tester, language: 'en');
-      await tap(tester, find.text('Alerts'));
+      await tap(tester, find.byTooltip('Notifications'));
       await tap(tester, find.byTooltip('My alerts'));
       final alert = find.byType(Switch).first;
       await tap(tester, alert);
@@ -201,7 +202,7 @@ void main() {
         language: 'fr',
       );
       await pumpApp(tester);
-      await tap(tester, find.text('Alertes'));
+      await tap(tester, find.byTooltip('Notifications'));
       await tap(tester, find.byTooltip('Mes alertes'));
       api.searches.clear();
       await tap(tester, find.byType(Switch).first);

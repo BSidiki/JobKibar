@@ -41,14 +41,18 @@ enum NoticeType {
   stage('STAGE'),
   concours('CONCOURS'),
   consultance('CONSULTANCE'),
-  bourse('BOURSE');
+  bourse('BOURSE'),
+  formation('FORMATION');
 
   const NoticeType(this.code);
 
   final String code;
 
   /// Types réunis sous « Emplois ».
-  static const jobs = {cdi, cdd, consultance};
+  static const jobs = {cdi, cdd};
+
+  /// Types réunis sous « Autres ».
+  static const others = {consultance};
 
   /// Un type ajouté plus tard au serveur est ignoré par une ancienne version de l'application.
   static NoticeType? fromCode(Object? code) =>

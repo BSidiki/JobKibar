@@ -13,7 +13,6 @@ import 'account_page.dart';
 import 'alert_settings_page.dart';
 import 'candidacies_page.dart';
 import 'brand/icons.dart';
-import 'brand/logo.dart';
 import 'favorites_page.dart';
 import 'home_page.dart';
 import 'links.dart';
@@ -26,9 +25,9 @@ import 'sign_in_page.dart';
 import 'theme.dart';
 import 'trial_server_page.dart';
 
-enum _Tab { home, notices, favorites, alerts, profile }
+enum _Tab { home, notices, favorites, profile }
 
-/// Les cinq onglets de l'application et son menu.
+/// Les quatre onglets de l'application.
 class ShellPage extends StatefulWidget {
   const ShellPage({
     super.key,
@@ -54,7 +53,6 @@ class ShellPage extends StatefulWidget {
 }
 
 class _ShellPageState extends State<ShellPage> {
-  final _scaffold = GlobalKey<ScaffoldState>();
   late final _recent = NoticeListController(widget.api);
   late final _list = NoticeListController(widget.api);
   late final _campaigns = CampaignFeed(
@@ -151,9 +149,33 @@ class _ShellPageState extends State<ShellPage> {
           account: widget.account,
           references: _list,
           onSearch: (query) {
-            Navigator.of(context).pop();
+            // Les notifications peuvent être ouvertes en dessous.
+            Navigator.of(context).popUntil((route) => route.isFirst);
             _search(query);
           },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openNotifications() async {
+    final account = widget.account;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => ListenableBuilder(
+          listenable: account,
+          builder: (context, _) => NotificationsPage(
+            // Se recharge après une connexion.
+            key: ValueKey(account.signedIn),
+            account: account,
+            onSettings: _openAlertSettings,
+            onNotice: _openNoticeId,
+            onSearch: (query) {
+              Navigator.of(context).pop();
+              _search(query);
+            },
+            onPremium: _openPremium,
+          ),
         ),
       ),
     );
@@ -199,27 +221,9 @@ class _ShellPageState extends State<ShellPage> {
     return PopScope(
       canPop: _tab == _Tab.home,
       onPopInvokedWithResult: (popped, _) {
-        if (popped) return;
-        final scaffold = _scaffold.currentState;
-        if (scaffold?.isDrawerOpen ?? false) {
-          scaffold!.closeDrawer();
-        } else {
-          _select(_Tab.home);
-        }
+        if (!popped) _select(_Tab.home);
       },
       child: Scaffold(
-        key: _scaffold,
-        drawer: _Menu(
-          account: widget.account,
-          onSearches: _openAlertSettings,
-          onCandidacies: _openCandidacies,
-          onPremium: _openPremium,
-          onToggleLanguage: widget.onToggleLanguage,
-          onSignIn: () =>
-              askToSignIn(context, widget.account, registering: false),
-        ),
-        // Le menu s'ouvre par son bouton : le bord gauche reste au geste de retour d'Android.
-        drawerEnableOpenDragGesture: false,
         body: ListenableBuilder(
           listenable: widget.account,
           builder: (context, _) => IndexedStack(
@@ -230,11 +234,11 @@ class _ShellPageState extends State<ShellPage> {
                 recent: _recent,
                 campaigns: _campaigns,
                 openLink: widget.openLink,
-                onMenu: () => _scaffold.currentState?.openDrawer(),
-                onAlerts: () => _select(_Tab.alerts),
+                onAlerts: _openNotifications,
                 onSearch: (text) => _search(NoticeQuery(keywords: text.trim())),
                 onTypes: (types) =>
                     _search(NoticeQuery(filters: NoticeFilters(types: types))),
+                onPremium: _openPremium,
                 onSeeAll: () => _search(const NoticeQuery()),
                 onNotice: _openNotice,
                 onRefresh: () => _refresh(_recent),
@@ -245,7 +249,6 @@ class _ShellPageState extends State<ShellPage> {
                 controller: _list,
                 campaigns: _campaigns,
                 openLink: widget.openLink,
-                onBack: () => _select(_Tab.home),
                 onNotice: _openNotice,
                 onCreateAlert: _createAlert,
                 onRefresh: () => _refresh(_list),
@@ -274,20 +277,13 @@ class _ShellPageState extends State<ShellPage> {
         NoticeQuery(filters: NoticeFilters(organization: organization)),
       ),
     ),
-    _Tab.alerts => NotificationsPage(
-      account: widget.account,
-      onBack: () => _select(_Tab.home),
-      onSettings: _openAlertSettings,
-      onNotice: _openNoticeId,
-      onSearch: _search,
-      onPremium: _openPremium,
-    ),
     _Tab.profile => AccountPage(
       account: widget.account,
       onBack: () => _select(_Tab.home),
       onToggleLanguage: widget.onToggleLanguage,
       onPremium: _openPremium,
       onCandidacies: _openCandidacies,
+      onSearches: _openAlertSettings,
       serverAddress: '${widget.api.baseUrl}',
       onServer: widget.onServerChanged == null ? null : _openServer,
     ),
@@ -317,7 +313,6 @@ class _BottomBar extends StatelessWidget {
                 (_Tab.home, JkIcons.home, l10n.tabHome),
                 (_Tab.notices, JkIcons.briefcase, l10n.tabNotices),
                 (_Tab.favorites, JkIcons.heart, l10n.tabFavorites),
-                (_Tab.alerts, JkIcons.bell, l10n.tabAlerts),
                 (_Tab.profile, JkIcons.user, l10n.tabProfile),
               ])
                 Expanded(child: _buildItem(tab, icon, label)),
@@ -372,79 +367,6 @@ class _BottomBar extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Menu extends StatelessWidget {
-  const _Menu({
-    required this.account,
-    required this.onSearches,
-    required this.onCandidacies,
-    required this.onPremium,
-    required this.onToggleLanguage,
-    required this.onSignIn,
-  });
-
-  final AccountController account;
-  final VoidCallback onSearches;
-  final VoidCallback onCandidacies;
-  final VoidCallback onPremium;
-  final VoidCallback onToggleLanguage;
-  final VoidCallback onSignIn;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    Widget item(JkIconData icon, String label, VoidCallback action) => ListTile(
-      leading: JkIcon(icon),
-      title: Text(label, style: Theme.of(context).textTheme.labelLarge),
-      onTap: () {
-        Navigator.of(context).pop();
-        action();
-      },
-    );
-    return Drawer(
-      backgroundColor: JobKibarColors.white,
-      child: ListenableBuilder(
-        listenable: account,
-        builder: (context, _) => ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            Container(
-              color: JobKibarColors.primary,
-              padding: EdgeInsets.fromLTRB(
-                20,
-                MediaQuery.paddingOf(context).top + 24,
-                20,
-                20,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const JobKibarLogo.symbolOnDark(width: 72),
-                  const SizedBox(height: 14),
-                  Text(
-                    account.name ?? account.email ?? l10n.tagline,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(color: Colors.white),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            item(JkIcons.search, l10n.searches, onSearches),
-            item(JkIcons.clipboardCheck, l10n.candidacies, onCandidacies),
-            item(JkIcons.crown, l10n.premium, onPremium),
-            item(JkIcons.language, l10n.changeLanguage, onToggleLanguage),
-            const Divider(),
-            if (account.signedIn)
-              item(JkIcons.logout, l10n.signOut, account.signOut)
-            else
-              item(JkIcons.user, l10n.signInTitle, onSignIn),
-          ],
         ),
       ),
     );

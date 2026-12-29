@@ -60,22 +60,29 @@ class NoticeListController extends ChangeNotifier {
   void search(String keywords) {
     final trimmed = keywords.trim();
     if (trimmed == query.keywords) return;
-    _change(keywords: trimmed);
+    _start(
+      NoticeQuery(
+        keywords: trimmed,
+        countries: query.countries,
+        filters: query.filters,
+        sort: query.sort,
+      ),
+    );
   }
 
   /// [countries] : `null`, tous les pays.
-  void applyFilters(Set<String>? countries, NoticeFilters filters) => _start(
+  void applyFilters(
+    Set<String>? countries,
+    NoticeFilters filters,
+    NoticeSort sort,
+  ) => _start(
     NoticeQuery(
       keywords: query.keywords,
       countries: countries,
       filters: filters,
-      sort: query.sort,
+      sort: sort,
     ),
   );
-
-  void sortBy(NoticeSort sort) {
-    if (sort != query.sort) _change(sort: sort);
-  }
 
   /// Remplace tous les critères ; le tri choisi est conservé.
   void open(NoticeQuery saved) => _start(
@@ -88,15 +95,6 @@ class NoticeListController extends ChangeNotifier {
   );
 
   void reset() => _start(NoticeQuery(sort: query.sort));
-
-  void _change({String? keywords, NoticeSort? sort}) => _start(
-    NoticeQuery(
-      keywords: keywords ?? query.keywords,
-      countries: query.countries,
-      filters: query.filters,
-      sort: sort ?? query.sort,
-    ),
-  );
 
   void _start(NoticeQuery next) {
     // Sans mots-clés, la pertinence n'a plus de sens.

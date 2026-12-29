@@ -14,26 +14,70 @@ class FavoriteButton extends StatelessWidget {
     super.key,
     required this.account,
     required this.noticeId,
-    this.outline = JobKibarColors.ink,
   });
 
   final AccountController account;
   final String noticeId;
-
-  /// Contour du cœur vide.
-  final Color outline;
 
   @override
   Widget build(BuildContext context) => _Toggle(
     account: account,
     isOn: () => account.isFavorite(noticeId),
     change: (on) => changeFavorite(context, account, noticeId, on),
-    builder: (favorite, onPressed) => _heart(
-      AppLocalizations.of(context),
-      favorite,
-      onPressed,
-      outline: outline,
-    ),
+    builder: (favorite, onPressed) =>
+        _heart(AppLocalizations.of(context), favorite, onPressed),
+  );
+}
+
+/// Marque-page d'un avis dans une liste. Il ajoute aux mêmes favoris que le cœur.
+class SaveButton extends StatelessWidget {
+  const SaveButton({super.key, required this.account, required this.noticeId});
+
+  final AccountController account;
+  final String noticeId;
+
+  @override
+  Widget build(BuildContext context) => _Toggle(
+    account: account,
+    isOn: () => account.isFavorite(noticeId),
+    change: (on) => changeFavorite(context, account, noticeId, on),
+    builder: (saved, onPressed) {
+      final l10n = AppLocalizations.of(context);
+      return IconButton(
+        tooltip: saved ? l10n.favoriteRemove : l10n.favoriteAdd,
+        isSelected: saved,
+        icon: JkIcon(
+          JkIcons.bookmark,
+          size: 30,
+          filled: saved,
+          color: saved ? JobKibarColors.primary : JobKibarColors.ink,
+          strokeWidth: 1.7,
+        ),
+        onPressed: onPressed,
+      );
+    },
+  );
+}
+
+/// Cœur d'un avis avec son nom, dans la barre du bas de sa fiche.
+class FavoriteAction extends StatelessWidget {
+  const FavoriteAction({
+    super.key,
+    required this.account,
+    required this.noticeId,
+    required this.builder,
+  });
+
+  final AccountController account;
+  final String noticeId;
+  final Widget Function(bool favorite, VoidCallback onPressed) builder;
+
+  @override
+  Widget build(BuildContext context) => _Toggle(
+    account: account,
+    isOn: () => account.isFavorite(noticeId),
+    change: (on) => changeFavorite(context, account, noticeId, on),
+    builder: builder,
   );
 }
 
@@ -90,23 +134,19 @@ class FollowButton extends StatelessWidget {
   }
 }
 
-Widget _heart(
-  AppLocalizations l10n,
-  bool on,
-  VoidCallback onPressed, {
-  Color outline = JobKibarColors.ink,
-}) => IconButton(
-  tooltip: on ? l10n.favoriteRemove : l10n.favoriteAdd,
-  isSelected: on,
-  icon: JkIcon(
-    JkIcons.heart,
-    size: 29,
-    filled: on,
-    color: on ? JobKibarColors.red : outline,
-    strokeWidth: 1.7,
-  ),
-  onPressed: onPressed,
-);
+Widget _heart(AppLocalizations l10n, bool on, VoidCallback onPressed) =>
+    IconButton(
+      tooltip: on ? l10n.favoriteRemove : l10n.favoriteAdd,
+      isSelected: on,
+      icon: JkIcon(
+        JkIcons.heart,
+        size: 29,
+        filled: on,
+        color: on ? JobKibarColors.red : JobKibarColors.ink,
+        strokeWidth: 1.7,
+      ),
+      onPressed: onPressed,
+    );
 
 class _Toggle extends StatelessWidget {
   const _Toggle({
