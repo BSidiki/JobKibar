@@ -1,4 +1,4 @@
 /**
- * Préférences, historique et notifications push. Réservé (phase 5).
+ * Recherches enregistrées par les candidats et alertes par e-mail. Les notifications push viendront ici.
  */
 package bf.jobkibar.notification;

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'models.dart';
 import 'notice_query.dart';
+import 'saved_search.dart';
 
 enum ApiFailure {
   offline,
@@ -220,6 +221,59 @@ class ApiClient {
         'favorites',
         noticeId,
       ], token: token);
+
+  /// Le serveur en accepte bien moins qu'une page.
+  Future<List<SavedSearch>> savedSearches(String token) async => _parse(
+    await _call(
+      'GET',
+      ['candidate', 'saved-searches'],
+      token: token,
+      parameters: {
+        'size': ['$_maxPageSize'],
+      },
+    ),
+    (json) => PageOf.fromJson(json, SavedSearch.fromJson).content,
+  );
+
+  /// [language] : langue des e-mails d'alerte.
+  Future<void> saveSearch(
+    String token,
+    String name,
+    NoticeQuery query, {
+    required bool alert,
+    required String language,
+  }) => _call(
+    'POST',
+    ['candidate', 'saved-searches'],
+    token: token,
+    body: {
+      'name': name,
+      'alertEnabled': alert,
+      'language': language,
+      'q': query.keywords,
+      'country': [...?query.countries],
+      'category': [...query.filters.categories],
+      'type': [for (final type in query.filters.types) type.code],
+      'organizationId': query.filters.organization?.id,
+      'educationLevel': query.filters.educationLevel,
+      'locality': query.filters.locality,
+    },
+  );
+
+  Future<void> setSearchAlert(
+    String token,
+    SavedSearch search, {
+    required bool alert,
+    required String language,
+  }) => _call(
+    'PUT',
+    ['candidate', 'saved-searches', search.id],
+    token: token,
+    body: {'name': search.name, 'alertEnabled': alert, 'language': language},
+  );
+
+  Future<void> deleteSearch(String token, String id) =>
+      _call('DELETE', ['candidate', 'saved-searches', id], token: token);
 
   Future<SessionTokens> _session(String path, Json body) async => _parse(
     await _call('POST', ['auth', ...path.split('/')], body: body),

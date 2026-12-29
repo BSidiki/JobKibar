@@ -86,6 +86,16 @@ class NoticeListController extends ChangeNotifier {
     if (sort != query.sort) _change(sort: sort);
   }
 
+  /// Remplace tous les critères ; le tri choisi est conservé.
+  void open(NoticeQuery saved) => _start(
+    NoticeQuery(
+      keywords: saved.keywords,
+      countries: saved.countries,
+      filters: saved.filters,
+      sort: query.sort,
+    ),
+  );
+
   void reset() => _start(NoticeQuery(sort: query.sort));
 
   void _change({String? keywords, NoticeFilters? filters, NoticeSort? sort}) =>

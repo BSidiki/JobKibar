@@ -10,13 +10,17 @@ import bf.jobkibar.recruitment.domain.NoticeStatus;
 import bf.jobkibar.recruitment.domain.RecruitmentNotice;
 import bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,11 +46,28 @@ public class PublicNoticeService {
     }
 
     public Page<PublicNoticeSummary> search(NoticeSearchCriteria criteria, Pageable pageable) {
-        Page<RecruitmentNotice> page = notices.findAll(
-                visibleToPublic(LocalDate.now(clock)).and(criteria.toSpecification()),
-                SortRules.restrict(pageable, SORTABLE));
+        return summaries(criteria.toSpecification(), SortRules.restrict(pageable, SORTABLE));
+    }
+
+    private Page<PublicNoticeSummary> summaries(Specification<RecruitmentNotice> filter, Pageable pageable) {
+        Page<RecruitmentNotice> page =
+                notices.findAll(visibleToPublic(LocalDate.now(clock)).and(filter), pageable);
         Map<UUID, VerifiedTranslation> translated = translations.of(page.getContent());
         return page.map(notice -> PublicNoticeSummary.of(notice, translated.get(notice.getId())));
+    }
+
+    /**
+     * Avis visibles mis en ligne après cette date, les plus récents d'abord.
+     *
+     * @param excluded avis à laisser de côté
+     */
+    public Page<PublicNoticeSummary> publishedSince(
+            NoticeSearchCriteria criteria, Instant since, Set<UUID> excluded, int limit) {
+        Specification<RecruitmentNotice> recent = (root, query, cb) -> excluded.isEmpty()
+                ? cb.greaterThan(root.get("publishedAt"), since)
+                : cb.and(cb.greaterThan(root.get("publishedAt"), since), cb.not(root.get("id").in(excluded)));
+        return summaries(recent.and(criteria.toSpecification()),
+                PageRequest.of(0, limit, Sort.by(Sort.Order.desc("publishedAt"), Sort.Order.asc("id"))));
     }
 
     /** Un avis non publié répond comme un avis inexistant. */

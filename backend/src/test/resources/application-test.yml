@@ -9,3 +9,8 @@ jobkibar:
       full-name: Admin de test
   collection:
     key: cle-de-collecte-factice-reservee-aux-tests
+  alerts:
+    public-url: https://jobkibar.test/
+    # Les tests lancent eux-mêmes les envois.
+    cron: "-"
+    daily-limit: 3

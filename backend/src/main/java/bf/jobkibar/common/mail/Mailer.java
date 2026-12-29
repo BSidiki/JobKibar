@@ -6,11 +6,12 @@ import java.util.Properties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.mail.javamail.MimeMessagePreparator;
 import org.springframework.stereotype.Component;
 
-/** Envoie des e-mails en texte seul : ni image, ni lien que le fournisseur pourrait remplacer pour suivre la lecture. */
+/** Envoie des e-mails en texte seul, sans image qui permettrait de suivre leur lecture. */
 @Component
 public class Mailer {
 
@@ -27,8 +28,12 @@ public class Mailer {
         this.from = properties.from();
         this.sender = properties.isConfigured() ? connect(properties) : null;
         if (sender == null) {
-            log.warn("Envoi d'e-mails non configuré : ni vérification d'adresse, ni mot de passe oublié.");
+            log.warn("Envoi d'e-mails non configuré : ni vérification d'adresse, ni mot de passe oublié, ni alerte.");
         }
+    }
+
+    public boolean isConfigured() {
+        return sender != null;
     }
 
     /** Refuse d'emblée une opération qui ne pourrait pas aboutir. */
@@ -40,14 +45,32 @@ public class Mailer {
 
     /** Rend la main une fois le message accepté par le serveur SMTP. Ne pas appeler dans une transaction. */
     public void send(String to, String subject, String text) {
+        send(to, subject, text, message -> { });
+    }
+
+    /**
+     * Pour un message que la personne peut ne plus vouloir recevoir : sa messagerie lui propose alors d'arrêter.
+     *
+     * @param unsubscribeUrl adresse qui arrête les envois sur un simple POST (RFC 8058)
+     */
+    public void sendWithUnsubscribe(String to, String subject, String text, String unsubscribeUrl) {
+        send(to, subject, text, message -> {
+            message.setHeader("List-Unsubscribe", "<" + unsubscribeUrl + ">");
+            message.setHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+        });
+    }
+
+    private void send(String to, String subject, String text, MimeMessagePreparator headers) {
         requireConfigured();
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(from);
-        message.setTo(to);
-        message.setSubject(subject);
-        message.setText(text);
         try {
-            sender.send(message);
+            sender.send(message -> {
+                MimeMessageHelper helper = new MimeMessageHelper(message, StandardCharsets.UTF_8.name());
+                helper.setFrom(from);
+                helper.setTo(to);
+                helper.setSubject(subject);
+                helper.setText(text);
+                headers.prepare(message);
+            });
         } catch (MailException ex) {
             log.error("Échec de l'envoi d'un e-mail", ex);
             throw ApiException.unavailable("L'e-mail n'a pas pu être envoyé. Réessayez dans quelques minutes.");

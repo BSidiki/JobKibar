@@ -32,7 +32,8 @@ Package racine : `bf.jobkibar`.
 | `common.mail` | Envoi d'e-mails par un serveur SMTP |
 | `document`, `common.storage` | PDF joints aux avis : contrôle, métadonnées, stockage S3 |
 | `translation` | Traduction d'un avis dans l'autre langue, relue par un administrateur |
-| `notification`, `subscription`, `payment`, `advertising`, `reporting` | Réservés : seulement un `package-info.java` décrivant leur rôle |
+| `notification` | Recherches enregistrées et alertes par e-mail |
+| `subscription`, `payment`, `advertising`, `reporting` | Réservés : seulement un `package-info.java` décrivant leur rôle |
 
 ### Couches d'un module
 
@@ -64,6 +65,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V10__create_notice_document` | `notice_document` |
 | `V11__add_candidate_accounts` | Sorte de compte, reprise d'un renouvellement, `favorite_notice` |
 | `V12__add_email_codes` | Date de vérification de l'adresse, `email_code` |
+| `V13__add_saved_searches` | `saved_search`, `alert_recipient`, `alerted_notice` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -141,9 +143,24 @@ lit l'adresse reprend un compte ouvert à son nom par quelqu'un d'autre.
   (15 minutes), les 5 essais et les 5 envois par jour qui protègent. Ne pas assouplir l'un sans revoir les autres.
 - Le code est enregistré avant l'envoi, qui se fait hors transaction. Si l'envoi échoue, il est effacé.
 - `common.mail.Mailer` parle à tout serveur SMTP ; Brevo n'est qu'une configuration. Hors du poste local, il exige une
-  connexion chiffrée. Les e-mails sont en texte seul, sans lien ni image de suivi.
+  connexion chiffrée. Les e-mails sont en texte seul, sans image de suivi ; ceux qui portent un code n'ont aucun lien.
 - Un tiers qui connaît l'adresse peut faire envoyer 5 codes par jour, et remplacer ainsi un code en attente. Il n'obtient
   rien de plus : les codes n'arrivent qu'au titulaire.
+
+### Alertes
+
+`AlertJob` passe chaque heure de 7 h 05 à 20 h 05 UTC. Chaque candidat est traité au premier passage, puis plus avant 20 heures :
+les autres passages rattrapent un arrêt du serveur ou une panne du fournisseur.
+
+- `alerted_notice` garde les avis annoncés à chacun. Un avis remis en ligne n'est donc pas annoncé deux fois. Après 30 jours,
+  un avis n'est plus une nouveauté et cet historique s'efface.
+- L'envoi se fait hors transaction et l'historique s'écrit ensuite : un arrêt entre les deux répète un e-mail plutôt que de
+  perdre des avis.
+- Une adresse qui échoue attend le lendemain ; trois échecs de suite interrompent le passage.
+- La clé du lien d'arrêt ne permet que de couper les alertes. Ouvrir le lien ne suffit pas, car des messageries visitent les
+  liens pour les analyser. Sans `JOBKIBAR_PUBLIC_URL`, ce lien serait impossible : aucune alerte ne part.
+- Prévu pour une seule instance de l'API : deux enverraient les alertes en double.
+- Les recherches enregistrées et les alertes sont gratuites tant que les options Premium ne sont pas décidées.
 
 ### Mots de passe
 
@@ -207,7 +224,7 @@ recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregist
 
 ## Pas encore en place
 
-- Vérification de l'e-mail et mot de passe oublié : aucun service d'envoi n'est choisi.
+- Notifications push par Firebase, prévues par `DECISIONS.md` : les alertes ne partent que par e-mail.
 - Limitation du nombre de requêtes sur la consultation publique, téléchargement des PDF compris.
 - Journal d'audit général (principe 10 de `DECISIONS.md`). Les avis ont leur historique (auteur, action, motif, date),
   sans le détail des champs modifiés ; les comptes ont le leur, avec les anciennes et nouvelles valeurs ; les référentiels n'ont que leurs dates de création et de modification.

@@ -42,7 +42,7 @@ simulée (`mobile/test/fake_api.dart`).
 - **PDF** : lu en mémoire, avec sa taille annoncée avant l'ouverture. Rien n'est enregistré sans « Télécharger », qui passe
   par le navigateur du téléphone et ne demande donc aucune autorisation. Quitter la page interrompt la lecture.
 - **Signalement** : anonyme, depuis la fiche d'un avis. Un échec garde la saisie à l'écran.
-- **Compte** : jamais demandé pour consulter. Il n'est proposé qu'en touchant un favori ou « Mon compte », et l'avis choisi est
+- **Compte** : jamais demandé pour consulter. Il n'est proposé qu'en touchant un favori, « Mes recherches » ou « Mon compte », et l'avis choisi est
   ajouté dès l'inscription. Le mot de passe n'est jamais conservé sur le téléphone.
 - **Codes par e-mail** : la vérification de l'adresse est proposée dans « Mon compte », jamais imposée. Un mot de passe oublié
   se remplace depuis la page de connexion, et reconnecte aussitôt.
@@ -50,11 +50,15 @@ simulée (`mobile/test/fake_api.dart`).
   déconnecte pas ; seul un refus du serveur le fait.
 - **Favoris** : le marque-page change aussitôt, et revient à son état si le serveur refuse. Un avis expiré ou retiré reste
   dans la liste avec son explication.
+- **Recherches enregistrées** : « Enregistrer la recherche » apparaît dès qu'un critère est choisi. Les dates ne sont pas gardées,
+  et la page le dit : figées, elles videraient la recherche avec le temps. Toucher une recherche la relance.
+- **Alertes** : par e-mail, dans la langue de l'application lors du dernier réglage. Tant que l'adresse n'est pas vérifiée,
+  « Mes recherches » explique qu'elles attendent et propose de la vérifier.
 - **Réseau** : une version de production exige une adresse HTTPS. HTTP n'est accepté que dans les versions `debug` et
   `profile`.
 
 ## Restes
 
-Recherches enregistrées, Premium, publicités et notifications.
+Premium, publicités et notifications sur le téléphone.
 Avant Google Play : clé de publication, conservée hors de Git ; page web de demande de suppression de compte et politique de
 confidentialité, exigées pour toute application qui crée des comptes.

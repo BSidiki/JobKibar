@@ -1,0 +1,55 @@
+package bf.jobkibar.notification.infrastructure;
+
+import bf.jobkibar.notification.domain.AlertRecipient;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.transaction.annotation.Transactional;
+
+public interface AlertRecipientRepository extends JpaRepository<AlertRecipient, UUID> {
+
+    @Modifying
+    @Query(nativeQuery = true, value = """
+            insert into alert_recipient (user_id, language) values (:userId, :language)
+            on conflict (user_id) do update set language = excluded.language
+            """)
+    void register(UUID userId, String language);
+
+    /** Candidats ayant une alerte active et non traités depuis cette date, en commençant par ceux qui attendent le plus. */
+    @Query("select r from AlertRecipient r where (r.lastCheckedAt is null or r.lastCheckedAt <= :before) "
+            + "and exists (select 1 from SavedSearch s where s.userId = r.userId and s.alertSince is not null) "
+            + "order by r.lastCheckedAt asc nulls first, r.userId")
+    List<AlertRecipient> findDue(Instant before);
+
+    long countByLastSentAtAfter(Instant since);
+
+    @Transactional
+    @Modifying
+    @Query("update AlertRecipient r set r.lastCheckedAt = :at where r.userId = :userId")
+    void markChecked(UUID userId, Instant at);
+
+    @Modifying
+    @Query("update AlertRecipient r set r.lastCheckedAt = :at, r.lastSentAt = :at where r.userId = :userId")
+    void markSent(UUID userId, Instant at);
+
+    @Query(nativeQuery = true, value = "select notice_id from alerted_notice where user_id = :userId")
+    Set<UUID> findAlertedNotices(UUID userId);
+
+    /** Sans effet si le compte ou l'avis vient d'être effacé. */
+    @Modifying
+    @Query(nativeQuery = true, value = """
+            insert into alerted_notice (user_id, notice_id, sent_at)
+            select u.id, n.id, :at from app_user u, recruitment_notice n where u.id = :userId and n.id in (:noticeIds)
+            on conflict (user_id, notice_id) do nothing
+            """)
+    void recordAlerted(UUID userId, Set<UUID> noticeIds, Instant at);
+
+    @Transactional
+    @Modifying
+    @Query(nativeQuery = true, value = "delete from alerted_notice where sent_at < :before")
+    void forgetAlertedBefore(Instant before);
+}

@@ -43,6 +43,8 @@ $octets = New-Object byte[] 32
 | `JOBKIBAR_STORAGE_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY`, `_SECRET_KEY` | Stockage des PDF ; toutes vides : pas de PDF |
 | `JOBKIBAR_STORAGE_PORT` | Port local du stockage, 19000 par défaut ; le même que dans `_ENDPOINT` |
 | `JOBKIBAR_MAIL_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_FROM` | Envoi d'e-mails ; `_HOST` vide : aucun e-mail |
+| `JOBKIBAR_PUBLIC_URL` | Adresse du lien d'arrêt des alertes ; inutile en local, où elle vaut `http://localhost:PORT` |
+| `JOBKIBAR_ALERTS_DAILY_LIMIT` | E-mails d'alerte par jour ; 200 par défaut, sans effet en local |
 | `JOBKIBAR_JWT_SECRET` | Clé de signature, 32 caractères au moins |
 | `JOBKIBAR_JWT_ACCESS_TTL`, `JOBKIBAR_JWT_REFRESH_TTL` | Durées de vie des jetons (`PT15M`, `P7D`) |
 | `JOBKIBAR_JWT_CANDIDATE_REFRESH_TTL` | Durée de la session d'un candidat, prolongée à chaque usage (`P90D`) |
@@ -59,7 +61,7 @@ pour `JOBKIBAR_STORAGE_SECRET_KEY`, puis relancer l'étape 3. Sans elles, Docker
 absente ; l'API, elle, démarre sans les PDF.
 
 **`.env` créé avant l'ajout des e-mails :** y ajouter les lignes `JOBKIBAR_MAIL_...` de `.env.example`, puis relancer l'étape 3
-et l'API. Sans elles, tout fonctionne sauf la vérification d'adresse et le mot de passe oublié.
+et l'API. Sans elles, tout fonctionne sauf la vérification d'adresse, le mot de passe oublié et les alertes.
 
 ## 3. Démarrer PostgreSQL, le stockage des PDF et la boîte de réception
 
@@ -73,6 +75,9 @@ PDF. Ils n'écoutent que sur `127.0.0.1`. Le stockage local est un petit serveur
 
 Les e-mails de l'API se lisent sur <http://localhost:18025> : aucun ne part sur Internet, quelle que soit l'adresse. Ils
 disparaissent quand le conteneur est supprimé.
+
+Sur ce poste, les alertes n'attendent pas le lendemain matin : l'e-mail arrive dans la minute qui suit la publication d'un avis
+répondant à une recherche enregistrée, si l'adresse du candidat est vérifiée.
 
 Arrêter sans perdre les données :
 
