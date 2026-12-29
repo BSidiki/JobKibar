@@ -5,11 +5,15 @@ import static bf.jobkibar.reference.infrastructure.ReferenceSpecifications.hasRe
 import static bf.jobkibar.reference.infrastructure.ReferenceSpecifications.hasValue;
 
 import bf.jobkibar.common.api.SortRules;
+import bf.jobkibar.common.audit.AuditSubject;
+import bf.jobkibar.common.audit.AuditTrail;
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.reference.domain.Country;
 import bf.jobkibar.reference.domain.Organization;
 import bf.jobkibar.reference.infrastructure.CountryRepository;
 import bf.jobkibar.reference.infrastructure.OrganizationRepository;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -24,10 +28,12 @@ public class OrganizationService {
 
     private final OrganizationRepository organizations;
     private final CountryRepository countries;
+    private final AuditTrail audit;
 
-    OrganizationService(OrganizationRepository organizations, CountryRepository countries) {
+    OrganizationService(OrganizationRepository organizations, CountryRepository countries, AuditTrail audit) {
         this.organizations = organizations;
         this.countries = countries;
+        this.audit = audit;
     }
 
     public Page<OrganizationResponse> search(String text, UUID countryId, Boolean active, Pageable pageable) {
@@ -50,20 +56,36 @@ public class OrganizationService {
     }
 
     @Transactional
-    public OrganizationResponse create(OrganizationRequest request) {
+    public OrganizationResponse create(OrganizationRequest request, UUID actorId) {
         Country country = findCountry(request.countryId());
         requireUnique(request, null);
-        return OrganizationResponse.of(organizations.saveAndFlush(new Organization(
-                request.name(), request.acronym(), country, request.websiteUrl(), request.active())));
+        Organization created = organizations.saveAndFlush(new Organization(
+                request.name(), request.acronym(), country, request.websiteUrl(), request.active()));
+        audit.created(AuditSubject.ORGANIZATION, created.getId(), created.getName(), valuesOf(created), actorId);
+        return OrganizationResponse.of(created);
     }
 
     @Transactional
-    public OrganizationResponse update(UUID id, OrganizationRequest request) {
+    public OrganizationResponse update(UUID id, OrganizationRequest request, UUID actorId) {
         Organization organization = find(id);
         Country country = findCountry(request.countryId());
         requireUnique(request, id);
+        Map<String, String> before = valuesOf(organization);
         organization.update(request.name(), request.acronym(), country, request.websiteUrl(), request.active());
-        return OrganizationResponse.of(organizations.saveAndFlush(organization));
+        organizations.saveAndFlush(organization);
+        audit.updated(AuditSubject.ORGANIZATION, id, organization.getName(), before, valuesOf(organization), actorId);
+        return OrganizationResponse.of(organization);
+    }
+
+    /** Valeurs suivies par le journal, par libellé. */
+    private static Map<String, String> valuesOf(Organization organization) {
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("Nom", organization.getName());
+        values.put("Sigle", organization.getAcronym());
+        values.put("Pays", organization.getCountry() == null ? null : organization.getCountry().getNameFr());
+        values.put("Site web", organization.getWebsiteUrl());
+        values.put("Actif", organization.isActive() ? "oui" : "non");
+        return values;
     }
 
     private Organization find(UUID id) {

@@ -1,5 +1,6 @@
 package bf.jobkibar.identity.application;
 
+import bf.jobkibar.common.audit.AuditTrail;
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.common.exception.ErrorCode;
 import bf.jobkibar.common.exception.FieldViolation;
@@ -40,6 +41,7 @@ public class AuthService {
     private final AppUserRepository users;
     private final RefreshTokenRepository refreshTokens;
     private final UserEventRepository events;
+    private final AuditTrail audit;
     private final LoginThrottle loginThrottle;
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenIssuer accessTokenIssuer;
@@ -49,11 +51,12 @@ public class AuthService {
     private final String decoyHash;
 
     AuthService(AppUserRepository users, RefreshTokenRepository refreshTokens, UserEventRepository events,
-            LoginThrottle loginThrottle, PasswordEncoder passwordEncoder, AccessTokenIssuer accessTokenIssuer,
-            JwtProperties properties, Clock clock) {
+            AuditTrail audit, LoginThrottle loginThrottle, PasswordEncoder passwordEncoder,
+            AccessTokenIssuer accessTokenIssuer, JwtProperties properties, Clock clock) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.events = events;
+        this.audit = audit;
         this.loginThrottle = loginThrottle;
         this.passwordEncoder = passwordEncoder;
         this.accessTokenIssuer = accessTokenIssuer;
@@ -77,6 +80,9 @@ public class AuthService {
         if (user.isTemporaryPasswordExpired(now)) {
             throw ApiException.invalidCredentials(
                     "Ce mot de passe provisoire a expiré. Demandez-en un nouveau à un super administrateur.");
+        }
+        if (type == AccountType.ADMIN) {
+            audit.loggedIn(user.getId(), user.getFullName());
         }
         return openSession(user, now);
     }

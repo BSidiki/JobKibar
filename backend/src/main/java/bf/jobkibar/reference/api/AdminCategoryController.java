@@ -8,6 +8,7 @@ import bf.jobkibar.reference.application.CategoryResponse;
 import bf.jobkibar.reference.application.CategoryService;
 import bf.jobkibar.reference.application.CategoryUpdateRequest;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -17,6 +18,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -55,14 +58,20 @@ public class AdminCategoryController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Créer")
-    public CategoryResponse create(@Valid @RequestBody CategoryCreateRequest request) {
-        return service.create(request);
+    public CategoryResponse create(@Valid @RequestBody CategoryCreateRequest request,
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
+        return service.create(request, actor(token));
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Modifier",
             description = "Mettre active à false pour retirer l'élément sans le supprimer.")
-    public CategoryResponse update(@PathVariable UUID id, @Valid @RequestBody CategoryUpdateRequest request) {
-        return service.update(id, request);
+    public CategoryResponse update(@PathVariable UUID id, @Valid @RequestBody CategoryUpdateRequest request,
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
+        return service.update(id, request, actor(token));
+    }
+
+    private static UUID actor(Jwt token) {
+        return UUID.fromString(token.getSubject());
     }
 }
