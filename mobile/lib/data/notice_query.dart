@@ -63,6 +63,26 @@ class NoticeQuery {
   bool get isDefault =>
       keywords.isEmpty && countries == null && filters.activeCount == 0;
 
+  /// Vrai si des dates restreignent la recherche. Elles ne s'enregistrent pas : figées, elles la videraient peu à peu.
+  bool get hasDates =>
+      filters.publishedFrom != null ||
+      filters.publishedTo != null ||
+      filters.deadlineFrom != null ||
+      filters.deadlineTo != null;
+
+  NoticeQuery withoutDates() => NoticeQuery(
+    keywords: keywords,
+    countries: countries,
+    filters: NoticeFilters(
+      categories: filters.categories,
+      types: filters.types,
+      organization: filters.organization,
+      educationLevel: filters.educationLevel,
+      locality: filters.locality,
+    ),
+    sort: sort,
+  );
+
   Map<String, List<String>> toParameters() {
     final parameters = <String, List<String>>{
       'sort': [sort.parameter],

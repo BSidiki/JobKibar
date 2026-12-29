@@ -9,3 +9,10 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+jobkibar:
+  alerts:
+    # Sur ce poste, une alerte part dans la minute qui suit la publication d'un avis.
+    public-url: ${JOBKIBAR_PUBLIC_URL:http://localhost:${server.port}}
+    cron: "0 * * * * *"
+    interval: PT0S

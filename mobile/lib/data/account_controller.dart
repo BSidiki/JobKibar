@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
 import 'models.dart';
+import 'notice_query.dart';
+import 'saved_search.dart';
 import 'session_store.dart';
 
 /// Compte candidat connecté et ses avis favoris. L'application reste utilisable sans compte.
@@ -156,6 +158,30 @@ class AccountController extends ChangeNotifier {
     } while (page.hasNext);
     return all;
   }
+
+  Future<List<SavedSearch>> savedSearches() => _authorized(_api.savedSearches);
+
+  Future<void> saveSearch(
+    String name,
+    NoticeQuery query, {
+    required bool alert,
+    required String language,
+  }) => _authorized(
+    (token) =>
+        _api.saveSearch(token, name, query, alert: alert, language: language),
+  );
+
+  Future<void> setSearchAlert(
+    SavedSearch search, {
+    required bool alert,
+    required String language,
+  }) => _authorized(
+    (token) =>
+        _api.setSearchAlert(token, search, alert: alert, language: language),
+  );
+
+  Future<void> deleteSearch(String id) =>
+      _authorized((token) => _api.deleteSearch(token, id));
 
   /// Le changement s'affiche aussitôt, et s'annule si le serveur le refuse.
   Future<void> setFavorite(String noticeId, bool favorite) async {

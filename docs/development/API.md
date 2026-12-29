@@ -17,6 +17,9 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/candidate/account/deletion` | Candidat |
 | GET | `/api/v1/candidate/favorites`, `/ids` | Candidat |
 | PUT, DELETE | `/api/v1/candidate/favorites/{noticeId}` | Candidat |
+| GET, POST | `/api/v1/candidate/saved-searches` | Candidat |
+| PUT, DELETE | `/api/v1/candidate/saved-searches/{id}` | Candidat |
+| GET, POST | `/api/v1/public/alerts/unsubscribe` | Public : lien d'arrêt reçu par e-mail |
 | POST | `/api/v1/account/password` | Toute personne connectée |
 | GET | `/api/v1/public/countries` | Public |
 | GET | `/api/v1/public/categories` | Public |
@@ -132,7 +135,7 @@ Toutes répondent 204, sauf la dernière : elle ferme les autres sessions et ren
 
 ### Supprimer son compte
 
-`POST /api/v1/candidate/account/deletion` avec `{"password": "..."}` efface aussitôt le compte, ses sessions et ses favoris.
+`POST /api/v1/candidate/account/deletion` avec `{"password": "..."}` efface aussitôt le compte, ses sessions, ses favoris et ses recherches.
 Réponse 204, ou 400 avec le code `WrongPassword`.
 
 ### Favoris
@@ -148,6 +151,28 @@ Seul un avis publié et ouvert peut être ajouté (404 sinon), dans la limite de
 ```
 
 `availability` vaut `OUVERT`, `EXPIRE` (résumé seulement : la fiche n'est plus servie) ou `RETIRE` (`notice` est `null`).
+
+### Recherches enregistrées et alertes
+
+`POST /api/v1/candidate/saved-searches` :
+
+```json
+{"name": "Santé au Mali", "alertEnabled": true, "language": "fr", "q": "infirmier", "country": ["ML"], "category": [],
+ "type": ["CDD"], "organizationId": null, "educationLevel": null, "locality": null}
+```
+
+- `name` (80 caractères au plus) et `alertEnabled` sont obligatoires, ainsi qu'au moins un critère (sinon 400, code
+  `NoCriteria`). Les critères ont le sens de la [recherche publique](#avis-de-recrutement). Les dates n'en font pas partie.
+- 10 recherches au plus par candidat (409). La réponse 201 et la liste paginée portent `id`, `createdAt` et, à la place de
+  `organizationId`, l'organisme entier dans `organization`.
+- `PUT .../{id}` reçoit `name`, `alertEnabled` et `language`, et ne change pas les critères. `DELETE` répond toujours 204.
+- `language` (`fr` par défaut, ou `en`) est la langue de tous les e-mails d'alerte du candidat : le dernier envoi l'emporte.
+
+Une alerte annonce les avis mis en ligne après son activation, en un seul e-mail par jour pour toutes les recherches, et
+seulement si l'adresse est vérifiée. L'e-mail cite 10 avis au plus par recherche et compte les autres.
+
+`GET /api/v1/public/alerts/unsubscribe?key=...&lang=fr` affiche une page de confirmation ; le `POST` à la même adresse coupe toutes
+les alertes de la personne, sans supprimer ses recherches. Les deux renvoient du HTML.
 
 ## Comptes administrateurs
 
@@ -363,7 +388,7 @@ sur `code`, qui est stable.
 | 404 | `NOT_FOUND` | Ressource ou route introuvable |
 | 405, 406, 415 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | Requête incompatible |
 | 413 | `PAYLOAD_TOO_LARGE` | Fichier de plus de 10 Mo |
-| 409 | `CONFLICT` | Doublon, contrainte d'intégrité, version périmée, action impossible au statut actuel, avis déjà très signalé, ou 200 favoris atteints |
+| 409 | `CONFLICT` | Doublon, contrainte d'intégrité, version périmée, action impossible au statut actuel, avis déjà très signalé, 200 favoris ou 10 recherches enregistrées atteints |
 | 429 | `TOO_MANY_REQUESTS` | Trop d'échecs de connexion, d'inscriptions ou de signalements, ou limite quotidienne de la collecte atteinte ; voir `Retry-After` |
 | 500 | `INTERNAL_ERROR` | Erreur interne, détaillée uniquement dans les journaux |
 | 503 | `SERVICE_UNAVAILABLE` | Stockage des PDF injoignable ou non configuré |

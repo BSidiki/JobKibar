@@ -85,6 +85,12 @@ jobkibar:
     username: ${JOBKIBAR_MAIL_USERNAME:}
     password: ${JOBKIBAR_MAIL_PASSWORD:}
     from: ${JOBKIBAR_MAIL_FROM:}
+  alerts:
+    public-url: ${JOBKIBAR_PUBLIC_URL:}
+    daily-limit: ${JOBKIBAR_ALERTS_DAILY_LIMIT:200}
+    # Passages de 7 h 05 à 20 h 05 UTC ; un candidat déjà traité depuis moins de 20 heures attend le lendemain.
+    cron: "0 5 7-20 * * *"
+    interval: PT20H
   collection:
     key: ${JOBKIBAR_COLLECTOR_KEY:}
     daily-limit: ${JOBKIBAR_COLLECTOR_DAILY_LIMIT:200}

@@ -86,4 +86,5 @@ Le backend (référentiels, authentification, avis de recrutement) et une premi�
 vérification et publication des avis) sont en place. L'application Android permet la consultation sans compte : recherche,
 filtres, détail des avis, lecture des PDF d'origine et signalement d'une information incorrecte. Un avis peut être traduit
 en français ou en anglais par un administrateur. Un candidat peut créer un compte pour garder ses avis favoris,
-vérifier son adresse et remplacer un mot de passe oublié avec un code reçu par e-mail.
+vérifier son adresse et remplacer un mot de passe oublié avec un code reçu par e-mail,
+enregistrer ses recherches et recevoir par e-mail les nouveaux avis qui y répondent.

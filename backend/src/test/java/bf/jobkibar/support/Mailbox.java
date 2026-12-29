@@ -23,10 +23,13 @@ public class Mailbox {
 
     /** Textes des messages reçus par cette adresse, du plus récent au plus ancien. */
     public List<String> textsFor(String email) {
-        String found = get("/api/v1/search?query=" + URLEncoder.encode("to:\"" + email + "\"", StandardCharsets.UTF_8));
-        List<String> ids = JsonPath.read(found, "$.messages[*].ID");
-        return ids.stream().<String>map(id -> JsonPath.read(get("/api/v1/message/" + id), "$.Text"))
+        return idsFor(email).stream().<String>map(id -> JsonPath.read(get("/api/v1/message/" + id), "$.Text"))
                 .map(text -> text.replace("\r\n", "\n")).toList();
+    }
+
+    /** Valeur de cet en-tête dans le message le plus récent reçu par cette adresse. */
+    public String lastHeaderFor(String email, String name) {
+        return JsonPath.read(get("/api/v1/message/" + idsFor(email).getFirst() + "/headers"), "$['" + name + "'][0]");
     }
 
     public String lastCodeFor(String email) {
@@ -35,6 +38,11 @@ public class Mailbox {
             throw new AssertionError("Aucun code dans le dernier e-mail");
         }
         return matcher.group(1);
+    }
+
+    private List<String> idsFor(String email) {
+        String found = get("/api/v1/search?query=" + URLEncoder.encode("to:\"" + email + "\"", StandardCharsets.UTF_8));
+        return JsonPath.read(found, "$.messages[*].ID");
     }
 
     private String get(String path) {

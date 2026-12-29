@@ -175,7 +175,7 @@ La base remplacée est conservée sous le nom `jobkibar_avant_DATE`. L'effacer u
 
 ## 7. E-mails des candidats
 
-Les codes de vérification et de mot de passe oublié partent par [Brevo](https://www.brevo.com/), dont l'offre gratuite envoie
+Les codes de vérification et de mot de passe oublié, et les alertes, partent par [Brevo](https://www.brevo.com/), dont l'offre gratuite envoie
 300 e-mails par jour. Dans Brevo :
 
 1. Créer le compte, puis ouvrir **Settings > Senders, Domains, IPs > Domains** et ajouter le domaine. Une adresse Gmail ou
@@ -196,6 +196,10 @@ JOBKIBAR_MAIL_FROM=ne-pas-repondre@mondomaine.com
 Lancer `docker compose up -d`, puis demander un code depuis l'application avec sa propre adresse. En cas d'échec,
 `docker compose logs api` donne la réponse de Brevo. « SMTP account is not yet activated » : demander l'activation au
 support de Brevo, en décrivant ces e-mails.
+
+Les alertes partent le matin, à partir de 7 h 05 UTC, dans la limite de `JOBKIBAR_ALERTS_DAILY_LIMIT` e-mails par jour (200 par
+défaut), pour laisser aux codes une part du quota. Au-delà, les candidats restants sont servis en premier le lendemain et
+`docker compose logs api` l'indique : il est alors temps de prendre une offre plus large et de relever cette limite.
 
 Un autre fournisseur SMTP se configure de la même façon. La connexion doit être chiffrée : port 587 (STARTTLS) ou 465.
 

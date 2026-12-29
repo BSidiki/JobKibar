@@ -47,6 +47,12 @@ class FakeApi {
   final Set<String> expired = {};
   final Set<String> withdrawn = {};
 
+  /// Recherches enregistrées, telles que le serveur les renvoie.
+  final List<Map<String, Object?>> searches = [];
+
+  /// Langue reçue avec chaque réglage d'alerte.
+  final List<Object?> alertLanguages = [];
+
   /// Code envoyé à une adresse, et langue de chaque e-mail.
   static const emailCode = '012345';
   final List<String> emails = [];
@@ -212,6 +218,31 @@ class FakeApi {
         if (body!['password'] != accounts[email]) return _wrongPassword;
         accounts.clear();
         return http.Response('', 204);
+      case ['candidate', 'saved-searches']:
+        if (request.method == 'GET') return _page(request.url, searches);
+        if (searches.length == 10) return http.Response('{}', 409);
+        alertLanguages.add(body!['language']);
+        final organizationId = body['organizationId'];
+        searches.insert(0, {
+          for (final MapEntry(:key, :value) in body.entries)
+            if (key != 'language' && key != 'organizationId')
+              key as String: value == '' ? null : value,
+          'id': 'recherche-${searches.length}',
+          'organization': organizationId == null
+              ? null
+              : {'id': organizationId, 'name': 'Clinique Exemple'},
+        });
+        return _json(searches.first, 201);
+      case ['candidate', 'saved-searches', final id]:
+        final index = searches.indexWhere((search) => search['id'] == id);
+        if (request.method == 'DELETE') {
+          if (index >= 0) searches.removeAt(index);
+          return http.Response('', 204);
+        }
+        if (index < 0) return http.Response('{}', 404);
+        alertLanguages.add(body!['language']);
+        searches[index]['alertEnabled'] = body['alertEnabled'];
+        return _json(searches[index]);
       case ['candidate', 'favorites', 'ids']:
         return _json({'noticeIds': favorites});
       case ['candidate', 'favorites']:

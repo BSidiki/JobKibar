@@ -8,6 +8,7 @@ import '../data/api_client.dart';
 import '../data/models.dart';
 import '../data/notice_list_controller.dart';
 import '../data/notice_query.dart';
+import '../data/saved_search.dart';
 import '../l10n/app_localizations.dart';
 import 'account_page.dart';
 import 'favorite_button.dart';
@@ -17,6 +18,7 @@ import 'links.dart';
 import 'message_view.dart';
 import 'notice_card.dart';
 import 'notice_detail_page.dart';
+import 'saved_search_pages.dart';
 import 'sign_in_page.dart';
 
 /// Accueil : recherche, choix des pays et liste des avis publiés.
@@ -118,6 +120,46 @@ class _NoticeListPageState extends State<NoticeListPage> {
     if (!mounted) return;
     await Navigator.of(context)
         .push<void>(MaterialPageRoute(builder: (_) => page));
+  }
+
+  Future<void> _saveSearch() async {
+    _searchDelay?.cancel();
+    _controller.search(_searchField.text);
+    final query = _controller.query;
+    final account = widget.account;
+    if (!account.signedIn && !await askToSignIn(context, account)) return;
+    if (!mounted) return;
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (context) => SaveSearchPage(
+          account: account,
+          query: query,
+          description: describeQuery(
+            AppLocalizations.of(context),
+            _controller,
+            query,
+          ),
+        ),
+      ),
+    );
+    // La liste confirme l'enregistrement et propose de vérifier l'adresse si l'alerte en dépend.
+    if ((saved ?? false) && mounted) await _openSavedSearches();
+  }
+
+  Future<void> _openSavedSearches() async {
+    final account = widget.account;
+    if (!account.signedIn && !await askToSignIn(context, account)) return;
+    if (!mounted) return;
+    final search = await Navigator.of(context).push<SavedSearch>(
+      MaterialPageRoute(
+        builder: (_) =>
+            SavedSearchesPage(account: account, references: _controller),
+      ),
+    );
+    if (search == null || !mounted) return;
+    _searchDelay?.cancel();
+    _searchField.text = search.query.keywords;
+    _controller.open(search.query);
   }
 
   Future<void> _openAccount() async {
@@ -280,6 +322,17 @@ class _NoticeListPageState extends State<NoticeListPage> {
                       child: Text(_sortLabel(l10n, sort)),
                     ),
                 ],
+              ),
+              if (!_controller.query.withoutDates().isDefault)
+                TextButton.icon(
+                  onPressed: _saveSearch,
+                  icon: const Icon(Icons.notification_add_outlined),
+                  label: Text(l10n.searchSave),
+                ),
+              TextButton.icon(
+                onPressed: _openSavedSearches,
+                icon: const Icon(Icons.manage_search),
+                label: Text(l10n.searches),
               ),
             ],
           ),
