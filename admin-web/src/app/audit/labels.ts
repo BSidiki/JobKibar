@@ -11,12 +11,18 @@ export const SUBJECT_LABELS: Record<AuditSubject, string> = {
   COUNTRY: 'Pays',
   ACCOUNT: 'Compte',
   PLAN: 'Formule Premium',
+  ADVERTISER: 'Annonceur',
+  CAMPAIGN: 'Campagne',
 };
 
 const OTHER_LABELS: Record<string, string> = {
   LOGIN: 'Connexion',
   CORRIGE: 'Signalement marqué corrigé',
   SANS_SUITE: 'Signalement classé sans suite',
+  START_CAMPAIGN: 'Mise en diffusion',
+  STOP_CAMPAIGN: 'Suspension de la diffusion',
+  SET_IMAGE: "Ajout ou remplacement de l'image",
+  REMOVE_IMAGE: "Retrait de l'image",
 };
 
 export function auditLabel({ subjectType, action }: AuditEntry): string {
@@ -34,6 +40,8 @@ export function auditLink({ subjectType, subjectId }: AuditEntry): string[] | nu
       return ['/avis', subjectId];
     case 'ACCOUNT':
       return ['/comptes', subjectId];
+    case 'CAMPAIGN':
+      return ['/campagnes', subjectId];
     default:
       return null;
   }

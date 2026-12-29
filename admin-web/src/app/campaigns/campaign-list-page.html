@@ -1,0 +1,92 @@
+<div class="page-head">
+  <h1>Campagnes publicitaires</h1>
+  <a class="button primary" routerLink="/campagnes/nouvelle">Nouvelle campagne</a>
+</div>
+<app-advertising-tabs />
+
+<nav class="states" aria-label="Filtrer par état">
+  <a
+    routerLink="/campagnes"
+    [queryParams]="{ etat: null, page: null }"
+    queryParamsHandling="merge"
+    [class.current]="!etat()"
+    [attr.aria-current]="etat() ? null : 'true'"
+    >Toutes</a
+  >
+  @for (state of states; track state.value) {
+    <a
+      routerLink="/campagnes"
+      [queryParams]="{ etat: state.value, page: null }"
+      queryParamsHandling="merge"
+      [class.current]="etat() === state.value"
+      [attr.aria-current]="etat() === state.value ? 'true' : null"
+      >{{ state.label }}</a
+    >
+  }
+</nav>
+
+@if (loadError(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="items.reload()">Réessayer</button></div>
+  </div>
+} @else if (items.hasValue()) {
+  @let result = items.value();
+  <p class="count muted" role="status">
+    {{ result.totalElements }} {{ result.totalElements > 1 ? 'campagnes' : 'campagne' }}
+    @if (annonceur()) {
+      pour cet annonceur
+      <a routerLink="/campagnes">Voir tous les annonceurs</a>
+    }
+  </p>
+  @if (result.content.length) {
+    <div class="list">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Campagne</th>
+            <th scope="col">Période</th>
+            <th scope="col">Emplacement</th>
+            <th scope="col">Affichages</th>
+            <th scope="col">Clics</th>
+            <th scope="col">État</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of result.content; track item.id) {
+            <tr>
+              <td class="title">
+                <a [routerLink]="['/campagnes', item.id]">{{ item.name }}</a>
+                <span class="muted">{{ item.advertiserName }}</span>
+              </td>
+              <td data-label="Période">
+                {{ item.startDate | date: 'dd/MM/y' }} au {{ item.endDate | date: 'dd/MM/y' }}
+              </td>
+              <td data-label="Emplacement">
+                {{ placements[item.placement] }}
+                <div class="muted">{{ campaigns.countryNames(item.countries) }}</div>
+              </td>
+              <td data-label="Affichages" class="number">{{ item.views | number }}</td>
+              <td data-label="Clics" class="number">
+                {{ item.clicks | number }}
+                @if (item.views) {
+                  <span class="muted">({{ clickRate(item.views, item.clicks) }})</span>
+                }
+              </td>
+              <td data-label="État"><app-campaign-badge [state]="item.state" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="result" />
+  } @else {
+    <div class="card empty">
+      <p>
+        {{ etat() || annonceur() ? 'Aucune campagne ici.' : 'Aucune campagne pour le moment.' }}
+      </p>
+    </div>
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}

@@ -1,4 +1,4 @@
 /**
- * Campagnes publicitaires directes et emplacements. Réservé (phase 4).
+ * Campagnes publicitaires vendues directement par JobKibar : annonceurs, emplacements, diffusion et compteurs.
  */
 package bf.jobkibar.advertising;

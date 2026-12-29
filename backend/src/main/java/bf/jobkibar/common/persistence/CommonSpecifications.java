@@ -1,4 +1,4 @@
-package bf.jobkibar.reference.infrastructure;
+package bf.jobkibar.common.persistence;
 
 import java.util.Arrays;
 import java.util.Locale;
@@ -7,11 +7,11 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
 /** Filtres optionnels : un critère absent ne restreint pas le résultat. */
-public final class ReferenceSpecifications {
+public final class CommonSpecifications {
 
     private static final char ESCAPE = '\\';
 
-    private ReferenceSpecifications() {
+    private CommonSpecifications() {
     }
 
     /** Recherche insensible à la casse d'un fragment de texte dans l'un des attributs. */

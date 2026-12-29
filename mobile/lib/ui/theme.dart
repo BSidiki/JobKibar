@@ -8,6 +8,9 @@ abstract final class JobKibarColors {
   static const background = Color(0xFFF5F7F6);
   static const primary = Color(0xFF17513F);
   static const primarySoft = Color(0xFFE3EFEA);
+  static const sponsored = Color(0xFFFDF8EC);
+  static const sponsoredLine = Color(0xFFE6D9B8);
+  static const sponsoredInk = Color(0xFF6B4A00);
   static const urgent = Color(0xFFA32C1E);
 }
 

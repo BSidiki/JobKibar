@@ -1,8 +1,8 @@
 package bf.jobkibar.reference.application;
 
-import static bf.jobkibar.reference.infrastructure.ReferenceSpecifications.containsText;
-import static bf.jobkibar.reference.infrastructure.ReferenceSpecifications.hasReference;
-import static bf.jobkibar.reference.infrastructure.ReferenceSpecifications.hasValue;
+import static bf.jobkibar.common.persistence.CommonSpecifications.containsText;
+import static bf.jobkibar.common.persistence.CommonSpecifications.hasReference;
+import static bf.jobkibar.common.persistence.CommonSpecifications.hasValue;
 
 import bf.jobkibar.common.api.SortRules;
 import bf.jobkibar.common.audit.AuditSubject;

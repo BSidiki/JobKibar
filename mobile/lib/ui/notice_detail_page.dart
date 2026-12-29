@@ -2,8 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/account_controller.dart';
 import '../data/api_client.dart';
+import '../data/campaign.dart';
+import '../data/campaign_feed.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
+import 'campaign_card.dart';
 import 'deadline_text.dart';
 import 'document_page.dart';
 import 'favorite_button.dart';
@@ -31,6 +34,11 @@ class NoticeDetailPage extends StatefulWidget {
 }
 
 class _NoticeDetailPageState extends State<NoticeDetailPage> {
+  late final CampaignFeed _campaigns = CampaignFeed(
+    widget.api,
+    widget.account,
+    Placement.detail,
+  );
   NoticeDetail? _notice;
   ApiFailure? _failure;
 
@@ -40,11 +48,19 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _campaigns.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
     setState(() => _failure = null);
     try {
       final notice = await widget.api.notice(widget.noticeId);
-      if (mounted) setState(() => _notice = notice);
+      if (!mounted) return;
+      setState(() => _notice = notice);
+      _campaigns.load({notice.country.code});
     } on ApiException catch (error) {
       if (mounted) setState(() => _failure = error.failure);
     }
@@ -91,6 +107,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
         child: notice != null
             ? _NoticeBody(
                 notice: notice,
+                campaigns: _campaigns,
                 openLink: widget.openLink,
                 onReport: _report,
                 onDocument: _openDocument,
@@ -106,12 +123,14 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
 class _NoticeBody extends StatefulWidget {
   const _NoticeBody({
     required this.notice,
+    required this.campaigns,
     required this.openLink,
     required this.onReport,
     required this.onDocument,
   });
 
   final NoticeDetail notice;
+  final CampaignFeed campaigns;
   final OpenLink openLink;
   final VoidCallback onReport;
   final ValueChanged<NoticeDocument> onDocument;
@@ -246,6 +265,23 @@ class _NoticeBodyState extends State<_NoticeBody> {
           style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
         ),
         const SizedBox(height: 24),
+        // Après tout le contenu officiel, dont elle reste ainsi séparée.
+        ListenableBuilder(
+          listenable: widget.campaigns,
+          builder: (context, _) =>
+              switch (widget.campaigns.campaigns.firstOrNull) {
+                final campaign? => Padding(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  child: CampaignCard(
+                    key: ValueKey(campaign.id),
+                    campaign: campaign,
+                    feed: widget.campaigns,
+                    openLink: openLink,
+                  ),
+                ),
+                null => const SizedBox.shrink(),
+              },
+        ),
       ],
     );
   }

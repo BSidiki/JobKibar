@@ -15,12 +15,17 @@ export const canManageNotices: CanActivateFn = () =>
 export const canManagePremium: CanActivateFn = () =>
   inject(Session).canManagePremium() ? true : inject(Router).createUrlTree(['/acces-refuse']);
 
+export const canManageAdvertising: CanActivateFn = () =>
+  inject(Session).canManageAdvertising() ? true : inject(Router).createUrlTree(['/acces-refuse']);
+
 export const canManageAccounts: CanActivateFn = () =>
   inject(Session).canManageAccounts() ? true : inject(Router).createUrlTree(['/acces-refuse']);
 
 /** Première page utile au rôle de la personne. */
 export const homePage = () =>
-  !inject(Session).canManageNotices() && inject(Session).canManagePremium() ? '/formules' : '/avis';
+  !inject(Session).canManageNotices() && inject(Session).canManageAdvertising()
+    ? '/campagnes'
+    : '/avis';
 
 /** Un mot de passe provisoire se remplace avant toute autre chose. */
 export const hasOwnPassword: CanActivateChildFn = (_route, state) =>

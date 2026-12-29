@@ -1,16 +1,20 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/account_controller.dart';
 import '../data/api_client.dart';
+import '../data/campaign.dart';
+import '../data/campaign_feed.dart';
 import '../data/models.dart';
 import '../data/notice_list_controller.dart';
 import '../data/notice_query.dart';
 import '../data/saved_search.dart';
 import '../l10n/app_localizations.dart';
 import 'account_page.dart';
+import 'campaign_card.dart';
 import 'favorite_button.dart';
 import 'favorites_page.dart';
 import 'filter_page.dart';
@@ -44,19 +48,37 @@ class _NoticeListPageState extends State<NoticeListPage> {
   late final NoticeListController _controller = NoticeListController(
     widget.api,
   );
+  late final CampaignFeed _campaigns = CampaignFeed(
+    widget.api,
+    widget.account,
+    Placement.list,
+  );
+  Set<String> _campaignCountries = const {};
   final _searchField = TextEditingController();
   Timer? _searchDelay;
 
   @override
   void initState() {
     super.initState();
-    _controller.start();
+    _controller
+      ..addListener(_followCountries)
+      ..start();
+    _campaigns.load(_campaignCountries);
+  }
+
+  /// Les publicités dépendent des pays choisis, pas des autres critères.
+  void _followCountries() {
+    final countries = _controller.query.countries ?? const {};
+    if (setEquals(countries, _campaignCountries)) return;
+    _campaignCountries = countries;
+    _campaigns.load(countries);
   }
 
   @override
   void dispose() {
     _searchDelay?.cancel();
     _searchField.dispose();
+    _campaigns.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -171,8 +193,11 @@ class _NoticeListPageState extends State<NoticeListPage> {
     await _openWithAccount(AccountPage(account: widget.account));
   }
 
-  Future<void> _refresh() =>
-      Future.wait([_controller.refresh(), widget.account.loadFavorites()]);
+  Future<void> _refresh() => Future.wait([
+    _controller.refresh(),
+    widget.account.loadFavorites(),
+    _campaigns.load(_campaignCountries),
+  ]);
 
   bool _onScroll(ScrollNotification notification) {
     // Après un échec, la suite n'est redemandée que par le bouton « Réessayer ».
@@ -223,7 +248,7 @@ class _NoticeListPageState extends State<NoticeListPage> {
       ),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: _controller,
+          listenable: Listenable.merge([_controller, _campaigns]),
           builder: (context, _) => RefreshIndicator(
             onRefresh: _refresh,
             child: NotificationListener<ScrollNotification>(
@@ -367,6 +392,7 @@ class _NoticeListPageState extends State<NoticeListPage> {
       }
       return [SliverFillRemaining(hasScrollBody: false, child: child)];
     }
+    final entries = withCampaigns(notices, _campaigns.campaigns);
     final theme = Theme.of(context);
     return [
       SliverPadding(
@@ -389,17 +415,25 @@ class _NoticeListPageState extends State<NoticeListPage> {
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         sliver: SliverList.separated(
-          itemCount: notices.length,
+          itemCount: entries.length,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, index) => NoticeCard(
-            key: ValueKey(notices[index].id),
-            notice: notices[index],
-            action: FavoriteButton(
-              account: widget.account,
-              noticeId: notices[index].id,
+          itemBuilder: (context, index) => switch (entries[index]) {
+            CampaignEntry(:final campaign) => CampaignCard(
+              key: ValueKey(campaign.id),
+              campaign: campaign,
+              feed: _campaigns,
+              openLink: widget.openLink,
             ),
-            onTap: () => _openNotice(notices[index]),
-          ),
+            NoticeEntry(:final notice) => NoticeCard(
+              key: ValueKey(notice.id),
+              notice: notice,
+              action: FavoriteButton(
+                account: widget.account,
+                noticeId: notice.id,
+              ),
+              onTap: () => _openNotice(notice),
+            ),
+          },
         ),
       ),
       SliverToBoxAdapter(child: _buildFooter()),

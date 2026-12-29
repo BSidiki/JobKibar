@@ -1,0 +1,235 @@
+<p class="back">
+  @if (id(); as campaignId) {
+    <a [routerLink]="['/campagnes', campaignId]">← Retour à la campagne</a>
+  } @else {
+    <a routerLink="/campagnes">← Toutes les campagnes</a>
+  }
+</p>
+<h1>{{ id() ? 'Modifier la campagne' : 'Nouvelle campagne' }}</h1>
+
+@if (loadError(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="resource.reload()">Réessayer</button></div>
+  </div>
+} @else if (id() && !campaign()) {
+  <p class="muted" role="status">Chargement…</p>
+} @else {
+  @if (campaign()?.state === 'EN_COURS') {
+    <p class="alert warning">
+      Cette campagne est en cours : vos changements seront visibles aussitôt dans l'application.
+    </p>
+  }
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <fieldset class="card">
+      <legend>Vente</legend>
+      <p class="intro">
+        Ces informations restent dans l'administration, sauf le nom de l'annonceur.
+      </p>
+      <div class="grid">
+        <div class="field">
+          <div class="label-row">
+            <label for="advertiserId">Annonceur</label
+            ><button type="button" class="link" (click)="creating.set(true)">
+              Nouvel annonceur
+            </button>
+          </div>
+          <app-search-select
+            inputId="advertiserId"
+            label="Annonceur"
+            formControlName="advertiserId"
+            placeholder="Rechercher un annonceur"
+            [search]="searchAdvertisers"
+            describedBy="advertiserId-error"
+            [invalid]="fields.advertiserId.touched && fields.advertiserId.invalid"
+          /><app-field-error id="advertiserId-error" [control]="fields.advertiserId" />
+        </div>
+        <div class="field">
+          <label for="price">Montant convenu, en francs CFA (facultatif)</label
+          ><input
+            type="text"
+            id="price"
+            formControlName="price"
+            aria-describedby="price-error"
+            [attr.aria-invalid]="fields.price.touched && fields.price.invalid"
+            inputmode="numeric"
+          />
+          <app-field-error id="price-error" [control]="fields.price" />
+        </div>
+        <div class="field wide">
+          <label for="name">Nom de la campagne</label
+          ><input
+            type="text"
+            id="name"
+            formControlName="name"
+            aria-describedby="name-hint name-error"
+            [attr.aria-invalid]="fields.name.touched && fields.name.invalid"
+          />
+          <p class="hint" id="name-hint">Pour vous y retrouver, par exemple « Rentrée 2027 ».</p>
+          <app-field-error id="name-error" [control]="fields.name" />
+        </div>
+      </div>
+    </fieldset>
+    <fieldset class="card">
+      <legend>Diffusion</legend>
+      <p class="intro">
+        Les deux jours sont inclus. La journée change à minuit, heure de Ouagadougou et de Bamako.
+      </p>
+      <div class="grid">
+        <div class="field">
+          <label for="startDate">Premier jour</label
+          ><input
+            type="date"
+            id="startDate"
+            formControlName="startDate"
+            aria-describedby="startDate-error"
+            [attr.aria-invalid]="fields.startDate.touched && fields.startDate.invalid"
+          />
+          <app-field-error id="startDate-error" [control]="fields.startDate" />
+        </div>
+        <div class="field">
+          <label for="endDate">Dernier jour</label
+          ><input
+            type="date"
+            id="endDate"
+            formControlName="endDate"
+            aria-describedby="endDate-error"
+            [attr.aria-invalid]="fields.endDate.touched && fields.endDate.invalid"
+            [min]="fields.startDate.value"
+          />
+          <app-field-error id="endDate-error" [control]="fields.endDate" />
+        </div>
+        <div class="field">
+          <label for="placement">Emplacement</label
+          ><select id="placement" formControlName="placement">
+            @for (item of placements; track item.value) {
+              <option [value]="item.value">{{ item.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="field" role="group" aria-labelledby="countries-label">
+          <span class="label" id="countries-label">Pays consultés par le visiteur</span>
+          <div class="choices">
+            @for (country of countries(); track country.code) {
+              <label
+                ><input
+                  #box
+                  type="checkbox"
+                  aria-describedby="countries-error"
+                  [checked]="fields.countries.value.includes(country.code)"
+                  (change)="toggleCountry(country.code, box.checked)"
+                />{{ country.nameFr }}</label
+              >
+            }
+          </div>
+          @if (campaigns.countriesFailed()) {
+            <p class="field-error" role="alert">
+              Les pays n'ont pas pu être chargés.
+              <button type="button" class="link" (click)="campaigns.retryCountries()">
+                Réessayer
+              </button>
+            </p>
+          }
+          <app-field-error id="countries-error" [control]="fields.countries" />
+        </div>
+      </div>
+    </fieldset>
+    <fieldset class="card">
+      <legend>Publicité</legend>
+      <p class="intro">
+        L'application ajoute toujours la mention « Publicité » et le nom de l'annonceur.
+      </p>
+      <div class="grid">
+        <div class="field wide">
+          <label for="titleFr">Titre en français</label
+          ><input
+            type="text"
+            id="titleFr"
+            formControlName="titleFr"
+            aria-describedby="titleFr-hint titleFr-error"
+            [attr.aria-invalid]="fields.titleFr.touched && fields.titleFr.invalid"
+            maxlength="60"
+          />
+          <p class="hint" id="titleFr-hint">60 caractères au plus.</p>
+          <app-field-error id="titleFr-error" [control]="fields.titleFr" />
+        </div>
+        <div class="field wide">
+          <label for="textFr">Texte en français</label
+          ><textarea
+            rows="3"
+            maxlength="200"
+            id="textFr"
+            formControlName="textFr"
+            aria-describedby="textFr-hint textFr-error"
+            [attr.aria-invalid]="fields.textFr.touched && fields.textFr.invalid"
+          ></textarea>
+          <p class="hint" id="textFr-hint">200 caractères au plus.</p>
+          <app-field-error id="textFr-error" [control]="fields.textFr" />
+        </div>
+        <div class="field wide">
+          <label for="titleEn">Titre en anglais (facultatif)</label
+          ><input
+            type="text"
+            id="titleEn"
+            formControlName="titleEn"
+            aria-describedby="titleEn-error"
+            [attr.aria-invalid]="fields.titleEn.touched && fields.titleEn.invalid"
+            maxlength="60"
+          />
+          <app-field-error id="titleEn-error" [control]="fields.titleEn" />
+        </div>
+        <div class="field wide">
+          <label for="textEn">Texte en anglais (facultatif)</label
+          ><textarea
+            rows="3"
+            maxlength="200"
+            id="textEn"
+            formControlName="textEn"
+            aria-describedby="textEn-hint textEn-error"
+            [attr.aria-invalid]="fields.textEn.touched && fields.textEn.invalid"
+          ></textarea>
+          <p class="hint" id="textEn-hint">
+            Sans texte anglais, le français s'affiche aussi dans l'application en anglais.
+          </p>
+          <app-field-error id="textEn-error" [control]="fields.textEn" />
+        </div>
+        <div class="field wide">
+          <label for="targetUrl">Lien ouvert au toucher (facultatif)</label
+          ><input
+            type="url"
+            id="targetUrl"
+            formControlName="targetUrl"
+            aria-describedby="targetUrl-hint targetUrl-error"
+            [attr.aria-invalid]="fields.targetUrl.touched && fields.targetUrl.invalid"
+            placeholder="https://"
+          />
+          <p class="hint" id="targetUrl-hint">
+            Site web, page Facebook ou lien WhatsApp, par exemple https://wa.me/22670000000.
+          </p>
+          <app-field-error id="targetUrl-error" [control]="fields.targetUrl" />
+        </div>
+      </div>
+    </fieldset>
+    @if (error(); as failure) {
+      <div class="alert" role="alert">
+        {{ failure.message }}
+        @if (failure.code === 'CONFLICT' && id()) {
+          <div>
+            <button type="button" class="button" (click)="reload()">
+              Recharger la version enregistrée
+            </button>
+          </div>
+        }
+      </div>
+    }
+    <div class="buttons">
+      <button type="submit" class="button primary" [disabled]="pending()">
+        {{ id() ? 'Enregistrer' : 'Enregistrer le brouillon' }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (creating()) {
+  <app-advertiser-dialog (saved)="advertiserCreated($event)" (closed)="creating.set(false)" />
+}

@@ -9,7 +9,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const ROLE_HINTS: Record<Role, string> = {
   SUPER_ADMIN: 'Accès complet, y compris aux comptes.',
   ADMIN_RECRUITMENT: 'Saisie, vérification et publication des avis, organismes et sources.',
-  ADMIN_COMMERCIAL: "Annonceurs et campagnes. Aucun écran n'existe encore pour ce rôle.",
+  ADMIN_COMMERCIAL: 'Annonceurs, campagnes publicitaires et formules Premium.',
 };
 
 const EVENT_LABELS: Record<string, string> = {
