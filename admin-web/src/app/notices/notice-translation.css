@@ -1,0 +1,41 @@
+:host {
+  display: block;
+  margin-bottom: 1.25rem;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+h2 {
+  margin: 0;
+}
+h2 .muted {
+  font-weight: 400;
+}
+section > p {
+  margin: 0;
+}
+section > p + p,
+details {
+  margin-top: 0.75rem;
+}
+summary {
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+h3 {
+  margin: 0.9rem 0 0.5rem;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.description {
+  max-width: 70ch;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

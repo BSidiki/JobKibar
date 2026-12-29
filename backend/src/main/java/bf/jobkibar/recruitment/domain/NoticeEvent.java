@@ -20,6 +20,8 @@ public class NoticeEvent {
     public static final String UPDATE = "UPDATE";
     public static final String EXPIRE = "EXPIRE";
     public static final String COLLECT = "COLLECT";
+    public static final String TRANSLATE = "TRANSLATE";
+    public static final String VERIFY_TRANSLATION = "VERIFY_TRANSLATION";
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

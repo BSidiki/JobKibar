@@ -18,12 +18,13 @@ import {
   TYPE_LABELS,
   eventLabel,
 } from './labels';
+import { NoticeTranslation } from './notice-translation';
 import { StatusBadge } from './status-badge';
 
 /** Relecture d'un avis, changements de statut et historique. */
 @Component({
   selector: 'app-notice-detail-page',
-  imports: [ActionDialog, DatePipe, NoticeReports, RouterLink, StatusBadge],
+  imports: [ActionDialog, DatePipe, NoticeReports, NoticeTranslation, RouterLink, StatusBadge],
   templateUrl: './notice-detail-page.html',
   styleUrl: './notice-detail-page.css',
 })

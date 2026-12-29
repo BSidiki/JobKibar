@@ -11,6 +11,9 @@ class FakeApi {
 
   int noticeCount;
 
+  /// Traduction anglaise relue, présente sur l'avis 0.
+  bool translated = false;
+
   /// Statut imposé à toutes les réponses ; 0 simule l'absence de réseau.
   int? forcedStatus;
 
@@ -53,7 +56,13 @@ class FakeApi {
         {'id': 'org-1', 'name': 'Clinique Exemple', 'acronym': 'CE'},
       ]),
       ['api', 'v1', 'public', 'notices'] => _page(uri, [
-        for (var index = 0; index < noticeCount; index++) notice(index),
+        for (var index = 0; index < noticeCount; index++)
+          {
+            ...notice(index),
+            'translation': translated && index == 0
+                ? {'language': 'EN', 'title': 'Notice number 0'}
+                : null,
+          },
       ]),
       ['api', 'v1', 'public', 'notices', final id] => _json({
         ...notice(int.parse(id)),
@@ -61,6 +70,13 @@ class FakeApi {
         'sourceName': 'Site officiel',
         'sourceUrl': 'https://exemple.test/avis/$id',
         'applicationUrl': null,
+        'translation': translated && id == '0'
+            ? {
+                'language': 'EN',
+                'title': 'Notice number 0',
+                'description': 'Translated <b>text</b>',
+              }
+            : null,
       }),
       ['api', 'v1', 'public', 'notices', _, 'reports']
           when request.method == 'POST' =>

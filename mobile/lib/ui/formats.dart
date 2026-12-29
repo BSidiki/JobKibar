@@ -34,3 +34,17 @@ int daysLeft(DateTime deadline, DateTime now) {
     deadline.day,
   ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
 }
+
+/// Langue d'origine d'un titre affiché traduit.
+String titleTranslatedLabel(AppLocalizations l10n, String originalLanguage) =>
+    originalLanguage == 'EN'
+    ? l10n.titleTranslatedFromEnglish
+    : l10n.titleTranslatedFromFrench;
+
+String originalLabel(AppLocalizations l10n, String originalLanguage) =>
+    originalLanguage == 'EN' ? l10n.originalEnglish : l10n.originalFrench;
+
+String translatedLabel(AppLocalizations l10n, String originalLanguage) =>
+    originalLanguage == 'EN'
+    ? l10n.translatedFromEnglish
+    : l10n.translatedFromFrench;

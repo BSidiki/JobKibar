@@ -1,0 +1,96 @@
+<p class="back"><a [routerLink]="['/avis', id()]">← Retour à l'avis</a></p>
+<h1>Traduire l'avis</h1>
+
+@if (loadError(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="reload()">Réessayer</button></div>
+  </div>
+} @else if (notice(); as original) {
+  @if (translation(); as current) {
+    @if (!current.editable) {
+      <div class="alert warning">
+        Cet avis ne peut pas être traduit : il est archivé, ou son texte ou sa langue n'est pas
+        renseigné.
+      </div>
+    } @else {
+      @if (current.state === 'PERIMEE') {
+        <div class="alert warning block">
+          Le texte original a changé depuis cette traduction. Comparez les deux textes et reprenez
+          ce qui n'est plus exact.
+        </div>
+      }
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <section class="card original" aria-labelledby="original-title">
+          <h2 id="original-title">
+            Original ({{ languageLabels[original.language!].toLowerCase() }})
+          </h2>
+          <div [lang]="original.language!.toLowerCase()">
+            <p class="label">{{ original.title }}</p>
+            <p class="description" [textContent]="original.description"></p>
+          </div>
+        </section>
+
+        <section class="card translated" aria-labelledby="translated-title">
+          <h2 id="translated-title">
+            Traduction ({{ languageLabels[current.language!].toLowerCase() }})
+          </h2>
+          <div class="field">
+            <label for="title">Titre</label
+            ><input
+              id="title"
+              formControlName="title"
+              autocomplete="off"
+              [lang]="current.language!.toLowerCase()"
+              aria-describedby="title-error"
+              [attr.aria-invalid]="fields.title.touched && fields.title.invalid"
+            /><app-field-error id="title-error" [control]="fields.title" />
+          </div>
+          <div class="field">
+            <label for="description">Texte de l'avis</label
+            ><textarea
+              rows="18"
+              id="description"
+              formControlName="description"
+              [lang]="current.language!.toLowerCase()"
+              aria-describedby="description-hint description-error"
+              [attr.aria-invalid]="fields.description.touched && fields.description.invalid"
+            ></textarea>
+            <p class="hint" id="description-hint">
+              Traduisez tout le texte, sans rien ajouter. Gardez tels quels les noms, les montants,
+              les dates et les adresses.
+            </p>
+            <app-field-error id="description-error" [control]="fields.description" />
+          </div>
+          <label class="check">
+            <input type="checkbox" formControlName="verified" aria-describedby="verified-hint" />
+            <span>J'ai comparé cette traduction avec le texte original : elle est fidèle.</span>
+          </label>
+          <p class="hint muted" id="verified-hint">
+            Sans cette confirmation, la traduction est gardée ici mais n'est pas visible du public.
+          </p>
+          @if (error(); as failure) {
+            <div class="alert" role="alert">
+              {{ failure.message }}
+              @if (failure.code === 'CONFLICT') {
+                <div>
+                  <button type="button" class="button" (click)="reload()">
+                    Recharger la version enregistrée
+                  </button>
+                </div>
+              }
+            </div>
+          }
+          <div class="buttons">
+            <button type="submit" class="button primary" [disabled]="pending()">
+              Enregistrer la traduction
+            </button>
+            <a class="button quiet" [routerLink]="['/avis', id()]">Annuler</a>
+          </div>
+        </section>
+      </form>
+    }
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}

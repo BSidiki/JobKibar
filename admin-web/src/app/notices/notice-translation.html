@@ -1,0 +1,51 @@
+<section class="card" aria-labelledby="translation-title">
+  <div class="head">
+    <h2 id="translation-title">
+      Traduction
+      @if (translation()?.language; as language) {
+        <span class="muted">({{ languageLabels[language].toLowerCase() }})</span>
+      }
+    </h2>
+    @if (translation(); as item) {
+      @if (item.editable) {
+        <a class="button" [routerLink]="['/avis', noticeId(), 'traduction']">{{
+          item.state === 'ABSENTE' ? 'Traduire' : 'Modifier la traduction'
+        }}</a>
+      }
+    }
+  </div>
+  @if (translation(); as item) {
+    <p [class.alert]="item.state === 'PERIMEE'" [class.warning]="item.state === 'PERIMEE'">
+      {{ stateLabels[item.state] }}
+      @if (item.state === 'VERIFIEE') {
+        <span class="muted">
+          Relue par {{ item.verifiedByName }}, le
+          {{ item.verifiedAt | date: "d MMMM y 'à' HH:mm" }}.
+        </span>
+      }
+    </p>
+    @if (item.state === 'ABSENTE' && !item.editable) {
+      <p class="muted">
+        Pour traduire un avis, il faut d'abord renseigner son texte et sa langue. Un avis archivé ne
+        se traduit plus.
+      </p>
+    }
+    @if (item.title) {
+      <details>
+        <summary>Lire la traduction</summary>
+        <!-- Périmée, elle peut être dans une autre langue que celle attendue. -->
+        <div [attr.lang]="item.state === 'PERIMEE' ? null : item.language?.toLowerCase()">
+          <h3>{{ item.title }}</h3>
+          <p class="description" [textContent]="item.description"></p>
+        </div>
+      </details>
+    }
+  } @else if (resource.error()) {
+    <p role="alert">
+      La traduction n'a pas pu être chargée.
+      <button type="button" class="button quiet" (click)="resource.reload()">Réessayer</button>
+    </p>
+  } @else {
+    <p class="muted">Chargement…</p>
+  }
+</section>
