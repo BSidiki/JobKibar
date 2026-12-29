@@ -47,6 +47,7 @@ void main() {
     test('le mot de passe n’est jamais conservé sur le téléphone', () {
       expect(jsonDecode(store.value!), {
         'email': _email,
+        'emailVerified': false,
         'refreshToken': api.refreshToken,
       });
     });
@@ -148,6 +149,27 @@ void main() {
       api.favorites.addAll([for (var id = 0; id < 150; id++) '$id']);
       expect(await account.favorites(), hasLength(150));
     });
+
+    test('l’adresse vérifiée le reste à la réouverture', () async {
+      expect(await account.requestEmailVerification('fr'), isTrue);
+      await account.verifyEmail(FakeApi.emailCode);
+      api.forcedStatus = 0;
+      expect((await reopen()).emailVerified, isTrue);
+    });
+
+    test(
+      'une session enregistrée par une ancienne version se rouvre',
+      () async {
+        store.value = jsonEncode({
+          'email': _email,
+          'refreshToken': api.refreshToken,
+        });
+        api.forcedStatus = 0;
+        final next = await reopen();
+        expect(next.signedIn, isTrue);
+        expect(next.emailVerified, isFalse);
+      },
+    );
 
     test('après un changement de mot de passe, la session continue', () async {
       await expectLater(
@@ -329,6 +351,90 @@ void main() {
       expect(api.refreshToken, isNull);
     });
 
+    testWidgets(
+      'mot de passe oublié : le code reconnecte et le favori s’ajoute',
+      (tester) async {
+        api.accounts[_email] = _password;
+        await pumpApp(tester);
+        await tap(tester, find.byTooltip('Ajouter aux favoris').at(1));
+        expect(find.text('Mot de passe oublié ?'), findsNothing);
+        await tap(tester, find.text('J’ai déjà un compte'));
+        await fill(tester, [' $_email ']);
+        await tap(tester, find.text('Mot de passe oublié ?'));
+        await tap(tester, find.text('Recevoir un code'));
+        expect(api.emails, ['$_email fr']);
+        expect(find.textContaining('Si $_email a un compte'), findsOneWidget);
+
+        final save = find.text('Enregistrer et me connecter');
+        await fill(tester, ['12', 'nouveau8']);
+        await tap(tester, save);
+        expect(find.text('Saisissez les 6 chiffres du code.'), findsOneWidget);
+        await fill(tester, ['999999', 'nouveau8']);
+        await tap(tester, save);
+        expect(find.textContaining('n’est plus valable'), findsOneWidget);
+        await tap(tester, find.text('Renvoyer un code'));
+        expect(api.emails, hasLength(2));
+        expect(find.textContaining('Seul le dernier code'), findsOneWidget);
+        ScaffoldMessenger.of(tester.element(save)).clearSnackBars();
+        await tester.pumpAndSettle();
+
+        await fill(tester, [FakeApi.emailCode, 'nouveau8']);
+        await tap(tester, save);
+        expect(find.text('3 avis'), findsOneWidget);
+        expect(api.accounts[_email], 'nouveau8');
+        expect(api.favorites, ['1']);
+      },
+    );
+
+    testWidgets('demander un code hors ligne est signalé', (tester) async {
+      await pumpApp(tester);
+      await tap(tester, find.byTooltip('Mon compte'));
+      await tap(tester, find.text('J’ai déjà un compte'));
+      await tap(tester, find.text('Mot de passe oublié ?'));
+      await tap(tester, find.text('Recevoir un code'));
+      expect(find.text('Saisissez une adresse e-mail valide.'), findsOneWidget);
+      await fill(tester, [_email]);
+      api.forcedStatus = 0;
+      await tap(tester, find.text('Recevoir un code'));
+      expect(find.textContaining('Impossible de joindre'), findsOneWidget);
+    });
+
+    testWidgets('vérifier son adresse, en anglais', (tester) async {
+      await signIn();
+      await pumpApp(tester, language: 'en');
+      await tap(tester, find.byTooltip('My account'));
+      expect(find.text('Address not verified'), findsOneWidget);
+      await tap(tester, find.text('Verify my address'));
+      await tap(tester, find.text('Send me a code'));
+      expect(api.emails, ['$_email en']);
+      await fill(tester, ['999999']);
+      final verify = find.widgetWithText(FilledButton, 'Verify my address');
+      await tap(tester, verify);
+      expect(find.textContaining('no longer valid'), findsOneWidget);
+      api.forcedStatus = 429;
+      await tap(tester, find.text('Send another code'));
+      expect(find.textContaining('Wait one minute'), findsOneWidget);
+      ScaffoldMessenger.of(tester.element(verify)).clearSnackBars();
+      api.forcedStatus = null;
+      await fill(tester, [FakeApi.emailCode]);
+      await tap(tester, verify);
+      expect(find.text('Address verified'), findsWidgets);
+      expect(find.text('Verify my address'), findsNothing);
+    });
+
+    testWidgets('une adresse vérifiée ailleurs n’est pas redemandée', (
+      tester,
+    ) async {
+      await signIn();
+      await pumpApp(tester);
+      await tap(tester, find.byTooltip('Mon compte'));
+      await tap(tester, find.text('Vérifier mon adresse'));
+      api.emailVerified = true;
+      await tap(tester, find.text('Recevoir un code'));
+      expect(api.emails, isEmpty);
+      expect(find.text('Adresse vérifiée'), findsWidgets);
+    });
+
     testWidgets('petit écran et grands caractères : rien ne déborde', (
       tester,
     ) async {
@@ -351,8 +457,20 @@ void main() {
       expect(find.text('Avis numéro 1'), findsOneWidget);
       await tap(tester, find.byType(BackButton));
       await tap(tester, find.byTooltip('Mon compte'));
+      await tap(tester, find.text('Vérifier mon adresse'));
+      await tap(tester, find.text('Recevoir un code'));
+      expect(find.byType(TextFormField), findsOneWidget);
+      await tap(tester, find.byType(BackButton));
       await tap(tester, find.text('Supprimer mon compte'));
       expect(find.byType(TextFormField), findsOneWidget);
+      await tap(tester, find.byType(BackButton));
+      await tap(tester, find.text('Se déconnecter'));
+      await tap(tester, find.byTooltip('Mon compte'));
+      await tap(tester, find.text('J’ai déjà un compte'));
+      await tap(tester, find.text('Mot de passe oublié ?'));
+      await fill(tester, [_email]);
+      await tap(tester, find.text('Recevoir un code'));
+      expect(find.byType(TextFormField), findsNWidgets(2));
     });
   });
 

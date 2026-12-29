@@ -5,6 +5,7 @@ import '../data/account_controller.dart';
 import '../data/api_client.dart';
 import '../l10n/app_localizations.dart';
 import 'account_form.dart';
+import 'email_code_pages.dart';
 
 /// Ouvre l'inscription ; renvoie `true` une fois la personne connectée.
 Future<bool> askToSignIn(
@@ -51,6 +52,19 @@ class _SignInPageState extends State<SignInPage> {
     if (mounted) Navigator.of(context).pop(true);
   }
 
+  Future<void> _recover() async {
+    final navigator = Navigator.of(context);
+    final recovered = await navigator.push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PasswordResetPage(
+          account: widget.account,
+          email: _email.text.trim(),
+        ),
+      ),
+    );
+    if ((recovered ?? false) && mounted) navigator.pop(true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -70,22 +84,7 @@ class _SignInPageState extends State<SignInPage> {
             _ => null,
           },
           fields: [
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              autocorrect: false,
-              autofillHints: const [AutofillHints.email],
-              validator: (value) =>
-                  RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                      .hasMatch(value?.trim() ?? '')
-                  ? null
-                  : l10n.emailInvalid,
-              decoration: InputDecoration(
-                labelText: l10n.emailLabel,
-                errorMaxLines: 3,
-              ),
-            ),
+            EmailField(controller: _email),
             PasswordField(
               // Le message d'erreur d'un mode ne doit pas rester dans l'autre.
               key: ValueKey(_registering),
@@ -94,7 +93,14 @@ class _SignInPageState extends State<SignInPage> {
               isNew: _registering,
               onSubmitted: () => _form.currentState?.submit(),
             ),
-            if (_registering) Text(l10n.registerPasswordWarning),
+            if (!_registering)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: _recover,
+                  child: Text(l10n.passwordForgotten),
+                ),
+              ),
           ],
           footer: Padding(
             padding: const EdgeInsets.only(top: 8),

@@ -92,9 +92,21 @@
   "documentLoading": "Ouverture du PDF…",
   "documentUnreadable": "Ce PDF ne peut pas être affiché ici. Téléchargez-le pour l’ouvrir avec une autre application.",
   "sizeKilobytes": "{size} Ko",
-  "@sizeKilobytes": {"placeholders": {"size": {"type": "String"}}},
+  "@sizeKilobytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "sizeMegabytes": "{size} Mo",
-  "@sizeMegabytes": {"placeholders": {"size": {"type": "String"}}},
+  "@sizeMegabytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "reportAction": "Signaler une information incorrecte",
   "reportTitle": "Signaler une erreur",
   "reportIntro": "Dites-nous ce qui est incorrect. JobKibar comparera l’avis avec sa source.",
@@ -148,7 +160,6 @@
   "registerIntro": "Le compte est gratuit et sert à garder vos favoris. La consultation des avis reste libre.",
   "registerAction": "Créer mon compte",
   "registerInstead": "Pas encore de compte ? Créer un compte",
-  "registerPasswordWarning": "Notez votre mot de passe : il ne peut pas encore être récupéré en cas d’oubli.",
   "emailTaken": "Un compte existe déjà avec cette adresse. Connectez-vous.",
   "signInTitle": "Se connecter",
   "signInAction": "Se connecter",
@@ -169,6 +180,44 @@
   "passwordChange": "Changer mon mot de passe",
   "passwordChangeInfo": "Vos autres téléphones seront déconnectés.",
   "passwordChanged": "Mot de passe changé.",
+  "passwordForgotten": "Mot de passe oublié ?",
+  "passwordForgottenTitle": "Mot de passe oublié",
+  "passwordForgottenInfo": "Indiquez l’adresse e-mail de votre compte. Vous recevrez un code pour choisir un nouveau mot de passe.",
+  "passwordCodeSent": "Si {email} a un compte, un code vient de lui être envoyé. Il est valable 15 minutes. Regardez aussi dans les courriers indésirables.",
+  "@passwordCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "passwordSave": "Enregistrer et me connecter",
+  "emailVerified": "Adresse vérifiée",
+  "emailNotVerified": "Adresse non vérifiée",
+  "emailVerify": "Vérifier mon adresse",
+  "emailVerifyInfo": "Un code sera envoyé à {email}. Il confirme que cette adresse est bien la vôtre et que vous pourrez retrouver votre compte.",
+  "@emailVerifyInfo": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailCodeSent": "Un code vient d’être envoyé à {email}. Il est valable 15 minutes. Regardez aussi dans les courriers indésirables.",
+  "@emailCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "codeLabel": "Code reçu par e-mail",
+  "codeMissing": "Saisissez les 6 chiffres du code.",
+  "codeInvalid": "Ce code est incorrect ou n’est plus valable. Vous pouvez en demander un autre.",
+  "codeRequest": "Recevoir un code",
+  "codeResend": "Renvoyer un code",
+  "codeResent": "Demande envoyée. Seul le dernier code reçu est valable. Un code par minute et 5 par jour au plus.",
+  "codeTooSoon": "Un code vient d’être envoyé. Attendez une minute avant d’en demander un autre ; 5 codes au plus par jour.",
   "signOut": "Se déconnecter",
   "accountDelete": "Supprimer mon compte",
   "accountDeleteInfo": "Votre adresse e-mail et vos favoris seront effacés immédiatement et ne pourront pas être rétablis. Une copie peut rester jusqu’à 12 mois dans nos sauvegardes.",

@@ -28,13 +28,13 @@ import org.springframework.test.web.servlet.request.AbstractMockHttpServletReque
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Application complète sur un vrai PostgreSQL et un vrai serveur S3. Contexte et conteneurs sont partagés entre les
- * classes.
+ * Application complète sur un vrai PostgreSQL, un vrai serveur S3 et un vrai serveur SMTP. Contexte et conteneurs sont
+ * partagés entre les classes.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({PostgresTestConfiguration.class, StorageTestConfiguration.class})
+@Import({PostgresTestConfiguration.class, StorageTestConfiguration.class, MailTestConfiguration.class})
 public abstract class IntegrationTest {
 
     protected static final String ADMIN_EMAIL = "admin@test.jobkibar";

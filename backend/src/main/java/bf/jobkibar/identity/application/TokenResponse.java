@@ -17,9 +17,12 @@ public record TokenResponse(
         long refreshExpiresIn,
         UserSummary user) {
 
-    /** @param mustChangePassword vrai : les jetons ne permettent que de changer le mot de passe provisoire */
-    public record UserSummary(
-            UUID id, String email, String fullName, List<String> roles, boolean mustChangePassword) {
+    /**
+     * @param mustChangePassword vrai : les jetons ne permettent que de changer le mot de passe provisoire
+     * @param emailVerified      toujours faux pour un administrateur, dont l'adresse n'est pas vérifiée
+     */
+    public record UserSummary(UUID id, String email, String fullName, List<String> roles, boolean mustChangePassword,
+            boolean emailVerified) {
     }
 
     @Override

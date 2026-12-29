@@ -12,6 +12,8 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/auth/refresh` | Public, avec un jeton de renouvellement |
 | POST | `/api/v1/auth/logout` | Public, avec un jeton de renouvellement |
 | POST | `/api/v1/auth/candidate/register`, `/login` | Public : compte candidat |
+| POST | `/api/v1/auth/candidate/password-reset/request`, `/password-reset` | Public : mot de passe oublié |
+| POST | `/api/v1/candidate/account/email-verification/request`, `/email-verification` | Candidat |
 | POST | `/api/v1/candidate/account/deletion` | Candidat |
 | GET | `/api/v1/candidate/favorites`, `/ids` | Candidat |
 | PUT, DELETE | `/api/v1/candidate/favorites/{noticeId}` | Candidat |
@@ -68,7 +70,8 @@ Content-Type: application/json
     "email": "admin@exemple.test",
     "fullName": "Super administrateur",
     "roles": ["SUPER_ADMIN"],
-    "mustChangePassword": false
+    "mustChangePassword": false,
+    "emailVerified": false
   }
 }
 ```
@@ -104,9 +107,30 @@ changement de mot de passe utilisent les mêmes routes que les administrateurs.
 - Mot de passe : 8 caractères au moins, 72 octets au plus. Un refus porte le code `PasswordPolicy` dans `errors`.
 - 409 si l'adresse a déjà un compte candidat. Un compte administrateur avec la même adresse est sans rapport.
 - 429 après 30 inscriptions en une heure, 5 échecs de connexion sur un compte ou 100 au total depuis la même adresse IP.
-- L'adresse e-mail n'est pas vérifiée et un mot de passe oublié ne peut pas être remplacé : il faut un service d'envoi.
+- `user.emailVerified` dit si l'adresse a été confirmée par un code. Elle ne l'est pas à l'inscription.
 - Si la réponse d'un renouvellement s'est perdue, renvoyer le même jeton : il est repris tant que son successeur n'a pas
   servi. Cette tolérance ne vaut que pour les candidats.
+
+### Codes reçus par e-mail
+
+| Étape | Route | Corps |
+|---|---|---|
+| Vérifier l'adresse : demander | `POST /api/v1/candidate/account/email-verification/request` | `{"language": "fr"}` |
+| Vérifier l'adresse : confirmer | `POST /api/v1/candidate/account/email-verification` | `{"code": "123456"}` |
+| Mot de passe oublié : demander | `POST /api/v1/auth/candidate/password-reset/request` | `{"email": "...", "language": "fr"}` |
+| Mot de passe oublié : remplacer | `POST /api/v1/auth/candidate/password-reset` | `{"email": "...", "code": "...", "newPassword": "..."}` |
+
+Toutes répondent 204, sauf la dernière : elle ferme les autres sessions et renvoie des jetons, comme une connexion.
+`language` vaut `fr` (par défaut) ou `en`.
+
+- Un code a 6 chiffres, vaut 15 minutes, ne sert qu'une fois et supporte 5 erreurs. Un nouveau code remplace l'ancien.
+- Code faux, expiré ou épuisé, ou adresse sans compte : 400 avec le code `InvalidCode` sur le champ `code`.
+- Un code par minute et 5 par 24 heures, pour chaque compte et chaque usage. Au-delà, la vérification répond 429 ; le mot de
+  passe oublié répond 204 sans rien envoyer, comme pour une adresse sans compte.
+- 429 après 20 demandes en une heure depuis la même adresse IP. 409 si l'adresse est déjà vérifiée.
+- 503 si le serveur n'envoie pas d'e-mails ou si l'envoi a échoué ; réessayer est alors permis aussitôt.
+
+### Supprimer son compte
 
 `POST /api/v1/candidate/account/deletion` avec `{"password": "..."}` efface aussitôt le compte, ses sessions et ses favoris.
 Réponse 204, ou 400 avec le code `WrongPassword`.

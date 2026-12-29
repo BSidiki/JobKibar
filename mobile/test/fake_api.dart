@@ -47,6 +47,11 @@ class FakeApi {
   final Set<String> expired = {};
   final Set<String> withdrawn = {};
 
+  /// Code envoyé à une adresse, et langue de chaque e-mail.
+  static const emailCode = '012345';
+  final List<String> emails = [];
+  bool emailVerified = false;
+
   /// Seuls jetons acceptés ; chaque connexion ou renouvellement les remplace.
   String? accessToken;
   String? refreshToken;
@@ -151,6 +156,18 @@ class FakeApi {
       case 'candidate/login':
         if (accounts[email] != password) return http.Response('{}', 401);
         return _session(email!);
+      case 'candidate/password-reset/request':
+        if (accounts.containsKey(email)) {
+          emails.add('$email ${body['language']}');
+        }
+        return http.Response('', 204);
+      case 'candidate/password-reset':
+        if (!accounts.containsKey(email) || body['code'] != emailCode) {
+          return _refused('InvalidCode');
+        }
+        accounts[email!] = body['newPassword'] as String;
+        emailVerified = true;
+        return _session(email);
       case 'refresh':
         if (body['refreshToken'] != refreshToken) {
           return http.Response('{}', 401);
@@ -171,7 +188,7 @@ class FakeApi {
       'accessToken': accessToken,
       'refreshToken': refreshToken,
       'expiresIn': 900,
-      'user': {'email': email},
+      'user': {'email': email, 'emailVerified': emailVerified},
     }, status);
   }
 
@@ -183,6 +200,14 @@ class FakeApi {
         if (body!['currentPassword'] != accounts[email]) return _wrongPassword;
         accounts[email] = body['newPassword'] as String;
         return _session(email);
+      case ['candidate', 'account', 'email-verification', 'request']:
+        if (emailVerified) return http.Response('{}', 409);
+        emails.add('$email ${body!['language']}');
+        return http.Response('', 204);
+      case ['candidate', 'account', 'email-verification']:
+        if (body!['code'] != emailCode) return _refused('InvalidCode');
+        emailVerified = true;
+        return http.Response('', 204);
       case ['candidate', 'account', 'deletion']:
         if (body!['password'] != accounts[email]) return _wrongPassword;
         accounts.clear();
@@ -210,9 +235,11 @@ class FakeApi {
     return http.Response('{}', 404);
   }
 
-  static http.Response get _wrongPassword => _json({
+  static http.Response get _wrongPassword => _refused('WrongPassword');
+
+  static http.Response _refused(String code) => _json({
     'errors': [
-      {'code': 'WrongPassword'},
+      {'code': code},
     ],
   }, 400);
 

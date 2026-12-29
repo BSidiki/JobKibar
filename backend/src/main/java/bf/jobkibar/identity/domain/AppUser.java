@@ -44,6 +44,10 @@ public class AppUser extends AuditableEntity {
     @Column(name = "temporary_password_expires_at")
     private Instant temporaryPasswordExpiresAt;
 
+    /** Date à laquelle un candidat a prouvé, par un code, qu'il lit cette adresse. */
+    @Column(name = "email_verified_at")
+    private Instant emailVerifiedAt;
+
     @Column(name = "token_version", nullable = false)
     private int tokenVersion;
 
@@ -99,6 +103,16 @@ public class AppUser extends AuditableEntity {
         this.passwordHash = passwordHash;
         this.temporaryPasswordExpiresAt = null;
         this.tokenVersion++;
+    }
+
+    public void verifyEmail(Instant at) {
+        if (emailVerifiedAt == null) {
+            this.emailVerifiedAt = at;
+        }
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
     }
 
     /** Le mot de passe actuel a été remis par un administrateur : il devra être remplacé dès la connexion. */

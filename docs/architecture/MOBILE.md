@@ -44,6 +44,8 @@ simulée (`mobile/test/fake_api.dart`).
 - **Signalement** : anonyme, depuis la fiche d'un avis. Un échec garde la saisie à l'écran.
 - **Compte** : jamais demandé pour consulter. Il n'est proposé qu'en touchant un favori ou « Mon compte », et l'avis choisi est
   ajouté dès l'inscription. Le mot de passe n'est jamais conservé sur le téléphone.
+- **Codes par e-mail** : la vérification de l'adresse est proposée dans « Mon compte », jamais imposée. Un mot de passe oublié
+  se remplace depuis la page de connexion, et reconnecte aussitôt.
 - **Session** : `AccountController` ajoute et renouvelle les jetons, un renouvellement à la fois. L'absence de réseau ne
   déconnecte pas ; seul un refus du serveur le fait.
 - **Favoris** : le marque-page change aussitôt, et revient à son état si le serveur refuse. Un avis expiré ou retiré reste
@@ -53,6 +55,6 @@ simulée (`mobile/test/fake_api.dart`).
 
 ## Restes
 
-Mot de passe oublié, recherches enregistrées, Premium, publicités et notifications.
+Recherches enregistrées, Premium, publicités et notifications.
 Avant Google Play : clé de publication, conservée hors de Git ; page web de demande de suppression de compte et politique de
 confidentialité, exigées pour toute application qui crée des comptes.

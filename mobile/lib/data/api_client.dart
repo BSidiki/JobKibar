@@ -136,6 +136,37 @@ class ApiClient {
   Future<SessionTokens> signIn(String email, String password) =>
       _session('candidate/login', {'email': email, 'password': password});
 
+  /// Envoie un code à cette adresse, si elle a un compte. L'API ne dit pas si c'est le cas.
+  Future<void> requestPasswordReset(String email, String language) => _call(
+    'POST',
+    ['auth', 'candidate', 'password-reset', 'request'],
+    body: {'email': email, 'language': language},
+  );
+
+  Future<SessionTokens> resetPassword(
+    String email,
+    String code,
+    String replacement,
+  ) => _session('candidate/password-reset', {
+    'email': email,
+    'code': code,
+    'newPassword': replacement,
+  });
+
+  Future<void> requestEmailVerification(String token, String language) => _call(
+    'POST',
+    ['candidate', 'account', 'email-verification', 'request'],
+    token: token,
+    body: {'language': language},
+  );
+
+  Future<void> verifyEmail(String token, String code) => _call(
+    'POST',
+    ['candidate', 'account', 'email-verification'],
+    token: token,
+    body: {'code': code},
+  );
+
   /// Chaque jeton de renouvellement ne sert qu'une fois.
   Future<SessionTokens> renew(String refreshToken) =>
       _session('refresh', {'refreshToken': refreshToken});

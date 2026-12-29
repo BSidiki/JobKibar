@@ -59,6 +59,7 @@ class AccountFormState extends State<AccountForm> {
         'PasswordPolicy' => l10n.passwordInvalid,
         'Unchanged' => l10n.passwordSame,
         'Email' => l10n.emailInvalid,
+        'InvalidCode' => l10n.codeInvalid,
         _ => failureText(l10n, error.failure),
       };
 
@@ -112,6 +113,63 @@ class AccountFormState extends State<AccountForm> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class EmailField extends StatelessWidget {
+  const EmailField({super.key, required this.controller, this.onSubmitted});
+
+  final TextEditingController controller;
+  final VoidCallback? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final onSubmitted = this.onSubmitted;
+    return TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.emailAddress,
+      textInputAction: onSubmitted == null
+          ? TextInputAction.next
+          : TextInputAction.done,
+      onFieldSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
+      autocorrect: false,
+      autofillHints: const [AutofillHints.email],
+      validator: (value) =>
+          RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value?.trim() ?? '')
+          ? null
+          : l10n.emailInvalid,
+      decoration: InputDecoration(labelText: l10n.emailLabel, errorMaxLines: 3),
+    );
+  }
+}
+
+/// Code à six chiffres reçu par e-mail.
+class CodeField extends StatelessWidget {
+  const CodeField({super.key, required this.controller, this.onSubmitted});
+
+  final TextEditingController controller;
+  final VoidCallback? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final onSubmitted = this.onSubmitted;
+    return TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      textInputAction: onSubmitted == null
+          ? TextInputAction.next
+          : TextInputAction.done,
+      onFieldSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
+      autofillHints: const [AutofillHints.oneTimeCode],
+      validator: (value) =>
+          RegExp(r'^\d{6}$')
+              .hasMatch((value ?? '').replaceAll(RegExp(r'\s'), ''))
+          ? null
+          : l10n.codeMissing,
+      decoration: InputDecoration(labelText: l10n.codeLabel, errorMaxLines: 3),
     );
   }
 }

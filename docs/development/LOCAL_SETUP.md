@@ -42,6 +42,7 @@ $octets = New-Object byte[] 32
 | `JOBKIBAR_SERVER_PORT` | Port de l'API, 8080 par défaut |
 | `JOBKIBAR_STORAGE_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY`, `_SECRET_KEY` | Stockage des PDF ; toutes vides : pas de PDF |
 | `JOBKIBAR_STORAGE_PORT` | Port local du stockage, 19000 par défaut ; le même que dans `_ENDPOINT` |
+| `JOBKIBAR_MAIL_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_FROM` | Envoi d'e-mails ; `_HOST` vide : aucun e-mail |
 | `JOBKIBAR_JWT_SECRET` | Clé de signature, 32 caractères au moins |
 | `JOBKIBAR_JWT_ACCESS_TTL`, `JOBKIBAR_JWT_REFRESH_TTL` | Durées de vie des jetons (`PT15M`, `P7D`) |
 | `JOBKIBAR_JWT_CANDIDATE_REFRESH_TTL` | Durée de la session d'un candidat, prolongée à chaque usage (`P90D`) |
@@ -57,15 +58,21 @@ est prioritaire sur ce fichier.
 pour `JOBKIBAR_STORAGE_SECRET_KEY`, puis relancer l'étape 3. Sans elles, Docker Compose s'arrête en nommant la variable
 absente ; l'API, elle, démarre sans les PDF.
 
-## 3. Démarrer PostgreSQL et le stockage des PDF
+**`.env` créé avant l'ajout des e-mails :** y ajouter les lignes `JOBKIBAR_MAIL_...` de `.env.example`, puis relancer l'étape 3
+et l'API. Sans elles, tout fonctionne sauf la vérification d'adresse et le mot de passe oublié.
+
+## 3. Démarrer PostgreSQL, le stockage des PDF et la boîte de réception
 
 ```powershell
 docker compose --env-file .env -f infrastructure/docker-compose.yml up -d --wait
 docker compose --env-file .env -f infrastructure/docker-compose.yml ps
 ```
 
-Les deux conteneurs doivent être `healthy`. Au premier démarrage, ils créent la base, l'utilisateur applicatif et le bucket des
+Les trois conteneurs doivent être `healthy`. Au premier démarrage, ils créent la base, l'utilisateur applicatif et le bucket des
 PDF. Ils n'écoutent que sur `127.0.0.1`. Le stockage local est un petit serveur S3 (VersityGW), sans compte ni achat.
+
+Les e-mails de l'API se lisent sur <http://localhost:18025> : aucun ne part sur Internet, quelle que soit l'adresse. Ils
+disparaissent quand le conteneur est supprimé.
 
 Arrêter sans perdre les données :
 
@@ -135,7 +142,7 @@ l'indiquer avant `npm.cmd start` : `$env:JOBKIBAR_SERVER_PORT = "8081"`.
 
 ## 8. Tests
 
-Docker Desktop doit être lancé : les tests d'intégration créent leurs propres PostgreSQL et stockage S3 jetables, sans
+Docker Desktop doit être lancé : les tests d'intégration créent leurs propres PostgreSQL, stockage S3 et boîte de réception jetables, sans
 toucher aux données de développement.
 
 ```powershell
@@ -162,6 +169,7 @@ npm.cmd run build
 | Port 5432 déjà utilisé | Changer `JOBKIBAR_DB_PORT` dans `.env`, par exemple `5433`, puis relancer Compose et l'API |
 | Port 19000 déjà utilisé | Changer le port dans `JOBKIBAR_STORAGE_PORT` **et** `JOBKIBAR_STORAGE_ENDPOINT` |
 | « Le stockage des documents n'est pas configuré » | Remplir les lignes `JOBKIBAR_STORAGE_...` de `.env`, puis redémarrer l'API |
+| « L'envoi d'e-mails n'est pas configuré » | Remplir les lignes `JOBKIBAR_MAIL_...` de `.env`, puis redémarrer l'API |
 | Port 8080 déjà utilisé | Changer `JOBKIBAR_SERVER_PORT` dans `.env` |
 | `JobKibar se compile avec Java 21` | Corriger `JAVA_HOME`, puis rouvrir PowerShell |
 | `Could not find a valid Docker environment` pendant les tests | Démarrer Docker Desktop |

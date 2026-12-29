@@ -56,6 +56,12 @@ services:
       JOBKIBAR_STORAGE_BUCKET: ${JOBKIBAR_STORAGE_BUCKET:-}
       JOBKIBAR_STORAGE_ACCESS_KEY: ${JOBKIBAR_STORAGE_ACCESS_KEY:-}
       JOBKIBAR_STORAGE_SECRET_KEY: ${JOBKIBAR_STORAGE_SECRET_KEY:-}
+      # Codes envoyés aux candidats. Serveur vide : l'API démarre sans envoyer d'e-mails.
+      JOBKIBAR_MAIL_HOST: ${JOBKIBAR_MAIL_HOST:-}
+      JOBKIBAR_MAIL_PORT: ${JOBKIBAR_MAIL_PORT:-587}
+      JOBKIBAR_MAIL_USERNAME: ${JOBKIBAR_MAIL_USERNAME:-}
+      JOBKIBAR_MAIL_PASSWORD: ${JOBKIBAR_MAIL_PASSWORD:-}
+      JOBKIBAR_MAIL_FROM: ${JOBKIBAR_MAIL_FROM:-}
       # L'adresse du visiteur est lue dans X-Forwarded-For, que Caddy réécrit. À n'activer que derrière un proxy.
       SERVER_FORWARD_HEADERS_STRATEGY: native
     networks: [front, data]
