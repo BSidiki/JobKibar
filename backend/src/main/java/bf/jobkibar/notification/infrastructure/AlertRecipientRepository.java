@@ -48,12 +48,15 @@ public interface AlertRecipientRepository extends JpaRepository<AlertRecipient, 
 
     @Modifying
     @Query(nativeQuery = true, value = """
-            insert into alert_recipient (user_id, language, deadline_reminders, notice_updates)
-            values (:userId, 'fr', :deadlineReminders, :noticeUpdates)
+            insert into alert_recipient (user_id, language, deadline_reminders, notice_updates, muted_types,
+                                         alert_frequency)
+            values (:userId, 'fr', :deadlineReminders, :noticeUpdates, cast(:mutedTypes as varchar[]), :frequency)
             on conflict (user_id) do update
-            set deadline_reminders = excluded.deadline_reminders, notice_updates = excluded.notice_updates
+            set deadline_reminders = excluded.deadline_reminders, notice_updates = excluded.notice_updates,
+                muted_types = excluded.muted_types, alert_frequency = excluded.alert_frequency
             """)
-    void saveSettings(UUID userId, boolean deadlineReminders, boolean noticeUpdates);
+    void saveSettings(UUID userId, boolean deadlineReminders, boolean noticeUpdates, String[] mutedTypes,
+            String frequency);
 
     @Query(nativeQuery = true, value = "select notice_id from alerted_notice where user_id = :userId")
     Set<UUID> findAlertedNotices(UUID userId);

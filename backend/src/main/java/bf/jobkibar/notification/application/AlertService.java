@@ -9,11 +9,13 @@ import bf.jobkibar.notification.infrastructure.SavedSearchRepository;
 import bf.jobkibar.recruitment.application.NoticeSearchCriteria;
 import bf.jobkibar.recruitment.application.PublicNoticeService;
 import bf.jobkibar.recruitment.application.PublicNoticeSummary;
+import bf.jobkibar.recruitment.domain.NoticeType;
 import bf.jobkibar.subscription.application.PremiumAccess;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -87,7 +89,7 @@ public class AlertService {
             if (email.isEmpty()) {
                 continue;
             }
-            AlertDigest digest = transaction.execute(status -> digestFor(userId));
+            AlertDigest digest = transaction.execute(status -> digestFor(userId, recipient.getMutedTypes()));
             if (digest.isEmpty()) {
                 recipients.markChecked(userId, clock.instant());
                 continue;
@@ -113,26 +115,35 @@ public class AlertService {
         return sent;
     }
 
-    /** Un abonné Premium revient plus souvent. Ceux qui attendent le plus restent servis en premier. */
+    /** Le rythme choisi, dans la limite de l'abonnement : seul Premium revient plusieurs fois par jour. Ceux qui attendent le plus restent servis en premier. */
     private List<AlertRecipient> due(Instant now) {
         Instant previousPeriod = now.minus(properties.interval());
         List<AlertRecipient> candidates = recipients.findDue(now.minus(properties.premiumInterval()));
         Set<UUID> subscribers = premium.premiumAmong(candidates.stream().map(AlertRecipient::getUserId).toList());
         return candidates.stream()
                 .filter(recipient -> recipient.getLastCheckedAt() == null
-                        || !recipient.getLastCheckedAt().isAfter(previousPeriod)
-                        || subscribers.contains(recipient.getUserId()))
+                        || !recipient.getLastCheckedAt().isAfter(switch (recipient.getAlertFrequency()) {
+                            case IMMEDIATE -> subscribers.contains(recipient.getUserId())
+                                    ? now.minus(properties.premiumInterval()) : previousPeriod;
+                            case QUOTIDIENNE -> previousPeriod;
+                            // Comme pour un jour, un peu moins que la durée exacte : l'heure ne glisse pas.
+                            case HEBDOMADAIRE -> previousPeriod.minus(Duration.ofDays(6));
+                        }))
                 .toList();
     }
 
-    private AlertDigest digestFor(UUID userId) {
+    private AlertDigest digestFor(UUID userId, Set<NoticeType> muted) {
         Instant oldest = clock.instant().minus(NOVELTY);
         Set<UUID> known = recipients.findAlertedNotices(userId);
         List<AlertDigest.Section> sections = new ArrayList<>();
         for (SavedSearch search : searches.findByUserIdAndAlertSinceNotNullOrderByCreatedAt(userId)) {
             Instant since = search.getAlertSince().isAfter(oldest) ? search.getAlertSince() : oldest;
+            Optional<NoticeSearchCriteria> criteria = criteriaOf(search, muted);
+            if (criteria.isEmpty()) {
+                continue;
+            }
             Page<PublicNoticeSummary> found =
-                    notices.publishedSince(criteriaOf(search), since, known, NOTICES_PER_SEARCH);
+                    notices.publishedSince(criteria.get(), since, known, NOTICES_PER_SEARCH);
             if (found.hasContent()) {
                 sections.add(new AlertDigest.Section(search.getId(), search.getName(), found.getContent(),
                         found.getTotalElements() - found.getNumberOfElements()));
@@ -158,9 +169,21 @@ public class AlertService {
         });
     }
 
-    static NoticeSearchCriteria criteriaOf(SavedSearch search) {
-        return new NoticeSearchCriteria(search.getKeywords(), search.getCountries(), search.getCategories(),
-                search.getTypes(), search.getSectors(),
-                search.getOrganization() == null ? null : search.getOrganization().getId(), search.getEducationLevel(), search.getLocality(), null, null, null, null);
+    /**
+     * Critères sans les sortes d'offres à taire, ou rien si la recherche ne porte que sur elles. Un avis de type inconnu
+     * n'est alors plus annoncé : rien ne dit qu'il n'est pas d'une sorte à taire.
+     */
+    static Optional<NoticeSearchCriteria> criteriaOf(SavedSearch search, Set<NoticeType> muted) {
+        List<NoticeType> types = search.getTypes();
+        if (!muted.isEmpty()) {
+            types = (types.isEmpty() ? Arrays.asList(NoticeType.values()) : types).stream()
+                    .filter(type -> !muted.contains(type)).toList();
+            if (types.isEmpty()) {
+                return Optional.empty();
+            }
+        }
+        return Optional.of(new NoticeSearchCriteria(search.getKeywords(), search.getCountries(), search.getCategories(),
+                types, search.getSectors(),
+                search.getOrganization() == null ? null : search.getOrganization().getId(), search.getEducationLevel(), search.getLocality(), null, null, null, null));
     }
 }

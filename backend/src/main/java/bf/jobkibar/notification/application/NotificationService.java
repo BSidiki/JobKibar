@@ -13,6 +13,7 @@ import bf.jobkibar.recruitment.application.PublicNoticeService;
 import bf.jobkibar.recruitment.application.PublicNoticeService.DatedSearch;
 import bf.jobkibar.recruitment.application.PublicNoticeSummary;
 import bf.jobkibar.recruitment.application.WatchedNotice;
+import bf.jobkibar.recruitment.domain.NoticeType;
 import bf.jobkibar.reference.application.PublicOrganizationResponse;
 import bf.jobkibar.subscription.application.PremiumAccess;
 import java.time.Clock;
@@ -87,8 +88,8 @@ public class NotificationService {
         // Un avis déjà gardé n'est pas une nouvelle offre, même publié de nouveau.
         Set<UUID> known = watched.stream().map(favorite -> favorite.notice().id())
                 .collect(Collectors.toCollection(HashSet::new));
-        addMatches(feed, userId, known);
-        addFollowed(feed, userId, known);
+        addMatches(feed, userId, known, settings.mutedTypes());
+        addFollowed(feed, userId, known, settings.mutedTypes());
         addAccount(feed, userId);
         return feed.build();
     }
@@ -104,12 +105,14 @@ public class NotificationService {
 
     @Transactional
     public void saveSettings(UUID userId, NotificationSettings settings) {
-        recipients.saveSettings(userId, settings.deadlineReminders(), settings.noticeUpdates());
+        recipients.saveSettings(userId, settings.deadlineReminders(), settings.noticeUpdates(),
+                settings.mutedTypes().stream().map(Enum::name).toArray(String[]::new), settings.frequency().name());
     }
 
     private static NotificationSettings settingsOf(AlertRecipient recipient) {
-        return recipient == null ? new NotificationSettings(true, true)
-                : new NotificationSettings(recipient.isDeadlineReminders(), recipient.isNoticeUpdates());
+        return recipient == null ? NotificationSettings.DEFAULT
+                : new NotificationSettings(recipient.isDeadlineReminders(), recipient.isNoticeUpdates(),
+                        recipient.getMutedTypes(), recipient.getAlertFrequency());
     }
 
     private void remind(Feed feed, WatchedNotice favorite) {
@@ -123,23 +126,27 @@ public class NotificationService {
     }
 
     /** Un avis qui répond à plusieurs recherches n'est annoncé que pour la première. */
-    private void addMatches(Feed feed, UUID userId, Set<UUID> known) {
+    private void addMatches(Feed feed, UUID userId, Set<UUID> known, Set<NoticeType> muted) {
         for (SavedSearch search : searches.findByUserIdAndAlertSinceNotNullOrderByCreatedAt(userId)) {
-            var criteria = AlertService.criteriaOf(search);
+            var criteria = AlertService.criteriaOf(search, muted);
+            if (criteria.isEmpty()) {
+                continue;
+            }
             List<PublicNoticeSummary> found = notices.publishedSince(
-                    criteria, feed.latest(search.getCreatedAt()), known, NOTICES_PER_SEARCH).getContent();
+                    criteria.get(), feed.latest(search.getCreatedAt()), known, NOTICES_PER_SEARCH).getContent();
             byDay(found).forEach(sameDay -> feed.addNew(sameDay, SavedSearchResponse.of(search), null));
             found.forEach(notice -> known.add(notice.id()));
         }
     }
 
-    private void addFollowed(Feed feed, UUID userId, Set<UUID> known) {
+    private void addFollowed(Feed feed, UUID userId, Set<UUID> known, Set<NoticeType> muted) {
         List<DatedSearch> followed = organizations.followedSince(userId).entrySet().stream()
                 .map(entry -> new DatedSearch(NoticeSearchCriteria.ofOrganization(entry.getKey()),
                         feed.latest(entry.getValue())))
                 .toList();
         Map<UUID, List<PublicNoticeSummary>> found = notices.publishedSince(followed, MAX_NOTIFICATIONS).stream()
                 .filter(notice -> !known.contains(notice.id()))
+                .filter(notice -> notice.type() == null || !muted.contains(notice.type()))
                 .collect(Collectors.groupingBy(notice -> notice.organization().id()));
         found.values().forEach(published -> byDay(published)
                 .forEach(sameDay -> feed.addNew(sameDay, null, sameDay.getFirst().organization())));
@@ -194,7 +201,8 @@ public class NotificationService {
         void addNew(List<PublicNoticeSummary> sameDay, SavedSearchResponse search,
                 PublicOrganizationResponse organization) {
             if (sameDay.size() < GROUPED_FROM) {
-                sameDay.forEach(notice -> add(Type.NOUVELLE_OFFRE, notice.publishedAt(), notice));
+                sameDay.forEach(notice -> entries.add(new CandidateNotification(Type.NOUVELLE_OFFRE,
+                        notice.publishedAt(), isUnseen(notice.publishedAt()), notice, null, search, organization, null)));
                 return;
             }
             Instant at = sameDay.getFirst().publishedAt();

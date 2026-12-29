@@ -35,6 +35,7 @@ void main() {
       JobKibarApp(
         api: configured ? api.client : null,
         sessionStore: store,
+        deviceFiles: MemoryDeviceFiles(),
         initialLanguage: language,
         share: (text) async => shared.add(text),
         showWelcome: welcome,
@@ -145,8 +146,10 @@ void main() {
   ) async {
     await pumpApp(tester);
     await tap(tester, find.text('Profil'));
-    await tap(tester, find.text('English'));
+    await tap(tester, find.text('Paramètres'));
+    await tap(tester, find.text('Langue'));
     expect(savedLanguage, 'en');
+    await tap(tester, find.byType(BackButton));
     await tap(tester, find.text('Home'));
     expect(find.text('Latest offers'), findsOneWidget);
   });

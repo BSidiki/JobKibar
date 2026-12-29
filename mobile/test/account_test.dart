@@ -199,6 +199,7 @@ void main() {
         JobKibarApp(
           api: api.client,
           sessionStore: store,
+          deviceFiles: MemoryDeviceFiles(),
           initialLanguage: language,
           share: (_) async {},
           openLink: (_) async => true,
@@ -408,7 +409,7 @@ void main() {
       expect(find.textContaining('a été retiré'), findsOneWidget);
       // Un avis expiré ne s'ouvre plus.
       await tap(tester, find.text('Avis numéro 1'));
-      expect(find.text('Mes favoris'), findsOneWidget);
+      expect(find.textContaining('Mes favoris'), findsOneWidget);
       await tap(tester, find.byTooltip('Retirer des favoris').last);
       await tap(tester, find.byTooltip('Retirer des favoris').last);
       expect(api.favorites, ['0']);
@@ -431,6 +432,7 @@ void main() {
       await signIn();
       await pumpApp(tester);
       await tap(tester, find.text('Profil'));
+      await tap(tester, find.text('Mes informations'));
       await tap(tester, find.text('Supprimer mon compte'));
       await fill(tester, ['mauvais']);
       final button = find.widgetWithText(FilledButton, 'Supprimer mon compte');
@@ -453,6 +455,7 @@ void main() {
       await signIn();
       await pumpApp(tester);
       await tap(tester, find.text('Profil'));
+      await tap(tester, find.text('Mes informations'));
       await tap(tester, find.text('Changer mon mot de passe'));
       await fill(tester, [_password, 'nouveau8']);
       await tap(
@@ -461,6 +464,8 @@ void main() {
       );
       expect(find.text('Mot de passe changé.'), findsOneWidget);
       expect(api.accounts[_email], 'nouveau8');
+      await tap(tester, find.byType(BackButton));
+      await tap(tester, find.text('Paramètres'));
       await tap(tester, find.text('Se déconnecter'));
       expect(find.text('Créer un compte'), findsOneWidget);
       expect(api.refreshToken, isNull);
@@ -585,21 +590,23 @@ void main() {
       await tap(tester, find.text('Recevoir un code'));
       expect(find.byType(TextFormField), findsOneWidget);
       await tap(tester, find.byType(BackButton));
+      Future<void> open(String text) async {
+        await tester.scrollUntilVisible(
+          find.text(text),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tap(tester, find.text(text));
+      }
+
+      await open('Mes informations');
       final delete = find.text('Supprimer mon compte');
-      await tester.scrollUntilVisible(
-        delete,
-        100,
-        scrollable: find.byType(Scrollable).first,
-      );
       await tap(tester, delete);
       expect(find.byType(TextFormField), findsOneWidget);
       await tap(tester, find.byType(BackButton));
-      await tester.scrollUntilVisible(
-        find.text('Se déconnecter'),
-        100,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tap(tester, find.text('Se déconnecter'));
+      await tap(tester, find.byType(BackButton));
+      await open('Paramètres');
+      await open('Se déconnecter');
       await tap(tester, find.text('Créer un compte'));
       await tap(tester, find.text('J’ai déjà un compte'));
       await tap(tester, find.text('Mot de passe oublié ?'));

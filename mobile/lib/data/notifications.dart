@@ -74,22 +74,51 @@ class CandidateNotifications {
   final List<CandidateNotification> all;
 }
 
-/// Réglages des notifications sur les avis favoris.
+/// Rythme des e-mails d'alerte.
+enum AlertFrequency {
+  /// Aussi souvent que l'abonnement le permet : chaque jour sans Premium.
+  immediate('IMMEDIATE'),
+  daily('QUOTIDIENNE'),
+  weekly('HEBDOMADAIRE');
+
+  const AlertFrequency(this.code);
+
+  final String code;
+}
+
+/// Préférences de notification.
 class NotificationSettings {
   const NotificationSettings({
     required this.deadlineReminders,
     required this.noticeUpdates,
+    this.mutedTypes = const {},
+    this.frequency = AlertFrequency.immediate,
   });
 
   NotificationSettings.fromJson(Json json)
     : deadlineReminders = json['deadlineReminders'] as bool,
-      noticeUpdates = json['noticeUpdates'] as bool;
+      noticeUpdates = json['noticeUpdates'] as bool,
+      mutedTypes = {
+        for (final code in json['mutedTypes'] as List)
+          ?NoticeType.fromCode(code as String),
+      },
+      frequency = AlertFrequency.values.firstWhere(
+        (frequency) => frequency.code == json['frequency'],
+        orElse: () => AlertFrequency.immediate,
+      );
 
+  /// Rappels et mises à jour des avis favoris.
   final bool deadlineReminders;
   final bool noticeUpdates;
+
+  /// Sortes d'offres dont les nouveautés ne sont pas annoncées.
+  final Set<NoticeType> mutedTypes;
+  final AlertFrequency frequency;
 
   Json toJson() => {
     'deadlineReminders': deadlineReminders,
     'noticeUpdates': noticeUpdates,
+    'mutedTypes': [for (final type in mutedTypes) type.code],
+    'frequency': frequency.code,
   };
 }

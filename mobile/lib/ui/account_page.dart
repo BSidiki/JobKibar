@@ -1,62 +1,75 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/account_controller.dart';
+import '../data/personal_files.dart';
+import '../data/phone.dart';
 import '../l10n/app_localizations.dart';
 import 'account_form.dart';
 import 'brand/icons.dart';
 import 'email_code_pages.dart';
 import 'message_view.dart';
+import 'resume_page.dart';
+import 'settings_page.dart';
 import 'sign_in_page.dart';
 import 'theme.dart';
 
-/// Profil : informations, adresse, langue, Premium, mot de passe, déconnexion et suppression du compte.
+/// Ouvre une page qui se ferme avec `true` en cas de succès, puis confirme en bas de l'écran.
+Future<void> _openAndConfirm(
+  BuildContext context,
+  Widget page,
+  String done,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final succeeded = await Navigator.of(context)
+      .push<bool>(MaterialPageRoute(builder: (_) => page));
+  if (succeeded ?? false) {
+    messenger.showSnackBar(SnackBar(content: Text(done)));
+  }
+}
+
+/// Profil : identité, informations, CV, candidatures, recherches, abonnement et paramètres.
 class AccountPage extends StatelessWidget {
   const AccountPage({
     super.key,
     required this.account,
+    required this.files,
     required this.onBack,
-    required this.onToggleLanguage,
     required this.onPremium,
     required this.onCandidacies,
     required this.onSearches,
-    required this.serverAddress,
-    this.onServer,
+    required this.onSettings,
   });
 
   final AccountController account;
+  final PersonalFiles files;
   final VoidCallback onBack;
-  final VoidCallback onToggleLanguage;
   final VoidCallback onPremium;
   final VoidCallback onCandidacies;
   final VoidCallback onSearches;
-  final String serverAddress;
-
-  /// Change l'adresse de l'API ; `null` en version de production.
-  final VoidCallback? onServer;
-
-  Future<void> _open(BuildContext context, Widget page, String done) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final succeeded = await Navigator.of(context)
-        .push<bool>(MaterialPageRoute(builder: (_) => page));
-    if (succeeded ?? false) {
-      messenger.showSnackBar(SnackBar(content: Text(done)));
-    }
-  }
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final settings = SettingLine(
+      icon: JkIcons.settings,
+      filled: true,
+      title: l10n.settings,
+      chevron: true,
+      onTap: onSettings,
+    );
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: onBack),
-        title: Text(l10n.tabProfile),
+        title: Text(l10n.profileTitle),
       ),
       body: ListenableBuilder(
         listenable: account,
-        builder: (context, _) => account.signedIn
-            ? _buildAccount(context, l10n)
-            : ListView(
-                children: [
+        builder: (context, _) => ListView(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+          children: account.signedIn
+              ? [..._buildAccount(context, l10n), settings]
+              : [
                   MessageView(
                     icon: JkIcons.user,
                     text: l10n.profileGuest,
@@ -64,211 +77,244 @@ class AccountPage extends StatelessWidget {
                     onAction: () => askToSignIn(context, account),
                   ),
                   const Divider(),
-                  _buildLanguage(context, l10n),
-                  ?_buildServer(l10n),
+                  settings,
                 ],
-              ),
+        ),
       ),
     );
   }
 
-  Widget _buildLanguage(BuildContext context, AppLocalizations l10n) => _Item(
-    icon: JkIcons.language,
-    title: l10n.languageLabel,
-    subtitle: l10n.languageName,
-    // Un seul autre choix : le toucher suffit.
-    trailing: Text(
-      l10n.changeLanguage,
-      style: Theme.of(context).textTheme.labelLarge
-          ?.copyWith(color: JobKibarColors.primary),
-    ),
-    onTap: onToggleLanguage,
-  );
-
-  Widget? _buildServer(AppLocalizations l10n) => switch (onServer) {
-    final onServer? => _Item(
-      icon: JkIcons.settings,
-      filled: true,
-      title: l10n.trialServer,
-      subtitle: serverAddress,
-      onTap: onServer,
-    ),
-    null => null,
-  };
-
-  Widget _buildAccount(BuildContext context, AppLocalizations l10n) => ListView(
-    children: [
-      _Identity(account: account),
-      const SizedBox(height: 8),
-      if (!account.emailVerified)
-        _Item(
-          icon: JkIcons.mail,
-          title: l10n.emailVerify,
-          onTap: () => _open(
-            context,
-            EmailVerificationPage(account: account),
-            l10n.emailVerified,
-          ),
-        ),
-      _Item(
-        icon: JkIcons.pencil,
-        title: l10n.nameEdit,
-        onTap: () =>
-            _open(context, DetailsPage(account: account), l10n.nameSaved),
-      ),
-      _Item(
-        icon: JkIcons.clipboardCheck,
-        title: l10n.candidacies,
-        onTap: onCandidacies,
-      ),
-      _Item(icon: JkIcons.bell, title: l10n.searches, onTap: onSearches),
-      _Item(
-        icon: JkIcons.crown,
-        color: JobKibarColors.gold,
-        filled: true,
-        title: l10n.premium,
-        onTap: onPremium,
-      ),
-      _buildLanguage(context, l10n),
-      _Item(
-        icon: JkIcons.lock,
-        title: l10n.passwordChange,
-        onTap: () => _open(
+  List<Widget> _buildAccount(BuildContext context, AppLocalizations l10n) => [
+    _Identity(account: account, files: files),
+    const SizedBox(height: 18),
+    const Divider(),
+    if (!account.emailVerified)
+      SettingLine(
+        icon: JkIcons.mail,
+        color: JobKibarColors.primary,
+        title: l10n.emailVerify,
+        chevron: true,
+        onTap: () => _openAndConfirm(
           context,
-          ChangePasswordPage(account: account),
-          l10n.passwordChanged,
+          EmailVerificationPage(account: account),
+          l10n.emailVerified,
         ),
       ),
-      _Item(icon: JkIcons.logout, title: l10n.signOut, onTap: account.signOut),
-      _Item(
-        icon: JkIcons.trash,
-        title: l10n.accountDelete,
-        color: JobKibarColors.red,
-        textColor: JobKibarColors.red,
-        onTap: () => _open(
-          context,
-          DeleteAccountPage(account: account),
-          l10n.accountDeleted,
-        ),
+    SettingLine(
+      icon: JkIcons.user,
+      title: l10n.nameEdit,
+      chevron: true,
+      onTap: () => _openAndConfirm(
+        context,
+        DetailsPage(account: account, files: files),
+        l10n.nameSaved,
       ),
-      ?_buildServer(l10n),
-    ],
+    ),
+    SettingLine(
+      icon: JkIcons.fileCv,
+      title: l10n.resume,
+      chevron: true,
+      onTap: () => Navigator.of(
+        context,
+      ).push<void>(MaterialPageRoute(builder: (_) => ResumePage(files: files))),
+    ),
+    SettingLine(
+      icon: JkIcons.clipboard,
+      title: l10n.candidacies,
+      chevron: true,
+      onTap: onCandidacies,
+    ),
+    SettingLine(
+      icon: JkIcons.search,
+      title: l10n.searches,
+      chevron: true,
+      onTap: onSearches,
+    ),
+    SettingLine(
+      icon: JkIcons.crown,
+      title: l10n.mySubscription,
+      trailing: account.subscriber ? _PremiumTag(l10n.premium) : null,
+      chevron: true,
+      onTap: onPremium,
+    ),
+  ];
+}
+
+class _PremiumTag extends StatelessWidget {
+  const _PremiumTag(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+    decoration: BoxDecoration(
+      color: JobKibarColors.gold,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(
+        fontFamily: 'Poppins',
+        fontWeight: FontWeight.w600,
+        fontSize: 13.5,
+        color: JobKibarColors.ink,
+      ),
+    ),
   );
 }
 
+/// Photo, nom, adresse et téléphone, centrés.
 class _Identity extends StatelessWidget {
-  const _Identity({required this.account});
+  const _Identity({required this.account, required this.files});
 
   final AccountController account;
+  final PersonalFiles files;
+
+  Future<void> _changePhoto(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    var remove = false;
+    if (files.photo != null) {
+      final choice = await showModalBottomSheet<bool>(
+        context: context,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const JkIcon(JkIcons.camera),
+              title: Text(l10n.photoChange),
+              onTap: () => Navigator.of(context).pop(false),
+            ),
+            ListTile(
+              leading: const JkIcon(JkIcons.trash),
+              title: Text(l10n.photoRemove),
+              onTap: () => Navigator.of(context).pop(true),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      );
+      if (choice == null || !context.mounted) return;
+      remove = choice;
+    }
+    await tryWithFile(context, remove ? files.removePhoto : files.choosePhoto);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final email = account.email ?? '';
-    final verified = account.emailVerified;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      padding: const EdgeInsets.all(18),
-      decoration: const BoxDecoration(
-        color: JobKibarColors.primary,
-        borderRadius: BorderRadius.all(Radius.circular(18)),
+    const size = 116.0;
+    const placeholder = Center(
+      child: JkIcon(
+        JkIcons.user,
+        size: 64,
+        filled: true,
+        color: JobKibarColors.muted,
       ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: const BoxDecoration(
-              color: JobKibarColors.white,
-              shape: BoxShape.circle,
-            ),
-            child: const JkIcon(
-              JkIcons.user,
-              size: 30,
-              filled: true,
-              color: JobKibarColors.primary,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    );
+    return Column(
+      children: [
+        const SizedBox(height: 4),
+        Semantics(
+          button: true,
+          label: l10n.profilePhoto,
+          child: GestureDetector(
+            key: const ValueKey('photo'),
+            onTap: () => _changePhoto(context),
+            child: Stack(
               children: [
-                if (account.name case final name?)
-                  Text(
-                    name,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: JobKibarColors.white,
-                    ),
+                Container(
+                  width: size,
+                  height: size,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: const BoxDecoration(
+                    color: JobKibarColors.chip,
+                    shape: BoxShape.circle,
                   ),
-                Text(
-                  email,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: JobKibarColors.white,
+                  child: ListenableBuilder(
+                    listenable: files,
+                    builder: (context, _) => switch (files.photo) {
+                      final photo? => Image.memory(
+                        photo,
+                        fit: BoxFit.cover,
+                        gaplessPlayback: true,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) => placeholder,
+                      ),
+                      null => placeholder,
+                    },
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  verified ? l10n.emailVerified : l10n.emailNotVerified,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: verified
-                        ? JobKibarColors.white
-                        : JobKibarColors.gold,
+                Positioned(
+                  right: 0,
+                  bottom: 4,
+                  child: Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: JobKibarColors.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: JobKibarColors.white, width: 2),
+                    ),
+                    child: const JkIcon(
+                      JkIcons.camera,
+                      size: 18,
+                      filled: true,
+                      color: JobKibarColors.white,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 14),
+        if (account.name case final name?)
+          Text(
+            name,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall,
+          ),
+        const SizedBox(height: 4),
+        Text(
+          account.email ?? '',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium,
+        ),
+        if (account.phone case final phone?)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const JkIcon(JkIcons.phone, size: 20),
+                const SizedBox(width: 10),
+                Text(displayPhone(phone), style: theme.textTheme.bodyMedium),
+              ],
+            ),
+          ),
+        const SizedBox(height: 4),
+        Text(
+          account.emailVerified ? l10n.emailVerified : l10n.emailNotVerified,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: account.emailVerified
+                ? JobKibarColors.verified
+                : JobKibarColors.red,
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _Item extends StatelessWidget {
-  const _Item({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-    this.subtitle,
-    this.trailing = const JkIcon(JkIcons.chevronRight, size: 20),
-    this.color = JobKibarColors.primary,
-    this.textColor = JobKibarColors.ink,
-    this.filled = false,
-  });
-
-  final JkIconData icon;
-  final String title;
-  final String? subtitle;
-  final Widget trailing;
-  final Color color;
-  final Color textColor;
-  final bool filled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 2),
-    leading: JkIcon(icon, size: 26, color: color, filled: filled),
-    title: Text(
-      title,
-      style: Theme.of(context).textTheme.labelLarge
-          ?.copyWith(fontSize: 15, color: textColor),
-    ),
-    subtitle: switch (subtitle) {
-      final text? => Text(text),
-      null => null,
-    },
-    trailing: trailing,
-    onTap: onTap,
-  );
-}
-
-/// Nom et téléphone de la personne. Se ferme avec `true` une fois enregistrés.
+/// Nom et téléphone de la personne, puis mot de passe et suppression du compte. Se ferme avec `true` une fois enregistrés.
 class DetailsPage extends StatefulWidget {
-  const DetailsPage({super.key, required this.account});
+  const DetailsPage({super.key, required this.account, required this.files});
 
   final AccountController account;
+  final PersonalFiles files;
 
   @override
   State<DetailsPage> createState() => _DetailsPageState();
@@ -284,6 +330,17 @@ class _DetailsPageState extends State<DetailsPage> {
     _name.dispose();
     _phone.dispose();
     super.dispose();
+  }
+
+  /// Sans compte, cette page n'a plus d'objet.
+  Future<void> _delete() async {
+    final navigator = Navigator.of(context);
+    await _openAndConfirm(
+      context,
+      DeleteAccountPage(account: widget.account, files: widget.files),
+      AppLocalizations.of(context).accountDeleted,
+    );
+    if (mounted && !widget.account.signedIn) navigator.pop();
   }
 
   @override
@@ -303,6 +360,29 @@ class _DetailsPageState extends State<DetailsPage> {
             );
             if (context.mounted) Navigator.of(context).pop(true);
           },
+          footer: Column(
+            children: [
+              const SizedBox(height: 20),
+              const Divider(),
+              SettingLine(
+                icon: JkIcons.lock,
+                title: l10n.passwordChange,
+                chevron: true,
+                onTap: () => _openAndConfirm(
+                  context,
+                  ChangePasswordPage(account: widget.account),
+                  l10n.passwordChanged,
+                ),
+              ),
+              SettingLine(
+                icon: JkIcons.trash,
+                title: l10n.accountDelete,
+                color: JobKibarColors.red,
+                chevron: true,
+                onTap: _delete,
+              ),
+            ],
+          ),
           fields: [
             NameField(controller: _name),
             PhoneField(
@@ -370,9 +450,14 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 }
 
 class DeleteAccountPage extends StatefulWidget {
-  const DeleteAccountPage({super.key, required this.account});
+  const DeleteAccountPage({
+    super.key,
+    required this.account,
+    required this.files,
+  });
 
   final AccountController account;
+  final PersonalFiles files;
 
   @override
   State<DeleteAccountPage> createState() => _DeleteAccountPageState();
@@ -398,7 +483,9 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
           action: l10n.accountDelete,
           destructive: true,
           onSubmit: () async {
+            final owner = widget.account.email;
             await widget.account.deleteAccount(_password.text);
+            if (owner != null) await widget.files.forget(owner);
             if (context.mounted) Navigator.of(context).pop(true);
           },
           fields: [

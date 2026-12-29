@@ -69,6 +69,9 @@ class AccountController extends ChangeNotifier {
         null => false,
       };
 
+  /// Vrai si l'abonnement est en cours, d'après la dernière réponse du serveur.
+  bool get subscriber => _premium?.until != null;
+
   /// Vrai une fois l'adresse confirmée par un code.
   bool get emailVerified => _emailVerified;
 

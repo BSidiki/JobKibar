@@ -268,22 +268,6 @@
   "adBadge": "Ad",
   "filterCountry": "Country",
   "followedFull": "You already follow 50 organisations. Remove some to add another.",
-  "favoritesNotices": "Offers ({count})",
-  "@favoritesNotices": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "favoritesOrganizations": "Employers ({count})",
-  "@favoritesOrganizations": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "favoritesMenu": "More options",
   "favoritesSortAdded": "Sort by recently added",
   "favoritesSortDeadline": "Sort by deadline",
@@ -305,8 +289,6 @@
   "notifications": "Notifications",
   "notificationsAll": "All",
   "notificationsNotices": "Offers",
-  "notificationsReminders": "Reminders",
-  "notificationsSystem": "System",
   "notificationsNone": "No notifications",
   "notificationsNoneHint": "Create an alert, save an offer or follow an employer to be told here.",
   "notificationsNoneHere": "Nothing here.",
@@ -319,7 +301,6 @@
     }
   },
   "notificationNew": "Unread",
-  "alertSettings": "My alerts",
   "notifyNotice": "New offer published",
   "notifyNoticeText": "{title} – {organization}",
   "@notifyNoticeText": {
@@ -423,10 +404,6 @@
       }
     }
   },
-  "settingDeadlines": "Remind me of deadlines",
-  "settingDeadlinesInfo": "Three days before a saved offer closes, then on the last day.",
-  "settingUpdates": "Tell me about updated offers",
-  "settingUpdatesInfo": "When a saved offer is corrected.",
   "premiumTagline": "More opportunities, more benefits!",
   "candidacies": "My applications",
   "candidacy": "My application",
@@ -524,5 +501,47 @@
   "documentPage": "{page}/{count}",
   "documentPageLabel": "Page {page} of {count}",
   "documentZoom": "Zoom in",
-  "noticePdfNone": "This notice has no PDF."
+  "noticePdfNone": "This notice has no PDF.",
+  "favoritesTitle": "My favourites ({count})",
+  "followedTitle": "Followed organizations ({count})",
+  "followedShow": "Followed organizations",
+  "favoritesShow": "Saved notices",
+  "notificationsAlerts": "My alerts",
+  "preferences": "Notification preferences",
+  "preferencesGeneral": "General notifications",
+  "preferencesGeneralInfo": "Deadline reminders and updates to your favourites",
+  "preferencesJobs": "New job notices",
+  "preferencesTrainings": "Training and scholarships",
+  "preferencesFrequency": "Alert frequency",
+  "preferencesFrequencyInfo": "For the emails about your saved searches.",
+  "frequencyImmediate": "Immediate",
+  "frequencyImmediateInfo": "With Premium, every 4 hours at most",
+  "frequencyDaily": "Daily",
+  "frequencyWeekly": "Weekly",
+  "preferencesSave": "Save",
+  "preferencesSaved": "Preferences saved.",
+  "profileTitle": "My profile",
+  "profilePhoto": "Profile photo",
+  "photoChange": "Choose a photo",
+  "photoRemove": "Remove the photo",
+  "deviceFailed": "This file could not be opened or saved.",
+  "resume": "My CV",
+  "resumeInfo": "Your CV stays on this phone: JobKibar neither sends it nor keeps it anywhere else. If you change phones, you will need to add it again.",
+  "resumeAdd": "Add a PDF",
+  "resumeReplace": "Replace",
+  "resumeOpen": "Open",
+  "resumeShare": "Share",
+  "resumeRemove": "Delete",
+  "resumeRefused": "Choose a PDF file of 10 MB at most.",
+  "mySubscription": "My subscription",
+  "settings": "Settings",
+  "settingCountries": "Country / Region",
+  "settingCountriesAll": "All countries",
+  "settingTheme": "Theme",
+  "settingThemeLight": "Light",
+  "settingPrivacy": "Privacy",
+  "about": "About JobKibar",
+  "aboutText": "Job, competition, internship, training and scholarship notices from Burkina Faso, Mali and Niger, checked before they are published.",
+  "aboutVersion": "Version {version}",
+  "aboutLicences": "Licences of the software used"
 }

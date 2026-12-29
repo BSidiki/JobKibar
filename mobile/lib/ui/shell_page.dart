@@ -8,9 +8,9 @@ import '../data/campaign_feed.dart';
 import '../data/models.dart';
 import '../data/notice_list_controller.dart';
 import '../data/notice_query.dart';
+import '../data/personal_files.dart';
 import '../l10n/app_localizations.dart';
 import 'account_page.dart';
-import 'alert_settings_page.dart';
 import 'candidacies_page.dart';
 import 'brand/icons.dart';
 import 'favorites_page.dart';
@@ -19,8 +19,11 @@ import 'links.dart';
 import 'notice_detail_page.dart';
 import 'notice_list_page.dart';
 import 'notifications_page.dart';
+import 'preferences_page.dart';
 import 'premium_page.dart';
 import 'saved_search_pages.dart';
+import 'searches_page.dart';
+import 'settings_page.dart';
 import 'sign_in_page.dart';
 import 'theme.dart';
 import 'trial_server_page.dart';
@@ -36,6 +39,9 @@ class ShellPage extends StatefulWidget {
     required this.openLink,
     required this.share,
     required this.onToggleLanguage,
+    required this.files,
+    required this.countries,
+    required this.onCountries,
     this.onServerChanged,
   });
 
@@ -44,6 +50,11 @@ class ShellPage extends StatefulWidget {
   final OpenLink openLink;
   final ShareText share;
   final VoidCallback onToggleLanguage;
+  final PersonalFiles files;
+
+  /// Pays proposés d'abord ; aucun : tous.
+  final ValueNotifier<Set<String>> countries;
+  final ValueChanged<Set<String>> onCountries;
 
   /// Change l'adresse de l'API ; `null` en version de production.
   final ValueChanged<Uri>? onServerChanged;
@@ -66,7 +77,7 @@ class _ShellPageState extends State<ShellPage> {
   @override
   void initState() {
     super.initState();
-    _recent.start();
+    _recent.open(_query());
     _list.addListener(_followCountries);
     _campaigns.load(_campaignCountries);
   }
@@ -89,13 +100,29 @@ class _ShellPageState extends State<ShellPage> {
 
   void _select(_Tab tab) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    if (tab == _Tab.notices && !_list.started) _list.start();
+    if (tab == _Tab.notices && !_list.started) _list.open(_query());
     setState(() => _tab = tab);
   }
 
   void _search(NoticeQuery query) {
     _list.open(query);
     _select(_Tab.notices);
+  }
+
+  /// Recherche lancée depuis l'accueil, dans les pays des paramètres.
+  NoticeQuery _query({
+    String keywords = '',
+    Set<NoticeType> types = const {},
+  }) => NoticeQuery(
+    keywords: keywords,
+    countries: widget.countries.value.isEmpty ? null : widget.countries.value,
+    filters: NoticeFilters(types: types),
+  );
+
+  void _changeCountries(Set<String> countries) {
+    widget.onCountries(countries);
+    _recent.open(_query());
+    _list.open(_query());
   }
 
   void _openNotice(NoticeSummary notice) => _openNoticeId(notice.id);
@@ -138,14 +165,14 @@ class _ShellPageState extends State<ShellPage> {
       ),
     );
     // La page confirme l'enregistrement et propose de vérifier l'adresse si l'alerte en dépend.
-    if ((saved ?? false) && mounted) await _openAlertSettings();
+    if ((saved ?? false) && mounted) await _openSearches();
   }
 
-  Future<void> _openAlertSettings() async {
+  Future<void> _openSearches() async {
     if (!await _signedIn() || !mounted) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (context) => AlertSettingsPage(
+        builder: (context) => SearchesPage(
           account: widget.account,
           references: _list,
           onSearch: (query) {
@@ -168,7 +195,7 @@ class _ShellPageState extends State<ShellPage> {
             // Se recharge après une connexion.
             key: ValueKey(account.signedIn),
             account: account,
-            onSettings: _openAlertSettings,
+            onSettings: _openPreferences,
             onNotice: _openNoticeId,
             onSearch: (query) {
               Navigator.of(context).pop();
@@ -176,6 +203,34 @@ class _ShellPageState extends State<ShellPage> {
             },
             onPremium: _openPremium,
           ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openPreferences() async {
+    if (!await _signedIn() || !mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            PreferencesPage(account: widget.account, onPremium: _openPremium),
+      ),
+    );
+  }
+
+  Future<void> _openSettings() {
+    _list.loadReferences();
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => SettingsPage(
+          account: widget.account,
+          references: _list,
+          countries: widget.countries,
+          onCountries: _changeCountries,
+          onToggleLanguage: widget.onToggleLanguage,
+          onPreferences: _openPreferences,
+          serverAddress: '${widget.api.baseUrl}',
+          onServer: widget.onServerChanged == null ? null : _openServer,
         ),
       ),
     );
@@ -235,11 +290,10 @@ class _ShellPageState extends State<ShellPage> {
                 campaigns: _campaigns,
                 openLink: widget.openLink,
                 onAlerts: _openNotifications,
-                onSearch: (text) => _search(NoticeQuery(keywords: text.trim())),
-                onTypes: (types) =>
-                    _search(NoticeQuery(filters: NoticeFilters(types: types))),
+                onSearch: (text) => _search(_query(keywords: text.trim())),
+                onTypes: (types) => _search(_query(types: types)),
                 onPremium: _openPremium,
-                onSeeAll: () => _search(const NoticeQuery()),
+                onSeeAll: () => _search(_query()),
                 onNotice: _openNotice,
                 onRefresh: () => _refresh(_recent),
               ),
@@ -280,12 +334,11 @@ class _ShellPageState extends State<ShellPage> {
     _Tab.profile => AccountPage(
       account: widget.account,
       onBack: () => _select(_Tab.home),
-      onToggleLanguage: widget.onToggleLanguage,
+      files: widget.files,
       onPremium: _openPremium,
       onCandidacies: _openCandidacies,
-      onSearches: _openAlertSettings,
-      serverAddress: '${widget.api.baseUrl}',
-      onServer: widget.onServerChanged == null ? null : _openServer,
+      onSearches: _openSearches,
+      onSettings: _openSettings,
     ),
   };
 }

@@ -327,22 +327,6 @@
   "adBadge": "Pub",
   "filterCountry": "Pays",
   "followedFull": "Vous suivez déjà 50 organismes. Retirez-en pour en ajouter un autre.",
-  "favoritesNotices": "Offres ({count})",
-  "@favoritesNotices": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "favoritesOrganizations": "Organismes ({count})",
-  "@favoritesOrganizations": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "favoritesMenu": "Plus d’options",
   "favoritesSortAdded": "Trier par ajout récent",
   "favoritesSortDeadline": "Trier par date limite",
@@ -364,8 +348,6 @@
   "notifications": "Notifications",
   "notificationsAll": "Toutes",
   "notificationsNotices": "Offres",
-  "notificationsReminders": "Rappels",
-  "notificationsSystem": "Système",
   "notificationsNone": "Aucune notification",
   "notificationsNoneHint": "Créez une alerte, gardez une offre ou suivez un organisme pour être prévenu ici.",
   "notificationsNoneHere": "Rien dans cette rubrique.",
@@ -378,7 +360,6 @@
     }
   },
   "notificationNew": "Non lue",
-  "alertSettings": "Mes alertes",
   "notifyNotice": "Nouvelle offre publiée",
   "notifyNoticeText": "{title} – {organization}",
   "@notifyNoticeText": {
@@ -482,10 +463,6 @@
       }
     }
   },
-  "settingDeadlines": "Rappeler les dates limites",
-  "settingDeadlinesInfo": "Trois jours avant la fin d’une offre favorite, puis le dernier jour.",
-  "settingUpdates": "Signaler les offres mises à jour",
-  "settingUpdatesInfo": "Quand une offre favorite est corrigée.",
   "premiumTagline": "Plus d’opportunités, plus d’avantages !",
   "candidacies": "Mes candidatures",
   "candidacy": "Ma candidature",
@@ -691,6 +668,69 @@
       },
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "favoritesTitle": "Mes favoris ({count})",
+  "followedTitle": "Organismes suivis ({count})",
+  "followedShow": "Organismes suivis",
+  "favoritesShow": "Offres favorites",
+  "notificationsAlerts": "Mes alertes",
+  "preferences": "Préférences de notification",
+  "preferencesGeneral": "Notifications générales",
+  "preferencesGeneralInfo": "Rappels de date limite et mises à jour de vos favoris",
+  "preferencesJobs": "Nouvelles offres d’emploi",
+  "preferencesTrainings": "Formations et bourses",
+  "preferencesFrequency": "Fréquence des alertes",
+  "preferencesFrequencyInfo": "Pour les e-mails de vos recherches enregistrées.",
+  "frequencyImmediate": "Immédiate",
+  "frequencyImmediateInfo": "Avec Premium, toutes les 4 heures au plus",
+  "frequencyDaily": "Quotidienne",
+  "frequencyWeekly": "Hebdomadaire",
+  "preferencesSave": "Enregistrer",
+  "preferencesSaved": "Préférences enregistrées.",
+  "profileTitle": "Mon profil",
+  "profilePhoto": "Photo de profil",
+  "photoChange": "Choisir une photo",
+  "photoRemove": "Retirer la photo",
+  "deviceFailed": "Ce fichier n’a pas pu être ouvert ou enregistré.",
+  "resume": "Mon CV",
+  "resumeInfo": "Votre CV reste sur ce téléphone : JobKibar ne l’envoie ni ne le conserve ailleurs. Si vous changez de téléphone, il faudra l’ajouter de nouveau.",
+  "resumeAdd": "Ajouter un PDF",
+  "resumeReplace": "Remplacer",
+  "resumeOpen": "Ouvrir",
+  "resumeShare": "Partager",
+  "resumeRemove": "Supprimer",
+  "resumeRefused": "Choisissez un fichier PDF de 10 Mo au plus.",
+  "mySubscription": "Mon abonnement",
+  "settings": "Paramètres",
+  "settingCountries": "Pays / Région",
+  "settingCountriesAll": "Tous les pays",
+  "settingTheme": "Thème",
+  "settingThemeLight": "Clair",
+  "settingPrivacy": "Confidentialité",
+  "about": "À propos de JobKibar",
+  "aboutText": "Avis de recrutement, concours, stages, formations et bourses du Burkina Faso, du Mali et du Niger, vérifiés avant d’être publiés.",
+  "aboutVersion": "Version {version}",
+  "aboutLicences": "Licences des logiciels utilisés",
+  "@favoritesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@followedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
       }
     }
   }

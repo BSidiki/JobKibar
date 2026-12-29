@@ -54,6 +54,7 @@ class NotificationIT extends IntegrationTest {
         insertNotice("Comptable suspendu", "SUSPENDU", "null");
         notifications().andExpect(jsonPath("$.unseen").value(1))
                 .andExpect(jsonPath("$.notifications[0].type").value("NOUVELLE_OFFRE"))
+                .andExpect(jsonPath("$.notifications[0].search.name").value("Compta"))
                 .andExpect(jsonPath("$.notifications[*].notice.id", contains(first)));
 
         call(post(NOTIFICATIONS + "/seen"), bearer).andExpect(status().isNoContent());
@@ -96,10 +97,46 @@ class NotificationIT extends IntegrationTest {
 
         call(get(NOTIFICATIONS + "/settings"), bearer).andExpect(jsonPath("$.deadlineReminders").value(true))
                 .andExpect(jsonPath("$.noticeUpdates").value(true));
-        settings("{\"deadlineReminders\": false, \"noticeUpdates\": true}").andExpect(status().isNoContent());
+        settings("{\"deadlineReminders\": false, \"noticeUpdates\": true, \"mutedTypes\": [], \"frequency\": \"IMMEDIATE\"}").andExpect(status().isNoContent());
         call(get(NOTIFICATIONS + "/settings"), bearer).andExpect(jsonPath("$.deadlineReminders").value(false));
         notifications().andExpect(jsonPath("$.notifications", hasSize(0)));
         settings("{\"deadlineReminders\": false}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Une sorte d'offres coupée n'est plus annoncée, pour une recherche comme pour un organisme suivi")
+    void mutesTypes() throws Exception {
+        search("Compta", "comptable", true);
+        String job = insertNotice("Comptable", "PUBLIE", "null");
+        String internship = insertNotice("Stage comptable", "PUBLIE", "null");
+        setType(job, "CDD");
+        setType(internship, "STAGE");
+        notifications().andExpect(jsonPath("$.notifications", hasSize(2)));
+
+        settings(muting("STAGE")).andExpect(status().isNoContent());
+        call(get(NOTIFICATIONS + "/settings"), bearer).andExpect(jsonPath("$.mutedTypes", contains("STAGE")))
+                .andExpect(jsonPath("$.frequency").value("HEBDOMADAIRE"));
+        notifications().andExpect(jsonPath("$.notifications[*].notice.id", contains(job)));
+
+        UUID organization = jdbc.queryForObject("select organization_id from recruitment_notice where id = ?",
+                UUID.class, UUID.fromString(internship));
+        call(put(FAVORITES + "organizations/" + organization), bearer).andExpect(status().isNoContent());
+        jdbc.update("update recruitment_notice set published_at = now() where id in (?, ?)",
+                UUID.fromString(job), UUID.fromString(internship));
+        notifications().andExpect(jsonPath("$.notifications[*].notice.id", contains(job)));
+        settings(muting("CDD")).andExpect(status().isNoContent());
+        notifications().andExpect(jsonPath("$.notifications[*].notice.id", contains(internship)));
+        settings(muting("AUTRE")).andExpect(status().isBadRequest());
+    }
+
+    private static String muting(String type) {
+        return """
+                {"deadlineReminders": true, "noticeUpdates": true, "mutedTypes": ["%s"], "frequency": "HEBDOMADAIRE"}
+                """.formatted(type);
+    }
+
+    private void setType(String notice, String type) {
+        jdbc.update("update recruitment_notice set notice_type = ? where id = ?", type, UUID.fromString(notice));
     }
 
     @Test
@@ -119,7 +156,7 @@ class NotificationIT extends IntegrationTest {
                 """, UUID.fromString(notice));
         notifications().andExpect(jsonPath("$.notifications[*].type", contains("DOSSIER_MODIFIE")));
 
-        settings("{\"deadlineReminders\": true, \"noticeUpdates\": false}").andExpect(status().isNoContent());
+        settings("{\"deadlineReminders\": true, \"noticeUpdates\": false, \"mutedTypes\": [], \"frequency\": \"IMMEDIATE\"}").andExpect(status().isNoContent());
         notifications().andExpect(jsonPath("$.notifications", hasSize(0)));
         jdbc.update("delete from recruitment_notice_event where notice_id = ?", UUID.fromString(notice));
     }

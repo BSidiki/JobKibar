@@ -8,6 +8,8 @@ JobKibar keeps your e-mail address, a fingerprint of your password that cannot b
 
 It also keeps what you save: saved notices, followed organizations, searches and alerts, notification settings, application tracking and Premium subscription.
 
+Your profile photo and your CV stay on your phone. JobKibar does not receive them. They are erased from the phone with your account, or if you uninstall the app.
+
 # What this information is for
 
 It is used to open your account, show your lists and send you the codes and alerts you ask for. The phone number lets you sign in. No recruiter or advertiser has access to it.

@@ -215,15 +215,23 @@ porte `type`, `at`, `unseen` et, selon le type, ce qu'il faut pour écrire son t
 
 | `type` | Sens | Champs |
 |---|---|---|
-| `NOUVELLE_OFFRE` | Offre d'une recherche suivie ou d'un organisme suivi | `notice` |
+| `NOUVELLE_OFFRE` | Offre d'une recherche suivie ou d'un organisme suivi | `notice`, et `search` ou `organization` |
 | `NOUVELLES_OFFRES` | Trois offres ou plus le même jour | `count`, puis `search` ou `organization` |
 | `DATE_LIMITE` | Favori à trois jours de sa fin, puis le dernier jour | `notice` |
 | `OFFRE_CORRIGEE`, `DOSSIER_MODIFIE` | Favori corrigé, ou dont les PDF ont changé | `notice` |
 | `PREMIUM_ACTIF`, `PREMIUM_BIENTOT_FINI`, `PREMIUM_FINI` | Abonnement | `premiumUntil` |
 | `ADRESSE_A_VERIFIER` | Adresse e-mail non vérifiée | |
 
-`POST .../seen` (204) remet `unseen` à zéro. Les réglages, `{"deadlineReminders": true, "noticeUpdates": true}`, coupent les rappels
-et les mises à jour des favoris.
+`POST .../seen` (204) remet `unseen` à zéro. Les réglages se lisent et s'enregistrent en entier :
+
+```json
+{"deadlineReminders": true, "noticeUpdates": true, "mutedTypes": ["STAGE"], "frequency": "IMMEDIATE"}
+```
+
+- `deadlineReminders` et `noticeUpdates` : rappels et mises à jour des favoris.
+- `mutedTypes` : types d'avis dont les nouveautés ne sont plus annoncées, ni dans l'application ni par e-mail.
+- `frequency` : rythme des e-mails d'alerte, `IMMEDIATE`, `QUOTIDIENNE` ou `HEBDOMADAIRE`. `IMMEDIATE` suit l'abonnement :
+  toutes les 4 heures au plus avec Premium, chaque jour sans.
 
 ### Recherches enregistrées et alertes
 
@@ -241,8 +249,8 @@ et les mises à jour des favoris.
 - `PUT .../{id}` reçoit `name`, `alertEnabled` et `language`, et ne change pas les critères. `DELETE` répond toujours 204.
 - `language` (`fr` par défaut, ou `en`) est la langue de tous les e-mails d'alerte du candidat : le dernier envoi l'emporte.
 
-Une alerte annonce les avis mis en ligne après son activation, en un seul e-mail pour toutes les recherches, une fois par jour (toutes les
-4 heures au plus pour un abonné Premium), et seulement si l'adresse est vérifiée. L'e-mail cite 10 avis au plus par recherche et compte les autres.
+Une alerte annonce les avis mis en ligne après son activation, en un seul e-mail pour toutes les recherches, au rythme choisi dans les
+[réglages](#notifications), et seulement si l'adresse est vérifiée. L'e-mail cite 10 avis au plus par recherche et compte les autres.
 
 `GET /api/v1/public/alerts/unsubscribe?key=...&lang=fr` affiche une page de confirmation ; le `POST` à la même adresse coupe toutes
 les alertes de la personne, sans supprimer ses recherches. Les deux renvoient du HTML.
