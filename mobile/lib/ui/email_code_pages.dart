@@ -5,7 +5,9 @@ import '../data/account_controller.dart';
 import '../data/api_client.dart';
 import '../l10n/app_localizations.dart';
 import 'account_form.dart';
+import 'brand/icons.dart';
 import 'message_view.dart';
+import 'theme.dart';
 
 /// Mot de passe oublié : l'adresse, puis le code reçu et le nouveau mot de passe. Se ferme avec `true` une fois la
 /// personne connectée.
@@ -14,10 +16,14 @@ class PasswordResetPage extends StatefulWidget {
     super.key,
     required this.account,
     required this.email,
+    this.remember = true,
   });
 
   final AccountController account;
   final String email;
+
+  /// Choix « Se souvenir de moi » de la page de connexion.
+  final bool remember;
 
   @override
   State<PasswordResetPage> createState() => _PasswordResetPageState();
@@ -54,6 +60,7 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
       _sentTo!,
       _code.text.trim(),
       _password.text,
+      remember: widget.remember,
     );
     TextInput.finishAutofillContext();
     if (mounted) Navigator.of(context).pop(true);
@@ -64,18 +71,33 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
     final l10n = AppLocalizations.of(context);
     final sentTo = _sentTo;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.passwordForgottenTitle)),
+      appBar: AppBar(toolbarHeight: 44),
       body: SafeArea(
         child: sentTo == null
             ? AccountForm(
                 key: const ValueKey('adresse'),
+                header: FormHeader(
+                  mark: const _Mark(JkIcons.lock),
+                  title: l10n.passwordForgottenTitle,
+                ),
                 intro: l10n.passwordForgottenInfo,
-                action: l10n.codeRequest,
+                action: l10n.codeSend,
                 onSubmit: _request,
-                fields: [EmailField(controller: _email)],
+                fields: [EmailField(controller: _email, example: true)],
+                footer: Padding(
+                  padding: const EdgeInsets.only(top: 24),
+                  child: LinkButton(
+                    label: l10n.backToSignIn,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
               )
             : AccountForm(
                 key: _form,
+                header: FormHeader(
+                  mark: const _Mark(JkIcons.mail),
+                  title: l10n.passwordCodeTitle,
+                ),
                 intro: l10n.passwordCodeSent(sentTo),
                 action: l10n.passwordSave,
                 onSubmit: _reset,
@@ -93,6 +115,24 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
       ),
     );
   }
+}
+
+/// Grand pictogramme vert en haut de la page.
+class _Mark extends StatelessWidget {
+  const _Mark(this.icon);
+
+  final JkIconData icon;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 14, bottom: 4),
+    child: JkIcon(
+      icon,
+      size: 104,
+      color: JobKibarColors.primary,
+      strokeWidth: 1.7,
+    ),
+  );
 }
 
 /// Vérification de l'adresse du compte connecté. Se ferme avec `true` une fois l'adresse vérifiée.

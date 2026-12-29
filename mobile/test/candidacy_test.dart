@@ -17,7 +17,7 @@ void main() {
     await AccountController(
       api.client,
       store,
-    ).register('awa@exemple.test', 'motdepas');
+    ).register('awa@exemple.test', 'motdepas', termsVersion: 'essai');
   });
 
   Future<void> pumpApp(WidgetTester tester, {String language = 'fr'}) async {

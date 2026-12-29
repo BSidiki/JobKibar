@@ -285,6 +285,7 @@ class SessionTokens {
       lifetime = Duration(seconds: json['expiresIn'] as int),
       email = (json['user'] as Json)['email'] as String,
       name = (json['user'] as Json)['fullName'] as String?,
+      phone = (json['user'] as Json)['phone'] as String?,
       emailVerified = (json['user'] as Json)['emailVerified'] as bool? ?? false;
 
   final String accessToken;
@@ -294,8 +295,11 @@ class SessionTokens {
   final Duration lifetime;
   final String email;
 
-  /// Prénom, si la personne l'a donné.
+  /// Nom et prénoms, si la personne les a donnés.
   final String? name;
+
+  /// Numéro international, si la personne l'a donné.
+  final String? phone;
   final bool emailVerified;
 }
 

@@ -18,11 +18,17 @@ public record TokenResponse(
         UserSummary user) {
 
     /**
+     * @param phone              numéro donné par un candidat, ou {@code null}
      * @param mustChangePassword vrai : les jetons ne permettent que de changer le mot de passe provisoire
      * @param emailVerified      toujours faux pour un administrateur, dont l'adresse n'est pas vérifiée
      */
-    public record UserSummary(UUID id, String email, String fullName, List<String> roles, boolean mustChangePassword,
-            boolean emailVerified) {
+    public record UserSummary(UUID id, String email, String fullName, String phone, List<String> roles,
+            boolean mustChangePassword, boolean emailVerified) {
+
+        @Override
+        public String toString() {
+            return "UserSummary[id=" + id + "]";
+        }
     }
 
     @Override

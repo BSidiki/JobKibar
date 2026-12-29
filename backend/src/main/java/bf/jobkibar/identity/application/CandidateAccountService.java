@@ -5,6 +5,7 @@ import bf.jobkibar.common.exception.ErrorCode;
 import bf.jobkibar.identity.domain.AccountType;
 import bf.jobkibar.identity.domain.AppUser;
 import bf.jobkibar.identity.infrastructure.AppUserRepository;
+import java.time.Clock;
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,13 +19,15 @@ public class CandidateAccountService {
     private final AuthService authService;
     private final RegistrationThrottle throttle;
     private final PasswordEncoder passwordEncoder;
+    private final Clock clock;
 
     CandidateAccountService(AppUserRepository users, AuthService authService, RegistrationThrottle throttle,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder, Clock clock) {
         this.users = users;
         this.authService = authService;
         this.throttle = throttle;
         this.passwordEncoder = passwordEncoder;
+        this.clock = clock;
     }
 
     /** Crée le compte et ouvre aussitôt une session. L'adresse e-mail reste à vérifier (voir EmailCodeService). */
@@ -35,15 +38,17 @@ public class CandidateAccountService {
         if (users.existsByTypeAndEmail(AccountType.CANDIDATE, AppUser.normalizeEmail(request.email()))) {
             throw ApiException.conflict("Un compte existe déjà avec cette adresse e-mail.");
         }
-        AppUser user = users.saveAndFlush(AppUser.candidate(
-                request.email(), passwordEncoder.encode(request.password()), request.fullName()));
+        AppUser user = AppUser.candidate(request.email(), passwordEncoder.encode(request.password()));
+        user.introduce(request.fullName(), request.phone());
+        user.acceptTerms(request.termsVersion(), clock.instant());
+        users.saveAndFlush(user);
         return authService.openSession(user);
     }
 
     @Transactional
-    public void rename(UUID userId, CandidateNameRequest request) {
+    public void updateProfile(UUID userId, CandidateProfileRequest request) {
         users.findAndLock(userId).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED))
-                .introduce(request.fullName());
+                .introduce(request.fullName(), request.phone());
     }
 
     /** Efface définitivement le compte, ses sessions et tout ce qui lui est rattaché. */

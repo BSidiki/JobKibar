@@ -9,7 +9,7 @@ import 'message_view.dart';
 import 'sign_in_page.dart';
 import 'theme.dart';
 
-/// Profil : prénom, adresse, langue, Premium, mot de passe, déconnexion et suppression du compte.
+/// Profil : informations, adresse, langue, Premium, mot de passe, déconnexion et suppression du compte.
 class AccountPage extends StatelessWidget {
   const AccountPage({
     super.key,
@@ -111,8 +111,8 @@ class AccountPage extends StatelessWidget {
       _Item(
         icon: JkIcons.pencil,
         title: l10n.nameEdit,
-        subtitle: account.name,
-        onTap: () => _open(context, NamePage(account: account), l10n.nameSaved),
+        onTap: () =>
+            _open(context, DetailsPage(account: account), l10n.nameSaved),
       ),
       _Item(
         icon: JkIcons.clipboardCheck,
@@ -261,23 +261,25 @@ class _Item extends StatelessWidget {
   );
 }
 
-/// Prénom affiché dans la salutation. Se ferme avec `true` une fois enregistré.
-class NamePage extends StatefulWidget {
-  const NamePage({super.key, required this.account});
+/// Nom et téléphone de la personne. Se ferme avec `true` une fois enregistrés.
+class DetailsPage extends StatefulWidget {
+  const DetailsPage({super.key, required this.account});
 
   final AccountController account;
 
   @override
-  State<NamePage> createState() => _NamePageState();
+  State<DetailsPage> createState() => _DetailsPageState();
 }
 
-class _NamePageState extends State<NamePage> {
+class _DetailsPageState extends State<DetailsPage> {
   final _form = GlobalKey<AccountFormState>();
   late final _name = TextEditingController(text: widget.account.name);
+  late final _phone = PhoneInput(widget.account.phone);
 
   @override
   void dispose() {
     _name.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
@@ -292,12 +294,16 @@ class _NamePageState extends State<NamePage> {
           intro: l10n.nameInfo,
           action: l10n.nameSave,
           onSubmit: () async {
-            await widget.account.setName(_name.text);
+            await widget.account.setProfile(
+              name: _name.text,
+              phone: _phone.value!,
+            );
             if (context.mounted) Navigator.of(context).pop(true);
           },
           fields: [
-            NameField(
-              controller: _name,
+            NameField(controller: _name),
+            PhoneField(
+              input: _phone,
               onSubmitted: () => _form.currentState?.submit(),
             ),
           ],

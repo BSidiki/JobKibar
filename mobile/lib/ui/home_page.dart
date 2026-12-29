@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/account_controller.dart';
+import '../data/phone.dart';
 import '../data/campaign.dart';
 import '../data/campaign_feed.dart';
 import '../data/models.dart';
@@ -191,7 +192,9 @@ class _Header extends StatelessWidget {
                       listenable: account,
                       builder: (context, _) => Text(
                         switch (account.name) {
-                          final name? => l10n.greetingName(name),
+                          final name? => l10n.greetingName(
+                            greetingNameOf(name),
+                          ),
                           null => l10n.greeting,
                         },
                         style: theme.textTheme.titleLarge?.copyWith(

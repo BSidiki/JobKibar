@@ -3,6 +3,7 @@ package bf.jobkibar.identity.infrastructure;
 import bf.jobkibar.identity.domain.AccountType;
 import bf.jobkibar.identity.domain.AppUser;
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -20,6 +21,12 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID>, JpaSpec
     @Query("select u.id as id, u.type as type, u.email as email, u.passwordHash as passwordHash from AppUser u "
             + "where u.type = :type and u.email = :email")
     Optional<Credentials> findCredentials(AccountType type, String email);
+
+    /** Candidats ayant donné ce numéro : d'abord ceux dont l'adresse e-mail est vérifiée, puis les plus anciens. */
+    @Query("select u.id as id, u.type as type, u.email as email, u.passwordHash as passwordHash from AppUser u "
+            + "where u.type = bf.jobkibar.identity.domain.AccountType.CANDIDATE and u.phone = :phone "
+            + "order by case when u.emailVerifiedAt is null then 1 else 0 end, u.createdAt, u.id limit :count")
+    List<Credentials> findCredentialsByPhone(String phone, int count);
 
     @Query("select u.id as id, u.type as type, u.email as email, u.passwordHash as passwordHash from AppUser u "
             + "where u.id = :id")

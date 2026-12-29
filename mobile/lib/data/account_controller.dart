@@ -25,7 +25,11 @@ class AccountController extends ChangeNotifier {
 
   String? _email;
   String? _name;
+  String? _phone;
   bool _emailVerified = false;
+
+  /// Faux si la personne a refusé que ce téléphone garde sa session.
+  bool _remember = true;
   int _unseen = 0;
   String? _refreshToken;
   String? _accessToken;
@@ -47,8 +51,11 @@ class AccountController extends ChangeNotifier {
   /// `null` sans compte connecté.
   String? get email => _email;
 
-  /// Prénom donné par la personne, ou `null`.
+  /// Nom et prénoms donnés par la personne, ou `null`.
   String? get name => _name;
+
+  /// Numéro international donné par la personne, ou `null`.
+  String? get phone => _phone;
 
   /// Notifications arrivées depuis leur dernière ouverture.
   int get unseenNotifications => _unseen;
@@ -76,6 +83,7 @@ class AccountController extends ChangeNotifier {
       final json = jsonDecode(saved) as Json;
       _email = json['email'] as String;
       _name = json['name'] as String?;
+      _phone = json['phone'] as String?;
       _emailVerified = json['emailVerified'] as bool? ?? false;
       _refreshToken = json['refreshToken'] as String;
       return true;
@@ -86,20 +94,48 @@ class AccountController extends ChangeNotifier {
     }
   }
 
-  Future<void> register(String email, String password, {String? name}) async =>
-      _open(await _api.register(email, password, name: name));
+  /// Une inscription garde la session sur le téléphone, comme une connexion avec « Se souvenir de moi ».
+  Future<void> register(
+    String email,
+    String password, {
+    required String termsVersion,
+    String name = '',
+    String phone = '',
+  }) async {
+    final tokens = await _api.register(
+      email,
+      password,
+      termsVersion: termsVersion,
+      name: name,
+      phone: phone,
+    );
+    _remember = true;
+    await _open(tokens);
+  }
 
-  Future<void> setName(String name) async {
+  Future<void> setProfile({required String name, required String phone}) async {
     final trimmed = name.trim();
-    await _authorized((token) => _api.setName(token, trimmed));
+    await _authorized(
+      (token) => _api.setProfile(token, name: trimmed, phone: phone),
+    );
     if (!signedIn) return;
     _name = trimmed.isEmpty ? null : trimmed;
+    _phone = phone.isEmpty ? null : phone;
     _notify();
     await _saveSession();
   }
 
-  Future<void> signIn(String email, String password) async =>
-      _open(await _api.signIn(email, password));
+  /// Se connecte par e-mail ou numéro international. Sans [remember], la session s'arrête à la fermeture de
+  /// l'application.
+  Future<void> signIn(
+    String identifier,
+    String password, {
+    bool remember = true,
+  }) async {
+    final tokens = await _api.signIn(identifier, password);
+    _remember = remember;
+    await _open(tokens);
+  }
 
   Future<void> requestPasswordReset(String email, String language) =>
       _api.requestPasswordReset(email, language);
@@ -108,8 +144,13 @@ class AccountController extends ChangeNotifier {
   Future<void> resetPassword(
     String email,
     String code,
-    String replacement,
-  ) async => _open(await _api.resetPassword(email, code, replacement));
+    String replacement, {
+    bool remember = true,
+  }) async {
+    final tokens = await _api.resetPassword(email, code, replacement);
+    _remember = remember;
+    await _open(tokens);
+  }
 
   /// Renvoie `false` si l'adresse était déjà vérifiée, par exemple depuis un autre téléphone.
   Future<bool> requestEmailVerification(String language) async {
@@ -384,6 +425,7 @@ class AccountController extends ChangeNotifier {
   Future<void> _accept(SessionTokens tokens) {
     _email = tokens.email;
     _name = tokens.name;
+    _phone = tokens.phone;
     _emailVerified = tokens.emailVerified;
     _refreshToken = tokens.refreshToken;
     _accessToken = tokens.accessToken;
@@ -392,17 +434,21 @@ class AccountController extends ChangeNotifier {
   }
 
   Future<void> _saveSession() => _save(
-    jsonEncode({
-      'email': _email,
-      'name': ?_name,
-      'emailVerified': _emailVerified,
-      'refreshToken': _refreshToken,
-    }),
+    _remember
+        ? jsonEncode({
+            'email': _email,
+            'name': ?_name,
+            'phone': ?_phone,
+            'emailVerified': _emailVerified,
+            'refreshToken': _refreshToken,
+          })
+        : null,
   );
 
   Future<void> _close() {
     _email = null;
     _name = null;
+    _phone = null;
     _unseen = 0;
     _emailVerified = false;
     _refreshToken = null;

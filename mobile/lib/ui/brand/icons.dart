@@ -90,6 +90,9 @@ abstract final class JkIcons {
   static const mail = JkIconData(
     'M3 7C3 5.9 3.9 5 5 5L19 5C20.1 5 21 5.9 21 7L21 17C21 18.1 20.1 19 19 19L5 19C3.9 19 3 18.1 3 17L3 7M3 7L12 13 21 7',
   );
+  static const phone = JkIconData(
+    'M5 4L9 4L11 9L8.5 10.5C9.57 12.67 11.33 14.43 13.5 15.5L15 13L20 15L20 19C20 20.1 19.1 21 18 21C9.93 20.51 3.49 14.07 3 6C3 4.9 3.9 4 5 4',
+  );
   static const logout = JkIconData(
     'M14 8L14 6C14 4.9 13.1 4 12 4L5 4C3.9 4 3 4.9 3 6L3 18C3 19.1 3.9 20 5 20L12 20C13.1 20 14 19.1 14 18L14 16M9 12L21 12 18 9M18 15L21 12',
   );

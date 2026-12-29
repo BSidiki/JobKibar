@@ -14,7 +14,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/auth/candidate/register`, `/login` | Public : compte candidat |
 | POST | `/api/v1/auth/candidate/password-reset/request`, `/password-reset` | Public : mot de passe oublié |
 | POST | `/api/v1/candidate/account/email-verification/request`, `/email-verification` | Candidat |
-| PUT | `/api/v1/candidate/account/name` | Candidat |
+| PUT | `/api/v1/candidate/account/profile` | Candidat |
 | POST | `/api/v1/candidate/account/deletion` | Candidat |
 | GET | `/api/v1/candidate/favorites`, `/ids` | Candidat |
 | PUT, DELETE | `/api/v1/candidate/favorites/{noticeId}` | Candidat |
@@ -128,10 +128,19 @@ l'administration répond 403.
 
 ## Comptes candidats
 
-`POST /api/v1/auth/candidate/register` et `/login` reçoivent `{"email": "...", "password": "..."}` et répondent comme la
-connexion d'un administrateur, avec `"roles": ["CANDIDATE"]`. `fullName` est un prénom facultatif (60 caractères au plus) : accepté à l'inscription,
-changé par `PUT /api/v1/candidate/account/name` avec `{"fullName": "Awa"}` (204), effacé par une valeur vide. Renouvellement, déconnexion et
+`POST /api/v1/auth/candidate/register` reçoit `{"email": "...", "password": "...", "termsVersion": "..."}`. `termsVersion`
+désigne le texte des conditions accepté ; il est obligatoire et conservé avec la date.
+`POST /api/v1/auth/candidate/login` reçoit `{"email": "...", "password": "..."}` ou `{"phone": "+22670123456", "password": "..."}`.
+Les deux répondent comme la connexion d'un administrateur, avec `"roles": ["CANDIDATE"]`. Renouvellement, déconnexion et
 changement de mot de passe utilisent les mêmes routes que les administrateurs.
+
+`fullName` (100 caractères au plus) et `phone` (numéro international sans espace) sont facultatifs : acceptés à
+l'inscription, remplacés ensemble par `PUT /api/v1/candidate/account/profile` avec
+`{"fullName": "Awa OUEDRAOGO", "phone": "+22670123456"}` (204). Une valeur vide ou absente efface la précédente.
+
+Un téléphone n'est **pas vérifié**, faute de service SMS. Plusieurs comptes peuvent donc le porter, et c'est le mot de passe qui
+désigne le bon, parmi 3 comptes au plus : d'abord ceux dont l'e-mail est vérifié, puis les plus anciens. Un code de mot de passe
+oublié part toujours par e-mail.
 
 - Mot de passe : 8 caractères au moins, 72 octets au plus. Un refus porte le code `PasswordPolicy` dans `errors`.
 - 409 si l'adresse a déjà un compte candidat. Un compte administrateur avec la même adresse est sans rapport.

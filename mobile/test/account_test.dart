@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:jobkibar/app.dart';
 import 'package:jobkibar/data/account_controller.dart';
 import 'package:jobkibar/data/api_client.dart';
+import 'package:jobkibar/data/phone.dart';
+import 'package:jobkibar/ui/legal_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_api.dart';
@@ -35,7 +37,7 @@ void main() {
 
     setUp(() async {
       account = AccountController(api.client, store);
-      await account.register(_email, _password);
+      await account.register(_email, _password, termsVersion: 'essai');
     });
 
     /// L'application est fermée, puis rouverte.
@@ -221,7 +223,7 @@ void main() {
 
     Future<void> signIn() async {
       final account = AccountController(api.client, store);
-      await account.register(_email, _password);
+      await account.register(_email, _password, termsVersion: 'essai');
       account.dispose();
     }
 
@@ -245,32 +247,80 @@ void main() {
       await tap(tester, find.text('Créer mon compte'));
       expect(find.text('Saisissez une adresse e-mail valide.'), findsOneWidget);
       expect(api.accounts, isEmpty);
-      await fill(tester, ['', ' $_email ', 'court']);
+      expect(find.text('Saisissez votre nom et vos prénoms.'), findsOneWidget);
+      expect(find.textContaining('Acceptez les conditions'), findsOneWidget);
+      await fill(tester, [
+        ' Awa OUEDRAOGO ',
+        ' $_email ',
+        '7012',
+        'court',
+        _password,
+      ]);
+      await tap(tester, find.byType(Checkbox));
       await tap(tester, find.text('Créer mon compte'));
       expect(find.textContaining('entre 8 et 72'), findsOneWidget);
-      await fill(tester, [' Awa ', ' $_email ', _password]);
+      expect(find.textContaining('mots de passe sont diff'), findsOneWidget);
+      expect(find.textContaining('numéro à 8 chiffres'), findsOneWidget);
+      expect(find.textContaining('Acceptez les conditions'), findsNothing);
+      expect(api.accounts, isEmpty);
+      await fill(tester, [
+        ' Awa OUEDRAOGO ',
+        ' $_email ',
+        '70 12 34 56',
+        _password,
+        _password,
+      ]);
       await tap(tester, find.text('Créer mon compte'));
+      expect(api.name, 'Awa OUEDRAOGO');
+      expect(api.phone, '+22670123456');
+      expect(api.termsVersion, legalVersion);
       expect(api.accounts, {_email: _password});
       expect(api.favorites, ['1']);
       expect(find.byTooltip('Retirer des favoris'), findsOneWidget);
       expect(find.text('Bonjour Awa ! 👋'), findsOneWidget);
     });
 
-    testWidgets('le prénom se change et s’efface', (tester) async {
+    testWidgets('les conditions se lisent avant de les accepter', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tap(tester, find.text('Profil'));
+      await tap(tester, find.text('Créer un compte'));
+      for (final (link, extract) in [
+        ('Conditions d’utilisation', 'ni un employeur'),
+        ('Politique de confidentialité', 'empreinte de votre mot de passe'),
+      ]) {
+        await tester.tapOnText(find.textRange.ofSubstring(link));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Texte provisoire'), findsOneWidget);
+        expect(find.textContaining(extract), findsOneWidget);
+        await tap(tester, find.byType(BackButton));
+      }
+    });
+
+    testWidgets('le nom et le téléphone se changent et s’effacent', (
+      tester,
+    ) async {
       await signIn();
       await pumpApp(tester);
       expect(find.text('Bonjour ! 👋'), findsOneWidget);
       await tap(tester, find.text('Profil'));
-      await tap(tester, find.text('Mon prénom'));
-      await fill(tester, ['Mariam']);
+      await tap(tester, find.text('Mes informations'));
+      await fill(tester, ['TRAORE Mariam', '76 12 34 56']);
+      await tap(tester, find.byTooltip('Indicatif du pays'));
+      await tap(tester, find.text('ML  +223'));
       await tap(tester, find.widgetWithText(FilledButton, 'Enregistrer'));
       await tap(tester, find.text('Accueil'));
       expect(find.text('Bonjour Mariam ! 👋'), findsOneWidget);
-      expect(jsonDecode(store.value!)['name'], 'Mariam');
+      expect(jsonDecode(store.value!)['name'], 'TRAORE Mariam');
+      expect(api.phone, '+22376123456');
       await tap(tester, find.text('Profil'));
-      await tap(tester, find.text('Mon prénom'));
-      await fill(tester, ['']);
+      await tap(tester, find.text('Mes informations'));
+      expect(find.text('76 12 34 56'), findsOneWidget);
+      expect(find.text('+223'), findsOneWidget);
+      await fill(tester, ['', '']);
       await tap(tester, find.widgetWithText(FilledButton, 'Enregistrer'));
+      expect(api.phone, isNull);
       await tap(tester, find.text('Accueil'));
       expect(find.text('Bonjour ! 👋'), findsOneWidget);
     });
@@ -292,15 +342,56 @@ void main() {
       await pumpApp(tester);
       await tap(tester, find.text('Profil'));
       await tap(tester, find.text('Créer un compte'));
-      await fill(tester, ['', _email, 'autre-mot']);
+      await fill(tester, ['Awa', _email, '', 'autre-mot', 'autre-mot']);
+      await tap(tester, find.byType(Checkbox));
       await tap(tester, find.text('Créer mon compte'));
       expect(find.textContaining('existe déjà'), findsOneWidget);
       await tap(tester, find.text('J’ai déjà un compte'));
+      await fill(tester, [_email, 'autre-mot']);
       await tap(tester, find.widgetWithText(FilledButton, 'Se connecter'));
       expect(find.textContaining('mot de passe incorrect'), findsOneWidget);
       await fill(tester, [_email, _password]);
       await tap(tester, find.widgetWithText(FilledButton, 'Se connecter'));
       expect(find.text(_email), findsOneWidget);
+    });
+
+    testWidgets('connexion par téléphone ; le code part par e-mail', (
+      tester,
+    ) async {
+      api.accounts[_email] = _password;
+      api.phone = '+22670123456';
+      await pumpApp(tester);
+      await tap(tester, find.text('Profil'));
+      await tap(tester, find.text('Créer un compte'));
+      await tap(tester, find.text('J’ai déjà un compte'));
+      final signIn = find.widgetWithText(FilledButton, 'Se connecter');
+      await fill(tester, ['7012', _password]);
+      await tap(tester, signIn);
+      expect(find.textContaining('ou votre numéro'), findsOneWidget);
+      await fill(tester, ['70 12 34 57', _password]);
+      await tap(tester, signIn);
+      expect(find.textContaining('commencez par +223'), findsOneWidget);
+      await tap(tester, find.text('Mot de passe oublié ?'));
+      expect(find.text('70 12 34 57'), findsNothing);
+      await tap(tester, find.text('Retour à la connexion'));
+      await fill(tester, ['70 12 34 56', _password]);
+      await tap(tester, signIn);
+      expect(find.text(_email), findsOneWidget);
+    });
+
+    testWidgets('sans « Se souvenir de moi », le téléphone ne garde rien', (
+      tester,
+    ) async {
+      api.accounts[_email] = _password;
+      await pumpApp(tester);
+      await tap(tester, find.text('Profil'));
+      await tap(tester, find.text('Créer un compte'));
+      await tap(tester, find.text('J’ai déjà un compte'));
+      await fill(tester, [_email, _password]);
+      await tap(tester, find.text('Se souvenir de moi'));
+      await tap(tester, find.widgetWithText(FilledButton, 'Se connecter'));
+      expect(find.text(_email), findsOneWidget);
+      expect(store.value, isNull);
     });
 
     testWidgets('la liste des favoris explique les avis indisponibles', (
@@ -385,7 +476,7 @@ void main() {
         await tap(tester, find.text('J’ai déjà un compte'));
         await fill(tester, [' $_email ']);
         await tap(tester, find.text('Mot de passe oublié ?'));
-        await tap(tester, find.text('Recevoir un code'));
+        await tap(tester, find.text('Envoyer le code'));
         expect(api.emails, ['$_email fr']);
         expect(find.textContaining('Si $_email a un compte'), findsOneWidget);
 
@@ -416,12 +507,14 @@ void main() {
       await tap(tester, find.text('Créer un compte'));
       await tap(tester, find.text('J’ai déjà un compte'));
       await tap(tester, find.text('Mot de passe oublié ?'));
-      await tap(tester, find.text('Recevoir un code'));
+      await tap(tester, find.text('Envoyer le code'));
       expect(find.text('Saisissez une adresse e-mail valide.'), findsOneWidget);
       await fill(tester, [_email]);
       api.forcedStatus = 0;
-      await tap(tester, find.text('Recevoir un code'));
+      await tap(tester, find.text('Envoyer le code'));
       expect(find.textContaining('Impossible de joindre'), findsOneWidget);
+      await tap(tester, find.text('Retour à la connexion'));
+      expect(find.text('Connexion'), findsOneWidget);
     });
 
     testWidgets('vérifier son adresse, en anglais', (tester) async {
@@ -471,9 +564,10 @@ void main() {
       await pumpApp(tester);
       await tap(tester, find.text('Profil'));
       await tap(tester, find.text('Créer un compte'));
-      await fill(tester, ['', _email, 'court']);
+      await fill(tester, ['Awa', _email, '', 'court', 'court']);
+      await tap(tester, find.byType(Checkbox));
       await tap(tester, find.text('Créer mon compte'));
-      await fill(tester, ['', _email, _password]);
+      await fill(tester, ['Awa', _email, '', _password, _password]);
       await tap(tester, find.text('Créer mon compte'));
       api.favorites.addAll(['1', '2']);
       api
@@ -505,9 +599,34 @@ void main() {
       await tap(tester, find.text('J’ai déjà un compte'));
       await tap(tester, find.text('Mot de passe oublié ?'));
       await fill(tester, [_email]);
-      await tap(tester, find.text('Recevoir un code'));
+      await tap(tester, find.text('Envoyer le code'));
       expect(find.byType(TextFormField), findsNWidgets(2));
     });
+  });
+
+  test('numéros de téléphone saisis de plusieurs façons', () {
+    for (final (country, typed, expected) in [
+      ('BF', '70 12 34 56', '+22670123456'),
+      ('ML', '76-12-34-56', '+22376123456'),
+      ('NE', '+226 70.12.34.56', '+22670123456'),
+      ('BF', '0033 6 12 34 56 78', '+33612345678'),
+      ('BF', ' ', ''),
+      ('BF', '7012345', null),
+      ('BF', '+226 7012', null),
+      ('BF', '70 12 34 5a', null),
+    ]) {
+      expect(internationalPhone(country, typed), expected, reason: typed);
+    }
+    expect(splitPhone('+22790123456'), ('NE', '90 12 34 56'));
+    expect(splitPhone('+33612345678'), ('BF', '+33612345678'));
+    expect(splitPhone(null), ('BF', ''));
+  });
+
+  test('la salutation retire le nom écrit en capitales', () {
+    expect(greetingNameOf('Sidiki NIKIEMA'), 'Sidiki');
+    expect(greetingNameOf('NIKIEMA Awa Mariam'), 'Awa Mariam');
+    expect(greetingNameOf('Nikiema Sidiki'), 'Nikiema Sidiki');
+    expect(greetingNameOf('NIKIEMA SIDIKI'), 'NIKIEMA SIDIKI');
   });
 
   test('le jeton n’est envoyé qu’aux routes du compte', () async {

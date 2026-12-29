@@ -3,6 +3,7 @@ package bf.jobkibar.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -52,21 +53,65 @@ class CandidateAccountIT extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("Le prénom est facultatif, se change et s'efface")
+    @DisplayName("Nom et téléphone sont facultatifs, se changent et s'effacent")
     void introducesHimself() throws Exception {
         ResultActions registered = mvc.perform(from(json(post("/api/v1/auth/candidate/register"),
-                "{\"email\": \"" + email + "\", \"password\": \"" + PASSWORD + "\", \"fullName\": \" Awa \"}")));
-        registered.andExpect(status().isCreated()).andExpect(jsonPath("$.user.fullName").value("Awa"));
+                "{\"email\": \"" + email + "\", \"password\": \"" + PASSWORD + "\", \"fullName\": \" Awa OUEDRAOGO \","
+                        + " \"phone\": \"+22670123456\", " + TERMS + "}")));
+        registered.andExpect(status().isCreated()).andExpect(jsonPath("$.user.fullName").value("Awa OUEDRAOGO"))
+                .andExpect(jsonPath("$.user.phone").value("+22670123456"));
         String bearer = bearer(registered);
-        String name = "/api/v1/candidate/account/name";
-        call(json(put(name), "{\"fullName\": \"Mariam\"}"), bearer).andExpect(status().isNoContent());
-        signIn(PASSWORD).andExpect(jsonPath("$.user.fullName").value("Mariam"));
-        call(json(put(name), "{\"fullName\": \" \"}"), bearer).andExpect(status().isNoContent());
-        signIn(PASSWORD).andExpect(jsonPath("$.user.fullName").isEmpty());
-        call(json(put(name), "{\"fullName\": \"" + "a".repeat(61) + "\"}"), bearer)
+        call(profile("Mariam", "+22376123456"), bearer).andExpect(status().isNoContent());
+        signIn(PASSWORD).andExpect(jsonPath("$.user.fullName").value("Mariam"))
+                .andExpect(jsonPath("$.user.phone").value("+22376123456"));
+        call(profile(" ", ""), bearer).andExpect(status().isNoContent());
+        signIn(PASSWORD).andExpect(jsonPath("$.user.fullName").isEmpty())
+                .andExpect(jsonPath("$.user.phone").isEmpty());
+        call(profile("a".repeat(101), ""), bearer).andExpect(status().isBadRequest());
+        for (String phone : new String[] {"70123456", "+226 70 12 34 56", "+2267012", "+0123456789"}) {
+            call(profile("Awa", phone), bearer).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors[0].field").value("phone"));
+        }
+        assertUnauthenticated(mvc.perform(profile("Awa", "")));
+        call(profile("Awa", ""), bearerFor(Roles.SUPER_ADMIN)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("L'inscription exige et conserve l'acceptation des conditions")
+    void recordsAcceptedTerms() throws Exception {
+        mvc.perform(from(credentials("/api/v1/auth/candidate/register", email, PASSWORD)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("termsVersion"));
+        signUp(email, PASSWORD).andExpect(status().isCreated());
+        assertThat(jdbc.queryForObject("select terms_version from app_user where email = ?"
+                + " and terms_accepted_at > now() - interval '1 minute'", String.class, email)).isEqualTo("essai");
+    }
+
+    @Test
+    @DisplayName("Le téléphone connecte aussi, sans qu'un autre compte puisse le bloquer ou l'usurper")
+    void signsInByPhone() throws Exception {
+        String phone = "+226" + (10_000_000 + (int) (Math.random() * 80_000_000));
+        // Un tiers donne d'abord ce numéro, trois fois.
+        for (int i = 0; i < 3; i++) {
+            call(profile("", phone), bearer(signUp(UUID.randomUUID() + "@test.jobkibar", "mot-du-tiers")))
+                    .andExpect(status().isNoContent());
+        }
+        call(profile("", phone), bearer(signUp(email, PASSWORD))).andExpect(status().isNoContent());
+        jdbc.update("update app_user set email_verified_at = now() where email = ?", email);
+
+        byPhone(phone, PASSWORD).andExpect(status().isOk()).andExpect(jsonPath("$.user.email").value(email));
+        byPhone(phone, "mot-du-tiers").andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.email").value(not(email)));
+        for (int i = 0; i < 5; i++) {
+            byPhone(phone, "mauvais-mot").andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+        }
+        byPhone(phone, PASSWORD).andExpect(status().isTooManyRequests());
+        signIn(PASSWORD).andExpect(status().isOk());
+        byPhone("+22600000001", PASSWORD).andExpect(status().isUnauthorized());
+        byPhone("70123456", PASSWORD).andExpect(status().isBadRequest());
+        mvc.perform(from(json(post("/api/v1/auth/candidate/login"), "{\"password\": \"" + PASSWORD + "\"}")))
                 .andExpect(status().isBadRequest());
-        assertUnauthenticated(mvc.perform(json(put(name), "{\"fullName\": \"Awa\"}")));
-        call(json(put(name), "{\"fullName\": \"Awa\"}"), bearerFor(Roles.SUPER_ADMIN)).andExpect(status().isForbidden());
     }
 
     @Test
@@ -192,11 +237,17 @@ class CandidateAccountIT extends IntegrationTest {
     }
 
     private ResultActions signUp(String email, String password) throws Exception {
-        return mvc.perform(from(credentials("/api/v1/auth/candidate/register", email, password)));
+        return mvc.perform(from(json(post("/api/v1/auth/candidate/register"),
+                "{\"email\": \"" + email + "\", \"password\": \"" + password + "\", " + TERMS + "}")));
     }
 
     private ResultActions signIn(String password) throws Exception {
         return mvc.perform(from(credentials("/api/v1/auth/candidate/login", email, password)));
+    }
+
+    private ResultActions byPhone(String phone, String password) throws Exception {
+        return mvc.perform(from(json(post("/api/v1/auth/candidate/login"),
+                "{\"phone\": \"" + phone + "\", \"password\": \"" + password + "\"}")));
     }
 
     private MockHttpServletRequestBuilder from(MockHttpServletRequestBuilder request) {
@@ -208,6 +259,11 @@ class CandidateAccountIT extends IntegrationTest {
 
     private static MockHttpServletRequestBuilder credentials(String path, String email, String password) {
         return json(post(path), "{\"email\": \"" + email + "\", \"password\": \"" + password + "\"}");
+    }
+
+    private static MockHttpServletRequestBuilder profile(String fullName, String phone) {
+        return json(put("/api/v1/candidate/account/profile"),
+                "{\"fullName\": \"" + fullName + "\", \"phone\": \"" + phone + "\"}");
     }
 
     private static MockHttpServletRequestBuilder deletion(String password) {

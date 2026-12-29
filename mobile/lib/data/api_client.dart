@@ -191,23 +191,35 @@ class ApiClient {
   Future<SessionTokens> register(
     String email,
     String password, {
-    String? name,
+    required String termsVersion,
+    String name = '',
+    String phone = '',
   }) => _session('candidate/register', {
     'email': email,
     'password': password,
-    'fullName': ?name,
+    'fullName': name,
+    'phone': phone,
+    'termsVersion': termsVersion,
   });
 
-  /// Un prénom vide efface le précédent.
-  Future<void> setName(String token, String name) => _call(
+  /// Une valeur vide efface la précédente.
+  Future<void> setProfile(
+    String token, {
+    required String name,
+    required String phone,
+  }) => _call(
     'PUT',
-    ['candidate', 'account', 'name'],
+    ['candidate', 'account', 'profile'],
     token: token,
-    body: {'fullName': name},
+    body: {'fullName': name, 'phone': phone},
   );
 
-  Future<SessionTokens> signIn(String email, String password) =>
-      _session('candidate/login', {'email': email, 'password': password});
+  /// Un numéro international désigne un téléphone ; tout le reste, une adresse e-mail.
+  Future<SessionTokens> signIn(String identifier, String password) =>
+      _session('candidate/login', {
+        identifier.startsWith('+') ? 'phone' : 'email': identifier,
+        'password': password,
+      });
 
   /// Envoie un code à cette adresse, si elle a un compte. L'API ne dit pas si c'est le cas.
   Future<void> requestPasswordReset(String email, String language) => _call(

@@ -197,6 +197,9 @@ d'un administrateur suffirait sinon à l'empêcher de travailler.
 
 - Les compteurs sont en mémoire : avec plusieurs instances de l'API, il faudrait les partager.
 - Plusieurs personnes derrière la même adresse IP partagent ce second quota.
+- Un candidat se connecte par e-mail ou téléphone. Le téléphone n'est pas vérifié, donc pas unique : donner le numéro d'un
+  autre ne doit ni ouvrir son compte, ni l'en priver. `AuthService.loginCandidate` calcule toujours 3 empreintes, pour ne pas
+  révéler par sa durée qu'un numéro est connu.
 - Les inscriptions sont limitées à 30 par heure et par adresse IP (`RegistrationThrottle`).
 - Derrière un reverse proxy, `SERVER_FORWARD_HEADERS_STRATEGY=native` est indispensable pour lire la véritable adresse. Sans
   proxy, ne pas l'activer : un client pourrait alors choisir l'adresse annoncée.

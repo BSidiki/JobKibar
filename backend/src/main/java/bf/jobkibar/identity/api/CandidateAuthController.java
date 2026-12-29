@@ -2,8 +2,8 @@ package bf.jobkibar.identity.api;
 
 import bf.jobkibar.identity.application.AuthService;
 import bf.jobkibar.identity.application.CandidateAccountService;
+import bf.jobkibar.identity.application.CandidateLoginRequest;
 import bf.jobkibar.identity.application.EmailCodeService;
-import bf.jobkibar.identity.application.LoginRequest;
 import bf.jobkibar.identity.application.LoginThrottle;
 import bf.jobkibar.identity.application.PasswordResetCodeRequest;
 import bf.jobkibar.identity.application.PasswordResetRequest;
@@ -51,11 +51,12 @@ public class CandidateAuthController {
     }
 
     @PostMapping("/login")
-    @Operation(summary = "Connecter un candidat",
+    @Operation(summary = "Connecter un candidat par son e-mail ou son téléphone",
             description = "Après plusieurs échecs, répond 429 avec le délai d'attente dans l'en-tête Retry-After.")
-    public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
-        return uncached(HttpStatus.OK, loginThrottle.guard(AccountType.CANDIDATE, http.getRemoteAddr(), request.email(),
-                () -> authService.login(AccountType.CANDIDATE, request)));
+    public ResponseEntity<TokenResponse> login(@Valid @RequestBody CandidateLoginRequest request,
+            HttpServletRequest http) {
+        return uncached(HttpStatus.OK, loginThrottle.guard(AccountType.CANDIDATE, http.getRemoteAddr(), request.identifier(),
+                () -> authService.loginCandidate(request)));
     }
 
     @PostMapping("/password-reset/request")

@@ -1,0 +1,21 @@
+# Without an account
+
+You can browse notices without giving any information about yourself. Your IP address is used for a short time to limit the number of requests. A report asks for neither name nor address. Advertisement views and clicks are counted per day, without recording who saw them.
+
+# With an account
+
+JobKibar keeps your e-mail address, a fingerprint of your password that cannot be read back, your name and, if you give it, your phone number. The version of the terms you accepted and the date are kept with the account.
+
+It also keeps what you save: saved notices, followed organizations, searches and alerts, notification settings, application tracking and Premium subscription.
+
+# What this information is for
+
+It is used to open your account, show your lists and send you the codes and alerts you ask for. The phone number lets you sign in. No recruiter or advertiser has access to it.
+
+# Deletion
+
+Deleting your account from your profile erases this information at once. A payment stays recorded for accounting, with no link to you. Backups may keep a copy for a limited time.
+
+# To be completed before launch
+
+Data controller and contact, hosting location, e-mail and payment providers, backup duration, people’s rights and supervisory authority.

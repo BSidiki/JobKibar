@@ -58,9 +58,13 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
 - **PDF** : lu en mémoire, avec sa taille annoncée avant l'ouverture. Rien n'est enregistré sans « Télécharger », qui passe
   par le navigateur du téléphone et ne demande donc aucune autorisation. Quitter la page interrompt la lecture.
 - **Signalement** : anonyme, depuis la fiche d'un avis. Un échec garde la saisie à l'écran.
-- **Compte** : jamais demandé pour consulter. Il n'est proposé qu'à la bienvenue, en touchant un favori ou dans les onglets
-  personnels, et l'avis choisi est ajouté dès l'inscription. Le prénom, facultatif, sert seulement à saluer. Le mot de passe
-  n'est jamais conservé sur le téléphone.
+- **Compte** : jamais demandé pour consulter. Il n'est proposé qu'après la présentation, en touchant un favori ou dans les onglets
+  personnels, et l'avis choisi est ajouté dès l'inscription. Le nom sert à saluer ; le téléphone, facultatif,
+  permet de se connecter. Le mot de passe n'est jamais conservé sur le téléphone.
+- **Présentation** : trois pages à la première ouverture, puis la connexion, où « Continuer sans compte » mène à l'accueil.
+- **Se souvenir de moi** : sans cette case, la session n'est pas écrite sur le téléphone et s'arrête avec l'application.
+- **Conditions et confidentialité** : textes dans `assets/legal/`, affichés comme provisoires tant que leur éditeur ne les a pas
+  validés. Changer `legalVersion` (`lib/ui/legal_page.dart`) à chaque modification : le serveur garde la version acceptée.
 - **Codes par e-mail** : la vérification de l'adresse est proposée dans « Profil », jamais imposée. Un mot de passe oublié
   se remplace depuis la page de connexion, et reconnecte aussitôt.
 - **Session** : `AccountController` ajoute et renouvelle les jetons, un renouvellement à la fois. L'absence de réseau ne

@@ -37,6 +37,8 @@ public class AuthService {
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
     private static final int REFRESH_TOKEN_BYTES = 32;
+    /** Comptes essayés pour un même téléphone. */
+    private static final int ACCOUNTS_PER_PHONE = 3;
 
     private final AppUserRepository users;
     private final RefreshTokenRepository refreshTokens;
@@ -75,6 +77,37 @@ public class AuthService {
         if (credentials == null || !passwordMatches) {
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS);
         }
+        return open(type, credentials);
+    }
+
+    /**
+     * Connecte un candidat par son e-mail ou son téléphone. Un téléphone n'est pas vérifié et plusieurs comptes peuvent
+     * donc le porter : c'est le mot de passe qui désigne le bon. Donner le numéro d'un autre ne permet ainsi ni d'ouvrir
+     * son compte, ni de l'empêcher de se connecter. Le nombre d'empreintes calculées est fixe : la durée de la réponse
+     * ne dit pas si le numéro est connu.
+     */
+    @Transactional
+    public TokenResponse loginCandidate(CandidateLoginRequest request) {
+        if (!request.byPhone()) {
+            return login(AccountType.CANDIDATE, new LoginRequest(request.email(), request.password()));
+        }
+        List<Credentials> candidates = users.findCredentialsByPhone(request.phone(), ACCOUNTS_PER_PHONE);
+        Credentials found = null;
+        for (int i = 0; i < ACCOUNTS_PER_PHONE; i++) {
+            Credentials credentials = i < candidates.size() ? candidates.get(i) : null;
+            boolean matches = passwordEncoder.matches(
+                    request.password(), credentials == null ? decoyHash : credentials.getPasswordHash());
+            if (matches && credentials != null && found == null) {
+                found = credentials;
+            }
+        }
+        if (found == null) {
+            throw new ApiException(ErrorCode.INVALID_CREDENTIALS);
+        }
+        return open(AccountType.CANDIDATE, found);
+    }
+
+    private TokenResponse open(AccountType type, Credentials credentials) {
         AppUser user = lockUnchanged(credentials).orElseThrow(() -> new ApiException(ErrorCode.INVALID_CREDENTIALS));
         Instant now = clock.instant();
         if (user.isTemporaryPasswordExpired(now)) {
@@ -228,8 +261,8 @@ public class AuthService {
                 "Bearer",
                 properties.accessTokenTtl().toSeconds(),
                 refreshTtl.toSeconds(),
-                new TokenResponse.UserSummary(user.getId(), user.getEmail(), user.getFullName(), user.getRoleCodes(),
-                        user.mustChangePassword(), user.isEmailVerified()));
+                new TokenResponse.UserSummary(user.getId(), user.getEmail(), user.getFullName(), user.getPhone(),
+                        user.getRoleCodes(), user.mustChangePassword(), user.isEmailVerified()));
     }
 
     private String randomToken() {

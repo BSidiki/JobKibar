@@ -148,9 +148,7 @@
   "cancel": "Annuler",
   "sessionExpired": "Votre session est terminée. Reconnectez-vous.",
   "registerTitle": "Créer un compte",
-  "registerIntro": "Le compte est gratuit et sert à garder vos favoris et vos recherches. La consultation des avis reste libre.",
   "registerAction": "Créer mon compte",
-  "registerInstead": "Pas encore de compte ? Créer un compte",
   "emailTaken": "Un compte existe déjà avec cette adresse. Connectez-vous.",
   "signInTitle": "Se connecter",
   "signInAction": "Se connecter",
@@ -172,8 +170,8 @@
   "passwordChangeInfo": "Vos autres téléphones seront déconnectés.",
   "passwordChanged": "Mot de passe changé.",
   "passwordForgotten": "Mot de passe oublié ?",
-  "passwordForgottenTitle": "Mot de passe oublié",
-  "passwordForgottenInfo": "Indiquez l’adresse e-mail de votre compte. Vous recevrez un code pour choisir un nouveau mot de passe.",
+  "passwordForgottenTitle": "Mot de passe oublié ?",
+  "passwordForgottenInfo": "Saisissez votre e-mail pour recevoir le code de réinitialisation.",
   "passwordCodeSent": "Si {email} a un compte, un code vient de lui être envoyé. Il est valable 15 minutes. Regardez aussi dans les courriers indésirables.",
   "@passwordCodeSent": {
     "placeholders": {
@@ -232,8 +230,6 @@
   "adMore": "En savoir plus",
   "configurationError": "Adresse de l’API absente ou invalide. L’application doit être construite avec JOBKIBAR_API_URL.",
   "tagline": "L’emploi et les opportunités à portée de main.",
-  "welcomeTitle": "Trouvez facilement les meilleures opportunités",
-  "welcomeText": "Emplois, concours, recrutements et stages dans l’espace AES.",
   "welcomeStart": "Commencer",
   "tabHome": "Accueil",
   "tabNotices": "Offres",
@@ -357,11 +353,11 @@
   "alertsGuest": "Créez un compte gratuit pour enregistrer vos recherches et recevoir les nouvelles offres.",
   "favoritesGuest": "Créez un compte gratuit pour garder vos offres favorites.",
   "profileGuest": "Créez un compte gratuit pour garder vos favoris et recevoir des alertes. La consultation reste libre.",
-  "nameLabel": "Prénom (facultatif)",
-  "nameEdit": "Mon prénom",
-  "nameInfo": "Il sert seulement à vous saluer à l’accueil. Laissez vide pour l’effacer.",
+  "nameLabel": "Nom et Prénoms",
+  "nameEdit": "Mes informations",
+  "nameInfo": "Votre nom sert à vous saluer. Votre téléphone est facultatif : il vous permet de vous connecter et n’est montré à personne. Laissez un champ vide pour l’effacer.",
   "nameSave": "Enregistrer",
-  "nameSaved": "Prénom enregistré.",
+  "nameSaved": "Informations enregistrées.",
   "languageLabel": "Langue",
   "languageName": "Français",
   "adBadge": "Pub",
@@ -608,5 +604,52 @@
         "type": "String"
       }
     }
-  }
+  },
+  "onboardingSearchTitle": "Trouvez des opportunités",
+  "onboardingSearchText": "Découvrez des offres d’emploi, de stages, de formations et de concours fiables.",
+  "onboardingAlertsTitle": "Restez informé",
+  "onboardingAlertsText": "Recevez des alertes personnalisées selon votre profil et vos centres d’intérêt.",
+  "onboardingNext": "Suivant",
+  "onboardingPage": "Page {page} sur {count}",
+  "signInHeading": "Connexion",
+  "emailExample": "votre.email@exemple.bf",
+  "rememberMe": "Se souvenir de moi",
+  "passwordConfirm": "Confirmer le mot de passe",
+  "passwordMismatch": "Les deux mots de passe sont différents.",
+  "nameMissing": "Saisissez votre nom et vos prénoms.",
+  "phoneLabel": "Téléphone (facultatif)",
+  "phoneCountry": "Indicatif du pays",
+  "phoneInvalid": "Saisissez un numéro à 8 chiffres, ou un numéro complet avec +.",
+  "termsBefore": "J’accepte les ",
+  "termsLink": "Conditions d’utilisation",
+  "termsBetween": " et la ",
+  "privacyLink": "Politique de confidentialité",
+  "termsAfter": ".",
+  "termsMissing": "Acceptez les conditions pour créer votre compte.",
+  "termsTitle": "Conditions d’utilisation",
+  "privacyTitle": "Politique de confidentialité",
+  "legalDraft": "Texte provisoire, à valider avant la mise en ligne.",
+  "codeSend": "Envoyer le code",
+  "backToSignIn": "Retour à la connexion",
+  "passwordCodeTitle": "Consultez vos e-mails",
+  "@onboardingPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingNoticesTitle": "Consultez les avis officiels en toute simplicité",
+  "onboardingNoticesText": "Découvrez les conditions, téléchargez les avis PDF et suivez les dates limites.",
+  "onboardingSkip": "Passer",
+  "identifierLabel": "Adresse e-mail ou téléphone",
+  "identifierInvalid": "Saisissez votre adresse e-mail ou votre numéro de téléphone.",
+  "signInPhoneRefused": "Téléphone ou mot de passe incorrect. Pour un numéro du Mali ou du Niger, commencez par +223 ou +227.",
+  "signInOr": "ou",
+  "signInGuest": "Continuer sans compte",
+  "registerPrompt": "Pas encore de compte ?",
+  "registerLink": "Créer un compte"
 }
