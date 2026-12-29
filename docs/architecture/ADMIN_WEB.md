@@ -13,6 +13,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `auth` | Connexion, compte de la personne connectée |
 | `notices` | Liste, saisie, relecture et changements de statut des avis |
 | `accounts` | Comptes administrateurs, réservés au SUPER_ADMIN |
+| `audit` | Journal des actions, réservé au SUPER_ADMIN |
 | `documents` | PDF d'un avis : ajout, retrait, téléchargement |
 | `reports` | Liste des signalements, et leur traitement sur la page d'un avis |
 | `references` | Listes, ajout, modification et désactivation des organismes et des sources |
@@ -30,6 +31,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/signalements` | Signalements des visiteurs, d'abord ceux à traiter ; leur nombre est affiché dans le menu |
 | `/organismes`, `/sources` | Recherche, filtres, ajout, modification, désactivation et réactivation |
 | `/comptes`, `/comptes/:id` | Comptes : création, rôles, mot de passe provisoire, désactivation, historique |
+| `/journal` | Journal des actions : filtres par élément, auteur et période |
 | `/mon-compte` | Changement de son mot de passe ; seule page ouverte tant qu'il est provisoire |
 
 ## Règles

@@ -1,0 +1,125 @@
+<div class="page-head">
+  <h1>Journal des actions</h1>
+</div>
+
+<div class="filters" role="search">
+  <div class="field">
+    <label for="type">Élément</label>
+    <select id="type" #typeField (change)="filter('type', typeField.value)">
+      <option value="">Tous</option>
+      @for (subject of subjects; track subject) {
+        <option [value]="subject" [selected]="subject === type()">
+          {{ subjectLabels[subject] }}
+        </option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="auteur">Auteur</label>
+    <select id="auteur" #actorField (change)="filter('auteur', actorField.value)">
+      <option value="">Tous</option>
+      @if (accounts.hasValue()) {
+        @for (account of accounts.value().content; track account.id) {
+          <option [value]="account.id" [selected]="account.id === auteur()">
+            {{ account.fullName }}
+          </option>
+        }
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="du">Du</label>
+    <input
+      id="du"
+      type="date"
+      #fromField
+      [value]="du() ?? ''"
+      (change)="filter('du', fromField.value)"
+    />
+  </div>
+  <div class="field">
+    <label for="au">Au</label>
+    <input
+      id="au"
+      type="date"
+      #toField
+      [value]="au() ?? ''"
+      (change)="filter('au', toField.value)"
+    />
+  </div>
+</div>
+
+@if (error(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="entries.reload()">Réessayer</button></div>
+  </div>
+} @else if (shown(); as result) {
+  <p class="count muted" role="status">
+    {{ result.totalElements }} action{{ result.totalElements > 1 ? 's' : '' }}
+    @if (filtered()) {
+      <a routerLink="/journal">Effacer les filtres</a>
+    }
+  </p>
+  @if (result.content.length) {
+    <div class="list" [class.loading]="entries.isLoading()" [attr.aria-busy]="entries.isLoading()">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Auteur</th>
+            <th scope="col">Action</th>
+            <th scope="col">Élément</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of result.content; track entry.id) {
+            <tr>
+              <td data-label="Date" class="date">
+                {{ entry.createdAt | date: "d MMM y 'à' HH:mm" }}
+              </td>
+              <td data-label="Auteur">{{ entry.actorName ?? 'Automatique' }}</td>
+              <td class="action">
+                <strong>{{ label(entry) }}</strong>
+                @if (entry.fromStatus && entry.toStatus && entry.fromStatus !== entry.toStatus) {
+                  <div class="muted">
+                    {{ statusLabels[entry.fromStatus] }} → {{ statusLabels[entry.toStatus] }}
+                  </div>
+                }
+                @if (entry.detail) {
+                  <p [textContent]="entry.detail"></p>
+                }
+              </td>
+              <td class="subject">
+                <span class="muted">{{ subjectLabels[entry.subjectType] }}</span>
+                @if (link(entry); as target) {
+                  <a [routerLink]="target">{{ entry.subjectLabel }}</a>
+                } @else {
+                  {{ entry.subjectLabel }}
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="result" />
+  } @else {
+    <div class="card empty">
+      @if (result.totalElements > 0) {
+        <p>Cette page n'existe plus.</p>
+        <a
+          class="button"
+          routerLink="/journal"
+          [queryParams]="{ page: null }"
+          queryParamsHandling="merge"
+          >Revenir à la première page</a
+        >
+      } @else {
+        <p>Aucune action ne correspond à ces filtres.</p>
+      }
+    </div>
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}

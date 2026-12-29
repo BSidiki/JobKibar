@@ -93,6 +93,12 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'journal',
+        title: 'Journal des actions',
+        canActivate: [canManageAccounts],
+        loadComponent: () => import('./audit/audit-log-page').then((m) => m.AuditLogPage),
+      },
+      {
         path: 'mon-compte',
         title: 'Mon compte',
         loadComponent: () => import('./auth/my-account-page').then((m) => m.MyAccountPage),

@@ -24,6 +24,7 @@ Package racine : `bf.jobkibar`.
 | Module | État |
 |---|---|
 | `common` | Configuration, sécurité, erreurs, horodatage, pagination, santé |
+| `common.audit` | Journal des actions sensibles |
 | `identity` | Comptes administrateurs et candidats, rôles, connexion, renouvellement de jeton, mots de passe |
 | `reference` | Pays, catégories, organismes, sources |
 | `recruitment` | Avis : saisie, vérification, publication, expiration, historique, consultation publique, favoris des candidats |
@@ -66,6 +67,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V11__add_candidate_accounts` | Sorte de compte, reprise d'un renouvellement, `favorite_notice` |
 | `V12__add_email_codes` | Date de vérification de l'adresse, `email_code` |
 | `V13__add_saved_searches` | `saved_search`, `alert_recipient`, `alerted_notice` |
+| `V14__create_audit_log` | `audit_event`, vue `audit_log` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -101,6 +103,7 @@ Une nouvelle route est donc protégée par défaut. Seuls les avis au statut PUB
 | Pays | Lecture et écriture | Lecture | Aucun |
 | Catégories, organismes, sources, avis, signalements | Lecture et écriture | Lecture et écriture | Aucun |
 | Comptes administrateurs | Lecture et écriture | Aucun | Aucun |
+| Journal des actions | Lecture | Aucun | Aucun |
 
 Un candidat n'accède qu'à `/api/v1/candidate/**` et à son mot de passe ; un administrateur n'accède pas à cet espace.
 
@@ -185,12 +188,36 @@ d'un administrateur suffirait sinon à l'empêcher de travailler.
 - Derrière un reverse proxy, `SERVER_FORWARD_HEADERS_STRATEGY=native` est indispensable pour lire la véritable adresse. Sans
   proxy, ne pas l'activer : un client pourrait alors choisir l'adresse annoncée.
 
+### Consultation publique
+
+`PublicRateLimit` compte les requêtes sur `/api/v1/public/**` par adresse IP et par minute : 600 en tout, dont 120 PDF. Ouvrir
+l'application demande quelques requêtes ; la limite laisse donc plus de cent personnes le faire dans la même minute
+derrière une même adresse, comme celle d'un opérateur mobile. Elle arrête un programme qui aspire le site ou
+sature le serveur depuis une adresse, pas une attaque venant de milliers d'adresses.
+
+- Réglage sans nouvelle version : `JOBKIBAR_PUBLIC_REQUESTS_PER_MINUTE` et `JOBKIBAR_PUBLIC_DOWNLOADS_PER_MINUTE`.
+- Aucune adresse n'est enregistrée. Les réserves indiquées pour les tentatives de connexion valent aussi ici.
+
 ### Signalements
 
 Un signalement ne retire ni ne modifie jamais un avis : un administrateur décide. Ni l'adresse IP ni aucun identifiant du
 visiteur n'est enregistré ; l'adresse sert seulement au compteur en mémoire de `ReportThrottle` (20 signalements par heure,
 seuil large car les opérateurs mobiles partagent une adresse entre beaucoup d'abonnés). Un avis accepte au plus 20
 signalements à traiter. Les réserves indiquées pour les tentatives de connexion valent aussi ici.
+
+## Journal des actions
+
+La vue `audit_log` réunit les historiques que tiennent déjà les avis, les comptes et les signalements avec la table `audit_event`,
+qui reçoit le reste : référentiels et connexions réussies des administrateurs. Rien n'est écrit deux fois, et les actions
+antérieures au journal y figurent quand leur module les avait consignées.
+
+- Pour une nouvelle action sensible, appeler `AuditTrail` dans la transaction de l'action : l'une n'est jamais enregistrée sans
+  l'autre. Ajouter si besoin une valeur à `AuditSubject`, et son libellé dans `admin-web`.
+- Le détail est lisible par les super administrateurs : ni mot de passe, ni clé, ni donnée de candidat.
+- L'API ne modifie et n'efface aucune ligne. Une personne ayant accès à la base le peut : la trace indépendante est dans les
+  sauvegardes.
+- Les connexions refusées n'y sont pas : elles viennent de n'importe qui. Les blocages figurent dans les journaux du serveur.
+- Aucune adresse IP n'est enregistrée. L'activité des candidats n'est pas suivie.
 
 ## Documents
 
@@ -225,8 +252,6 @@ recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregist
 ## Pas encore en place
 
 - Notifications push par Firebase, prévues par `DECISIONS.md` : les alertes ne partent que par e-mail.
-- Limitation du nombre de requêtes sur la consultation publique, téléchargement des PDF compris.
-- Journal d'audit général (principe 10 de `DECISIONS.md`). Les avis ont leur historique (auteur, action, motif, date),
-  sans le détail des champs modifiés ; les comptes ont le leur, avec les anciennes et nouvelles valeurs ; les référentiels n'ont que leurs dates de création et de modification.
+- Le journal dit qui a modifié un avis et quand, mais pas quels champs ont changé.
 - Configuration CORS : inutile tant que l'administration est servie sur la même origine que l'API (voir
   [ADMIN_WEB.md](ADMIN_WEB.md)).

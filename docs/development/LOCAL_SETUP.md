@@ -51,6 +51,7 @@ $octets = New-Object byte[] 32
 | `JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL`, `_PASSWORD`, `_NAME` | Premier administrateur (étape 5) |
 | `JOBKIBAR_COLLECTOR_KEY` | Clé du programme de collecte, 32 caractères au moins ; vide : collecte fermée (voir [COLLECTION.md](COLLECTION.md)) |
 | `JOBKIBAR_COLLECTOR_DAILY_LIMIT` | Brouillons acceptés de la collecte par 24 heures ; 200 par défaut |
+| `JOBKIBAR_PUBLIC_REQUESTS_PER_MINUTE`, `JOBKIBAR_PUBLIC_DOWNLOADS_PER_MINUTE` | Limites de la consultation publique par adresse IP ; 600 et 120 par défaut |
 | `JOBKIBAR_OPENAPI_ENABLED` | Active Swagger hors développement ; `false` par défaut |
 
 `.env` est ignoré par Git et ne doit jamais être versionné. Une variable d'environnement Windows du même nom
