@@ -80,6 +80,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V20__add_candidate_profile` | `app_user.phone`, version et date d'acceptation des conditions |
 | `V21__add_training_type` | Type `FORMATION` |
 | `V22__add_notification_preferences` | `alert_recipient.muted_types`, `alert_recipient.alert_frequency` |
+| `V23__lowercase_plan_names` | « 3 mois » au lieu de « 3 Mois », si le nom de départ n'a pas été changé |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -293,9 +294,10 @@ corriger quand un avis est retiré. Seule la date de dernière consultation est 
 - Durée et prix sont copiés à l'achat : modifier une formule ne change rien aux achats passés. Le client renvoie le prix qu'il a
   affiché, et l'API refuse s'il a changé.
 - La migration V18 crée les formules des maquettes (1, 3, 6 et 12 mois : 500, 1 200, 2 000 et 3 500 FCFA) seulement si aucune
-  formule n'existe. Elles se modifient ensuite dans l'administration. Les réductions affichées sont calculées par la page.
+  formule n'existe. Elles se modifient ensuite dans l'administration. La page signale comme
+  « Populaire » celle de 90 jours, choix de la maquette et non mesure des ventes.
 - La page `/premium/` (`resources/static/premium`) est servie par l'API, sans dépendance ni script en ligne. L'application ne
-  montre ni prix, ni bouton, ni lien d'achat (voir [MOBILE.md](MOBILE.md)).
+  montre ni prix, ni bouton, ni lien d'achat (voir [MOBILE.md](MOBILE.md)). L'abonnement et l'historique des paiements s'y consultent aussi.
 
 ### Ce qui confirme un paiement
 

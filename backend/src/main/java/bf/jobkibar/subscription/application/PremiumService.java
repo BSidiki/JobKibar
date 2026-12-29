@@ -1,7 +1,6 @@
 package bf.jobkibar.subscription.application;
 
 import bf.jobkibar.common.exception.ApiException;
-import bf.jobkibar.payment.application.PaymentResponse;
 import bf.jobkibar.payment.application.PaymentService;
 import bf.jobkibar.payment.domain.Payment;
 import bf.jobkibar.subscription.domain.PremiumPlan;
@@ -10,8 +9,16 @@ import bf.jobkibar.subscription.infrastructure.PremiumPlanRepository;
 import bf.jobkibar.subscription.infrastructure.PremiumSubscriptionRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** Achat et état de l'abonnement d'un candidat. Un achat n'est jamais renouvelé automatiquement. */
@@ -55,7 +62,27 @@ public class PremiumService {
         return new PurchaseResponse(payment.getReference(), payments.open(payment));
     }
 
-    public PaymentResponse payment(UUID userId, String reference) {
-        return payments.get(userId, reference);
+    @Transactional(readOnly = true)
+    public PurchaseDetails purchase(UUID userId, String reference) {
+        return detail(new PageImpl<>(List.of(payments.get(userId, reference)))).getContent().getFirst();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PurchaseDetails> purchases(UUID userId, Pageable pageable) {
+        return detail(payments.history(userId, pageable));
+    }
+
+    /** Ajoute à chaque paiement la formule et la période achetées. */
+    private Page<PurchaseDetails> detail(Page<Payment> page) {
+        Map<UUID, PremiumSubscription> periods = subscriptions
+                .findByPaymentIdIn(page.map(Payment::getId).getContent()).stream()
+                .collect(Collectors.toMap(PremiumSubscription::getPaymentId, Function.identity()));
+        Map<UUID, PremiumPlan> bought = plans
+                .findAllById(periods.values().stream().map(PremiumSubscription::getPlanId).distinct().toList()).stream()
+                .collect(Collectors.toMap(PremiumPlan::getId, Function.identity()));
+        return page.map(payment -> {
+            PremiumSubscription period = periods.get(payment.getId());
+            return PurchaseDetails.of(payment, period, bought.get(period.getPlanId()));
+        });
     }
 }

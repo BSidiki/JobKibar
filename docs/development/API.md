@@ -29,6 +29,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | PUT, DELETE | `/api/v1/candidate/applications/{noticeId}` | Candidat ; `PUT` pour un abonné Premium |
 | GET | `/api/v1/candidate/premium` | Candidat |
 | POST | `/api/v1/candidate/premium/payments` | Candidat |
+| GET | `/api/v1/candidate/premium/payments` | Candidat : ses paiements |
 | GET | `/api/v1/candidate/premium/payments/{reference}` | Candidat : ses paiements |
 | GET | `/api/v1/public/premium/plans` | Public : formules en vente |
 | GET | `/api/v1/public/premium/payment-methods` | Public |
@@ -264,11 +265,13 @@ aucune formule ne peut être achetée. Le client ne calcule jamais lui-même l'a
 `method` vient de `GET /api/v1/public/premium/payment-methods`, liste vide si l'achat est fermé. Réponse 201 :
 
 ```json
-{"reference": "JK-7Q4MZK2XW9RT5HCA", "checkoutUrl": "https://..."}
+{"reference": "JK-PAY-20261229-7Q4MZK2X", "checkoutUrl": "https://..."}
 ```
 
 Envoyer la personne à `checkoutUrl`, puis suivre `GET .../payments/{reference}` : `status` vaut `EN_ATTENTE`, `CONFIRME`, `ECHOUE` ou
 `EXPIRE`. Le retour sur le site ne prouve rien ; Premium s'ouvre quand le statut devient `CONFIRME`.
+`GET .../payments` renvoie tous ses paiements, paginés, du plus récent au plus ancien. Chacun porte aussi `amount`, `currency`,
+`method`, `planFr`, `planEn`, `createdAt`, et la période achetée, `startsAt` et `endsAt`, nulle tant que rien n'est confirmé.
 
 - 404 si la formule n'est plus en vente, 409 si son prix a changé, 429 après 10 achats commencés en une heure.
 - 503 si aucun prestataire n'est configuré, ou s'il ne répond pas : rien n'est débité.

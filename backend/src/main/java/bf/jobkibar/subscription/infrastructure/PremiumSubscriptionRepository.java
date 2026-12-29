@@ -29,6 +29,8 @@ public interface PremiumSubscriptionRepository extends JpaRepository<PremiumSubs
 
     Optional<PremiumSubscription> findFirstByUserIdAndEndsAtNotNullOrderByEndsAtDesc(UUID userId);
 
+    List<PremiumSubscription> findByPaymentIdIn(Collection<UUID> paymentIds);
+
     @Query("select distinct s.userId from PremiumSubscription s where s.userId in :userIds and s.endsAt > :now")
     Set<UUID> findPremium(Collection<UUID> userIds, Instant now);
 }

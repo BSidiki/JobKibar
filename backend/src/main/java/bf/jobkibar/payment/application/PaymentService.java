@@ -11,6 +11,9 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -20,6 +23,9 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -42,7 +48,7 @@ public class PaymentService {
 
     /** Sans 0, O, 1 ni I : la référence peut être dictée au téléphone. */
     private static final String ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-    private static final int REFERENCE_LENGTH = 16;
+    private static final int REFERENCE_LENGTH = 8;
 
     private static final Logger log = LoggerFactory.getLogger(PaymentService.class);
 
@@ -110,9 +116,16 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    public PaymentResponse get(UUID userId, String reference) {
-        return payments.findByReferenceAndUserId(reference, userId).map(PaymentResponse::of)
+    public Payment get(UUID userId, String reference) {
+        return payments.findByReferenceAndUserId(reference, userId)
                 .orElseThrow(() -> ApiException.notFound("Ce paiement est introuvable."));
+    }
+
+    /** Paiements commencés par cette personne, quelle qu'en soit l'issue, du plus récent au plus ancien. */
+    @Transactional(readOnly = true)
+    public Page<Payment> history(UUID userId, Pageable pageable) {
+        return payments.findByUserIdOrderByCreatedAtDescId(
+                userId, PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
     }
 
     /**
@@ -209,9 +222,11 @@ public class PaymentService {
                 payment.getMethod());
     }
 
+    /** La date aide à retrouver un paiement ; la suite tirée au sort le distingue des autres du même jour. */
     private String newReference() {
+        String day = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC).format(DateTimeFormatter.BASIC_ISO_DATE);
         return random.ints(REFERENCE_LENGTH, 0, ALPHABET.length())
                 .mapToObj(index -> String.valueOf(ALPHABET.charAt(index)))
-                .collect(Collectors.joining("", "JK-", ""));
+                .collect(Collectors.joining("", "JK-PAY-" + day + "-", ""));
     }
 }
