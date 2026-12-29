@@ -74,6 +74,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V15__add_premium` | `premium_plan`, `payment`, `premium_subscription` |
 | `V16__create_advertising` | `advertiser`, `campaign`, `campaign_country`, `campaign_daily_stat` |
 | `V17__add_mobile_design_data` | Type `BOURSE`, `organization.sector`, `saved_search.sectors`, `alert_recipient.news_seen_at` |
+| `V18__add_notifications_and_plans` | `favorite_organization`, réglages des notifications, `payment.method`, quatre formules si aucune n'existe |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -254,6 +255,17 @@ identiques : `RecruitmentNotice.originalFingerprint()` et la fonction PostgreSQL
 `recruitment` ne dépend pas de `translation` : il déclare l'interface `VerifiedTranslations`, que ce module fournit. Seule la
 recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregistrement figure dans l'historique de l'avis.
 
+## Notifications dans l'application
+
+`NotificationService` calcule la liste à chaque lecture : rien n'est enregistré par notification, donc rien à purger ni à
+corriger quand un avis est retiré. Seule la date de dernière consultation est gardée, pour compter les nouvelles.
+
+- Sources : recherches dont l'alerte est active, organismes suivis, avis favoris, abonnement et adresse à vérifier. Un avis qui
+  répond à plusieurs d'entre elles n'est annoncé qu'une fois.
+- À partir de trois offres le même jour pour une même recherche ou un même organisme, une seule notification les regroupe.
+- Un favori proche de sa fin est rappelé trois jours avant, puis le dernier jour.
+- `notification` interroge les services des autres modules (`PremiumAccess`, par exemple), jamais leurs tables.
+
 ## Premium et paiement
 
 `subscription` vend, `payment` encaisse et ignore ce qui est vendu : il prévient par l'interface `PaymentConfirmation`.
@@ -263,6 +275,8 @@ recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregist
   lui-même. Un nouvel achat prolonge la période en cours.
 - Durée et prix sont copiés à l'achat : modifier une formule ne change rien aux achats passés. Le client renvoie le prix qu'il a
   affiché, et l'API refuse s'il a changé.
+- La migration V18 crée les formules des maquettes (1, 3, 6 et 12 mois : 500, 1 200, 2 000 et 3 500 FCFA) seulement si aucune
+  formule n'existe. Elles se modifient ensuite dans l'administration. Les réductions affichées sont calculées par la page.
 - La page `/premium/` (`resources/static/premium`) est servie par l'API, sans dépendance ni script en ligne. L'application ne
   montre ni prix, ni bouton, ni lien d'achat (voir [MOBILE.md](MOBILE.md)).
 
@@ -285,7 +299,8 @@ l'API a enregistrés. Une notification, même authentique, ne fait que déclench
 
 ### Ajouter un prestataire
 
-1. Écrire un composant Spring qui implémente `MobileMoneyProvider`. Ses clés viennent de variables d'environnement.
+1. Écrire un composant Spring qui implémente `MobileMoneyProvider`. Ses clés viennent de variables d'environnement. `methods()`
+   donne les seuls moyens de paiement couverts par le contrat : la page n'en propose pas d'autres.
 2. Donner son `code()` à `JOBKIBAR_PAYMENT_PROVIDER`. Vide, les achats sont fermés (503) et le reste fonctionne.
 3. Garder l'ancien composant tant que ses paiements ne sont pas tous terminés : chacun reste suivi par celui qui l'a ouvert.
 

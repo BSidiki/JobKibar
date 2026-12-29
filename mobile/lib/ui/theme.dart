@@ -22,6 +22,8 @@ abstract final class JobKibarColors {
   static const adTag = Color(0xFFFDD604);
   static const adLight = Color(0xFFFFF6DA);
   static const adDeep = Color(0xFFFDBE3B);
+  static const orange = Color(0xFFF07A0A);
+  static const selected = Color(0xFFFFF3BF);
   static const contest = Color(0xFF015DC6);
   static const briefcase = Color(0xFF0B8A2B);
   static const trophy = Color(0xFF1F7AD6);

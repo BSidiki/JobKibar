@@ -68,10 +68,17 @@ class FakeApi {
   final List<String> emails = [];
   bool emailVerified = false;
 
-  /// Prénom enregistré, et nouveautés des alertes pas encore vues.
   String? name;
-  int unseenNews = 0;
-  int newsCount = 0;
+
+  /// Notifications telles que le serveur les renvoie, et réglages enregistrés.
+  final List<Map<String, Object?>> notifications = [];
+  Map<String, Object?> notificationSettings = {
+    'deadlineReminders': true,
+    'noticeUpdates': true,
+  };
+
+  /// Organismes suivis ; `org-2` en est un autre que celui des avis.
+  final List<String> followed = [];
 
   /// Seuls jetons acceptés ; chaque connexion ou renouvellement les remplace.
   String? accessToken;
@@ -266,13 +273,21 @@ class FakeApi {
       case ['candidate', 'account', 'name']:
         name = body!['fullName'] as String?;
         return http.Response('', 204);
-      case ['candidate', 'saved-searches', 'news']:
+      case ['candidate', 'notifications']:
         return _json({
-          'unseen': unseenNews,
-          'notices': [for (var id = 0; id < newsCount; id++) notice(id)],
+          'unseen': notifications
+              .where((notification) => notification['unseen'] == true)
+              .length,
+          'notifications': notifications,
         });
-      case ['candidate', 'saved-searches', 'news', 'seen']:
-        unseenNews = 0;
+      case ['candidate', 'notifications', 'seen']:
+        for (final notification in notifications) {
+          notification['unseen'] = false;
+        }
+        return http.Response('', 204);
+      case ['candidate', 'notifications', 'settings']:
+        if (request.method == 'GET') return _json(notificationSettings);
+        notificationSettings = {...body!.cast<String, Object?>()};
         return http.Response('', 204);
       case ['candidate', 'account', 'email-verification', 'request']:
         if (emailVerified) return http.Response('{}', 409);
@@ -322,7 +337,7 @@ class FakeApi {
         searches[index]['alertEnabled'] = body['alertEnabled'];
         return _json(searches[index]);
       case ['candidate', 'favorites', 'ids']:
-        return _json({'noticeIds': favorites});
+        return _json({'noticeIds': favorites, 'organizationIds': followed});
       case ['candidate', 'favorites']:
         return _page(request.url, [
           for (final id in favorites)
@@ -336,6 +351,25 @@ class FakeApi {
               'notice': withdrawn.contains(id) ? null : notice(int.parse(id)),
             },
         ]);
+      case ['candidate', 'favorites', 'organizations']:
+        return _page(request.url, [
+          for (final id in followed)
+            {
+              'organization': {
+                'id': id,
+                'name': id == 'org-1' ? 'Clinique Exemple' : 'Banque Exemple',
+              },
+              'country': id == 'org-1'
+                  ? _reference('BF', 'Burkina Faso', 'Burkina Faso')
+                  : null,
+              'sector': id == 'org-1' ? 'ENTREPRISE_PRIVEE' : null,
+              'openNotices': id == 'org-1' ? 3 : 0,
+            },
+        ]);
+      case ['candidate', 'favorites', 'organizations', final id]:
+        followed.remove(id);
+        if (request.method == 'PUT') followed.insert(0, id);
+        return http.Response('', 204);
       case ['candidate', 'favorites', final id]:
         favorites.remove(id);
         if (request.method == 'PUT') favorites.insert(0, id);
@@ -343,6 +377,17 @@ class FakeApi {
     }
     return http.Response('{}', 404);
   }
+
+  /// Notification pas encore vue, arrivée à l'instant.
+  static Map<String, Object?> notification(
+    String type, [
+    Map<String, Object?> values = const {},
+  ]) => {
+    'type': type,
+    'at': DateTime.now().toUtc().toIso8601String(),
+    'unseen': true,
+    ...values,
+  };
 
   static http.Response get _wrongPassword => _refused('WrongPassword');
 

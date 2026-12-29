@@ -23,36 +23,115 @@ class FavoriteButton extends StatelessWidget {
   /// Contour du cœur vide.
   final Color outline;
 
-  Future<void> _toggle(BuildContext context) async {
-    final adding = !account.isFavorite(noticeId);
-    if (!account.signedIn && !await askToSignIn(context, account)) return;
-    if (context.mounted) {
-      await changeFavorite(context, account, noticeId, adding);
-    }
-  }
+  @override
+  Widget build(BuildContext context) => _Toggle(
+    account: account,
+    isOn: () => account.isFavorite(noticeId),
+    change: (on) => changeFavorite(context, account, noticeId, on),
+    builder: (favorite, onPressed) => _heart(
+      AppLocalizations.of(context),
+      favorite,
+      onPressed,
+      outline: outline,
+    ),
+  );
+}
+
+/// Cœur d'un organisme, dans la liste de ceux que l'on suit.
+class FollowHeart extends StatelessWidget {
+  const FollowHeart({
+    super.key,
+    required this.account,
+    required this.organizationId,
+  });
+
+  final AccountController account;
+  final String organizationId;
+
+  @override
+  Widget build(BuildContext context) => _Toggle(
+    account: account,
+    isOn: () => account.isFollowed(organizationId),
+    change: (on) => changeFollowed(context, account, organizationId, on),
+    builder: (followed, onPressed) =>
+        _heart(AppLocalizations.of(context), followed, onPressed),
+  );
+}
+
+/// « Suivre cet organisme », sur la fiche d'un avis.
+class FollowButton extends StatelessWidget {
+  const FollowButton({
+    super.key,
+    required this.account,
+    required this.organizationId,
+  });
+
+  final AccountController account;
+  final String organizationId;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ListenableBuilder(
-      listenable: account,
-      builder: (context, _) {
-        final favorite = account.isFavorite(noticeId);
-        return IconButton(
-          tooltip: favorite ? l10n.favoriteRemove : l10n.favoriteAdd,
-          isSelected: favorite,
-          icon: JkIcon(
-            JkIcons.heart,
-            size: 29,
-            filled: favorite,
-            color: favorite ? JobKibarColors.red : outline,
-            strokeWidth: 1.7,
-          ),
-          onPressed: () => _toggle(context),
-        );
-      },
+    return _Toggle(
+      account: account,
+      isOn: () => account.isFollowed(organizationId),
+      change: (on) => changeFollowed(context, account, organizationId, on),
+      builder: (followed, onPressed) => TextButton.icon(
+        onPressed: onPressed,
+        icon: JkIcon(
+          JkIcons.heart,
+          size: 22,
+          filled: followed,
+          color: followed ? JobKibarColors.red : JobKibarColors.primary,
+        ),
+        label: Text(followed ? l10n.followedThis : l10n.followThis),
+      ),
     );
   }
+}
+
+Widget _heart(
+  AppLocalizations l10n,
+  bool on,
+  VoidCallback onPressed, {
+  Color outline = JobKibarColors.ink,
+}) => IconButton(
+  tooltip: on ? l10n.favoriteRemove : l10n.favoriteAdd,
+  isSelected: on,
+  icon: JkIcon(
+    JkIcons.heart,
+    size: 29,
+    filled: on,
+    color: on ? JobKibarColors.red : outline,
+    strokeWidth: 1.7,
+  ),
+  onPressed: onPressed,
+);
+
+class _Toggle extends StatelessWidget {
+  const _Toggle({
+    required this.account,
+    required this.isOn,
+    required this.change,
+    required this.builder,
+  });
+
+  final AccountController account;
+  final bool Function() isOn;
+  final Future<void> Function(bool on) change;
+  final Widget Function(bool on, VoidCallback onPressed) builder;
+
+  Future<void> _toggle(BuildContext context) async {
+    final adding = !isOn();
+    if (!account.signedIn && !await askToSignIn(context, account)) return;
+    if (context.mounted) await change(adding);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: account,
+    builder: (context, _) => builder(isOn(), () => _toggle(context)),
+  );
 }
 
 /// Ajoute ou retire un favori et explique un échec. Renvoie `true` si le changement est enregistré.
@@ -61,11 +140,33 @@ Future<bool> changeFavorite(
   AccountController account,
   String noticeId,
   bool favorite,
+) => _attempt(
+  context,
+  () => account.setFavorite(noticeId, favorite),
+  AppLocalizations.of(context).favoritesFull,
+);
+
+/// Suit un organisme ou cesse de le suivre, comme [changeFavorite].
+Future<bool> changeFollowed(
+  BuildContext context,
+  AccountController account,
+  String organizationId,
+  bool followed,
+) => _attempt(
+  context,
+  () => account.setFollowed(organizationId, followed),
+  AppLocalizations.of(context).followedFull,
+);
+
+Future<bool> _attempt(
+  BuildContext context,
+  Future<void> Function() change,
+  String full,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
   try {
-    await account.setFavorite(noticeId, favorite);
+    await change();
     return true;
   } on ApiException catch (error) {
     messenger
@@ -74,7 +175,7 @@ Future<bool> changeFavorite(
         SnackBar(
           content: Text(
             error.failure == ApiFailure.conflict
-                ? l10n.favoritesFull
+                ? full
                 : failureText(l10n, error.failure),
           ),
         ),

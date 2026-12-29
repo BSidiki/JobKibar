@@ -242,18 +242,39 @@ class Favorite {
   final NoticeSummary? notice;
 }
 
-/// Nouveaux avis qui répondent aux alertes d'un candidat.
-class CandidateNews {
-  CandidateNews.fromJson(Json json)
-    : unseen = json['unseen'] as int,
-      notices = [
-        for (final item in json['notices'] as List)
-          NoticeSummary.fromJson(item as Json),
-      ];
+/// Organisme suivi par un candidat.
+class FollowedOrganization {
+  FollowedOrganization.fromJson(Json json)
+    : organization = Organization.fromJson(json['organization'] as Json),
+      country = switch (json['country']) {
+        final Json value => Reference.fromJson(value),
+        _ => null,
+      },
+      sector = OrganizationSector.fromCode(json['sector']),
+      openNotices = json['openNotices'] as int;
 
-  /// Parus depuis la dernière ouverture des alertes.
-  final int unseen;
-  final List<NoticeSummary> notices;
+  final Organization organization;
+
+  /// Absent pour un organisme régional ou international.
+  final Reference? country;
+  final OrganizationSector? sector;
+
+  /// Nombre d'avis encore ouverts.
+  final int openNotices;
+}
+
+/// Identifiants de tout ce qu'un candidat garde.
+class FavoriteIds {
+  FavoriteIds.fromJson(Json json)
+    : notices = _ids(json['noticeIds']),
+      organizations = _ids(json['organizationIds']);
+
+  final Set<String> notices;
+  final Set<String> organizations;
+
+  static Set<String> _ids(Object? json) => {
+    for (final id in json as List) id as String,
+  };
 }
 
 /// Jetons remis à la connexion et à chaque renouvellement.

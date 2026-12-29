@@ -88,6 +88,35 @@ class FavoriteNoticeIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Suivre un organisme : nombre d'avis ouverts, retrait, et rien pour les autres candidats")
+    void followsOrganizations() throws Exception {
+        String organizations = FAVORITES + "/organizations";
+        UUID organization = jdbc.queryForObject("select organization_id from recruitment_notice where id = ?",
+                UUID.class, UUID.fromString(noticeId));
+        jdbc.update("update organization set sector = 'ONG' where id = ?", organization);
+        for (int i = 0; i < 2; i++) {
+            call(put(organizations + "/" + organization), bearer).andExpect(status().isNoContent());
+        }
+        call(get(FAVORITES + "/ids"), bearer)
+                .andExpect(jsonPath("$.noticeIds", hasSize(0)))
+                .andExpect(jsonPath("$.organizationIds", contains(organization.toString())));
+        call(get(organizations), bearer).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].organization.id").value(organization.toString()))
+                .andExpect(jsonPath("$.content[0].sector").value("ONG"))
+                .andExpect(jsonPath("$.content[0].openNotices").value(1));
+        jdbc.update("update recruitment_notice set deadline = current_date - 1 where organization_id = ?", organization);
+        call(get(organizations), bearer).andExpect(jsonPath("$.content[0].openNotices").value(0));
+        call(get(organizations), candidateBearer()).andExpect(jsonPath("$.content", hasSize(0)));
+
+        call(put(organizations + "/" + UUID.randomUUID()), bearer).andExpect(status().isNotFound());
+        call(delete(organizations + "/" + organization), bearer).andExpect(status().isNoContent());
+        call(get(organizations), bearer).andExpect(jsonPath("$.content", hasSize(0)));
+        jdbc.update("update organization set active = false where id = ?", organization);
+        call(put(organizations + "/" + organization), bearer).andExpect(status().isNotFound());
+        assertUnauthenticated(mvc.perform(get(organizations)));
+    }
+
+    @Test
     void capsFavorites() throws Exception {
         call(put(FAVORITES + "/" + noticeId), bearer).andExpect(status().isNoContent());
         UUID owner = jdbc.queryForObject("select user_id from favorite_notice where notice_id = ?", UUID.class,

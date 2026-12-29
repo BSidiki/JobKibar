@@ -94,6 +94,21 @@ String deadlineSentence(
   return days == 0 ? l10n.deadlineToday : l10n.deadlineInDays(days, date);
 }
 
+/// Temps écoulé : minutes, heures, hier, jours, puis la date au-delà d'une semaine.
+String elapsedLabel(AppLocalizations l10n, DateTime at, DateTime now) {
+  final elapsed = now.difference(at);
+  if (elapsed.inMinutes < 1) return l10n.timeNow;
+  if (elapsed.inHours < 1) return l10n.timeMinutes(elapsed.inMinutes);
+  final days = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime.utc(at.year, at.month, at.day)).inDays;
+  if (days == 0) return l10n.timeHours(elapsed.inHours);
+  if (days == 1) return l10n.timeYesterday;
+  return days <= 7 ? l10n.timeDays(days) : formatDate(l10n, at);
+}
+
 /// Langue d'origine d'un titre affiché traduit.
 String titleTranslatedLabel(AppLocalizations l10n, String originalLanguage) =>
     originalLanguage == 'EN'

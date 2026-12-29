@@ -80,6 +80,10 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await openPremium(tester);
-    expect(find.textContaining('pas d’abonnement'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('pas d’abonnement'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
   });
 }

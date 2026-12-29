@@ -99,34 +99,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('la cloche compte les nouveautés jusqu’à leur ouverture', (
-      tester,
-    ) async {
-      await signIn();
-      api
-        ..unseenNews = 3
-        ..newsCount = 7;
-      await pumpApp(tester);
-      expect(find.byTooltip('Alertes : 3 nouvelles offres'), findsOneWidget);
-      await tap(tester, find.byTooltip('Alertes : 3 nouvelles offres'));
-      expect(find.text('Nouvelles offres pour vous'), findsOneWidget);
-      expect(find.text('Avis numéro 0'), findsOneWidget);
-      expect(api.unseenNews, 0);
-      await tester.scrollUntilVisible(
-        find.text('Voir tout'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tap(tester, find.text('Voir tout'));
-      await tester.scrollUntilVisible(
-        find.text('Avis numéro 6'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tap(tester, find.text('Accueil'));
-      expect(find.byTooltip('Alertes'), findsOneWidget);
-    });
-
     testWidgets('sans critère, rien n’est à enregistrer', (tester) async {
       await pumpApp(tester);
       expect(find.text('Créer une alerte'), findsNothing);
@@ -168,11 +140,13 @@ void main() {
         );
         expect(find.textContaining('pour recevoir vos alertes'), findsNothing);
 
+        await tap(tester, find.byType(BackButton));
         await tap(tester, find.text('Accueil'));
         await tap(tester, find.text('Voir tout'));
         expect(api.lastSearch, isNot(contains('q')));
         expect(api.lastSearch, isNot(contains('country')));
         await tap(tester, find.text('Alertes'));
+        await tap(tester, find.byTooltip('Mes alertes'));
         await tap(tester, find.text('Soins'));
         expect(find.text('3 offres trouvées'), findsOneWidget);
         expect(api.lastSearch['q'], ['infirmier']);
@@ -193,7 +167,8 @@ void main() {
       );
       await pumpApp(tester, language: 'en');
       await tap(tester, find.text('Alerts'));
-      final alert = find.byType(Switch);
+      await tap(tester, find.byTooltip('My alerts'));
+      final alert = find.byType(Switch).first;
       await tap(tester, alert);
       expect(api.searches.single['alertEnabled'], isFalse);
       expect(api.alertLanguages.last, 'en');
@@ -211,7 +186,7 @@ void main() {
       await tap(tester, find.byTooltip('Delete'));
       await tap(tester, find.text('Delete'));
       expect(api.searches, isEmpty);
-      expect(find.text('No saved searches'), findsOneWidget);
+      expect(find.textContaining('Run a search'), findsOneWidget);
     });
 
     testWidgets('une recherche supprimée ailleurs quitte la liste', (
@@ -226,9 +201,11 @@ void main() {
       );
       await pumpApp(tester);
       await tap(tester, find.text('Alertes'));
+      await tap(tester, find.byTooltip('Mes alertes'));
       api.searches.clear();
-      await tap(tester, find.byType(Switch));
-      expect(find.text('Aucune recherche enregistrée'), findsOneWidget);
+      await tap(tester, find.byType(Switch).first);
+      expect(find.text('Santé'), findsNothing);
+      expect(find.textContaining('Lancez une recherche'), findsOneWidget);
     });
 
     testWidgets('au-delà de dix recherches, l’application l’explique', (

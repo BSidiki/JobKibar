@@ -98,9 +98,8 @@
   "searchDatesIgnored": "The dates you chose are not saved.",
   "searchAlert": "Get new notices by email",
   "searchAlertInfo": "At most one email a day, only when there is something new.",
-  "searchAlertShort": "Email alert",
+  "searchAlertShort": "Notifications and emails",
   "searchAlertUnverified": "Verify your email address to receive your alerts.",
-  "searchesNone": "No saved searches",
   "searchesNoneHint": "Run a search in the offers, then tap “Create an alert”.",
   "searchesFull": "You have reached your maximum number of saved searches. Delete one to add another.",
   "searchDelete": "Delete",
@@ -156,10 +155,10 @@
   "premiumUntil": "You are Premium until {date}.",
   "premiumNone": "You do not have a Premium subscription.",
   "premiumWhere": "Premium can be bought on the JobKibar website, with this same account.",
-  "premiumNoAds": "No advertising in the app",
+  "premiumNoAds": "No advertising",
   "premiumSearches": "30 saved searches instead of 10",
-  "premiumAlerts": "E-mail alerts several times a day instead of once",
-  "premiumFree": "Reading notices, searching and documents stay free for everyone.",
+  "premiumAlerts": "Priority, personalised alerts",
+  "premiumFree": "Email alerts up to six times a day instead of once. Reading notices, searching and documents stay free for everyone.",
   "adLabel": "Advertisement",
   "adMore": "Learn more",
   "configurationError": "API address missing or invalid. The app must be built with JOBKIBAR_API_URL.",
@@ -286,16 +285,6 @@
   "contactHint": "Any address or phone number to use when applying is given in the description or in the attached files.",
   "factsTitle": "Key facts",
   "alertCreate": "Create an alert",
-  "alertsNews": "New offers for you",
-  "alertsNewsNone": "No new offers for your alerts.",
-  "alertsUnseen": "{count, plural, =1{1 new offer} other{{count} new offers}}",
-  "@alertsUnseen": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "alertsGuest": "Create a free account to save your searches and get new offers.",
   "favoritesGuest": "Create a free account to keep your favourite offers.",
   "profileGuest": "Create a free account to keep favourites and get alerts. Browsing stays free.",
@@ -307,5 +296,166 @@
   "languageLabel": "Language",
   "languageName": "English",
   "adBadge": "Ad",
-  "filterCountry": "Country"
+  "filterCountry": "Country",
+  "followedFull": "You already follow 50 organisations. Remove some to add another.",
+  "favoritesNotices": "Offers ({count})",
+  "@favoritesNotices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "favoritesOrganizations": "Employers ({count})",
+  "@favoritesOrganizations": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "favoritesMenu": "More options",
+  "favoritesSortAdded": "Sort by recently added",
+  "favoritesSortDeadline": "Sort by deadline",
+  "favoritesSortName": "Sort by name",
+  "favoritesClean": "Remove expired offers",
+  "followedNone": "No followed employers",
+  "followedNoneHint": "Follow an employer to hear about its new offers.",
+  "organizationFollow": "Follow an employer",
+  "followThis": "Follow this employer",
+  "followedThis": "Following this employer",
+  "openNotices": "{count, plural, =0{No open offers} =1{1 open offer} other{{count} open offers}}",
+  "@openNotices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifications": "Notifications",
+  "notificationsAll": "All",
+  "notificationsNotices": "Offers",
+  "notificationsReminders": "Reminders",
+  "notificationsSystem": "System",
+  "notificationsNone": "No notifications",
+  "notificationsNoneHint": "Create an alert, save an offer or follow an employer to be told here.",
+  "notificationsNoneHere": "Nothing here.",
+  "notificationsUnseen": "{count} new",
+  "@notificationsUnseen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationNew": "Unread",
+  "alertSettings": "My alerts",
+  "notifyNotice": "New offer published",
+  "notifyNoticeText": "{title} – {organization}",
+  "@notifyNoticeText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "organization": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyNotices": "New opportunities",
+  "notifyNoticesSearch": "{count} new offers for “{name}”.",
+  "@notifyNoticesSearch": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyNoticesOrganization": "{count} new offers from {name}.",
+  "@notifyNoticesOrganization": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyDeadline": "Reminder: deadline soon",
+  "notifyDeadlineText": "{days, plural, =0{The offer “{title}” closes today.} =1{The offer “{title}” closes tomorrow.} other{The offer “{title}” closes in {days} days.}}",
+  "@notifyDeadlineText": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyUpdated": "Offer updated",
+  "notifyCorrected": "Details corrected: “{title}”.",
+  "@notifyCorrected": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyDocuments": "Application documents changed: “{title}”.",
+  "@notifyDocuments": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyPremium": "Premium subscription active",
+  "notifyPremiumEnding": "Your Premium ends soon",
+  "notifyPremiumEnded": "Premium subscription ended",
+  "notifyPremiumEndedText": "It ended on {date}.",
+  "@notifyPremiumEndedText": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyVerify": "Verify your email address",
+  "notifyVerifyText": "It is used to send your alerts and to recover your password.",
+  "timeNow": "Just now",
+  "timeMinutes": "{count} min ago",
+  "@timeMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHours": "{count} h ago",
+  "@timeHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeYesterday": "Yesterday",
+  "timeDays": "{count} days ago",
+  "@timeDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingDeadlines": "Remind me of deadlines",
+  "settingDeadlinesInfo": "Three days before a saved offer closes, then on the last day.",
+  "settingUpdates": "Tell me about updated offers",
+  "settingUpdatesInfo": "When a saved offer is corrected.",
+  "premiumTagline": "More opportunities, more benefits!"
 }

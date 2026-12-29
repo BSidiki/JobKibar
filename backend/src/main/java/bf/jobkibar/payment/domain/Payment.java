@@ -31,6 +31,11 @@ public class Payment extends AuditableEntity {
     @Column(nullable = false, updatable = false)
     private String provider;
 
+    /** Absent des paiements antérieurs au choix du moyen. */
+    @Enumerated(EnumType.STRING)
+    @Column(updatable = false)
+    private PaymentMethod method;
+
     @Column(name = "provider_token")
     private String providerToken;
 
@@ -47,12 +52,14 @@ public class Payment extends AuditableEntity {
     protected Payment() {
     }
 
-    public Payment(String reference, UUID userId, BigDecimal amount, String currency, String provider) {
+    public Payment(String reference, UUID userId, BigDecimal amount, String currency, String provider,
+            PaymentMethod method) {
         this.reference = reference;
         this.userId = userId;
         this.amount = amount;
         this.currency = currency;
         this.provider = provider;
+        this.method = method;
     }
 
     public void opened(String providerToken) {
@@ -99,6 +106,10 @@ public class Payment extends AuditableEntity {
 
     public String getProvider() {
         return provider;
+    }
+
+    public PaymentMethod getMethod() {
+        return method;
     }
 
     public String getProviderToken() {

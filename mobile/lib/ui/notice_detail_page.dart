@@ -134,6 +134,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
       ),
       body: notice != null
           ? _NoticeBody(
+              account: widget.account,
               notice: notice,
               campaigns: _campaigns,
               openLink: widget.openLink,
@@ -207,6 +208,7 @@ enum _Section { description, documents, contact }
 class _NoticeBody extends StatefulWidget {
   const _NoticeBody({
     required this.notice,
+    required this.account,
     required this.campaigns,
     required this.openLink,
     required this.onReport,
@@ -215,6 +217,7 @@ class _NoticeBody extends StatefulWidget {
   });
 
   final NoticeDetail notice;
+  final AccountController account;
   final CampaignFeed campaigns;
   final OpenLink openLink;
   final VoidCallback onReport;
@@ -369,6 +372,8 @@ class _NoticeBodyState extends State<_NoticeBody> {
       ),
       const SizedBox(height: 6),
       for (final (label, value) in facts) _Fact(label: label, value: value),
+      const SizedBox(height: 10),
+      _buildFollow(),
     ];
   }
 
@@ -390,11 +395,20 @@ class _NoticeBodyState extends State<_NoticeBody> {
     ];
   }
 
+  Widget _buildFollow() => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: FollowButton(
+      account: widget.account,
+      organizationId: widget.notice.organization.id,
+    ),
+  );
+
   List<Widget> _buildContact(AppLocalizations l10n) {
     final notice = widget.notice;
     final applicationUrl = notice.applicationUrl;
     return [
       _Fact(label: l10n.filterOrganization, value: notice.organization.label),
+      _buildFollow(),
       _Fact(
         label: l10n.fieldLocality,
         value: [

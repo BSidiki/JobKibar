@@ -48,7 +48,7 @@ public class PremiumService {
             if (plan.getPrice().compareTo(request.price()) != 0) {
                 throw ApiException.conflict("Le prix de cette formule vient de changer. Actualisez la page.");
             }
-            Payment created = payments.create(userId, plan.getPrice());
+            Payment created = payments.create(userId, plan.getPrice(), request.method());
             subscriptions.save(new PremiumSubscription(userId, plan, created.getId()));
             return created;
         });

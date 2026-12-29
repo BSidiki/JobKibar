@@ -32,7 +32,7 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
 `ui/theme.dart` : Montserrat gras pour les titres, Poppins pour les boutons et les menus, Roboto pour le texte.
 
 - Les couleurs sont celles relevées sur l'image des maquettes. Les codes écrits sur la planche (#0B5D45, #C8102E, #E7B84B)
-  donnent des teintes différentes : le choix définitif revient à NBS.
+  donnent des teintes différentes. NBS a retenu les premières le 29 décembre 2026 : #015E2F, #C50011 et #FCC104.
 - Le logo est un tracé vectoriel redessiné d'après la planche (`ui/brand/logo.dart`), en attendant le fichier officiel. Les
   illustrations de `assets/images/` viennent des mêmes maquettes. Le bâtiment d'une fiche est une image générale.
 - Les pictogrammes viennent de Tabler Icons (MIT). Les licences des polices sont à côté de leurs fichiers.
@@ -42,7 +42,8 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
 - **Onglets** : Accueil, Offres, Favoris, Alertes, Profil. Le retour d'Android mène à l'accueil avant de quitter.
 - **Bienvenue** : montrée une seule fois. La page de démarrage dure moins de deux secondes, pendant que les offres se chargent.
 - **Offres vérifiées uniquement** : toujours actif, car JobKibar ne publie rien sans vérification. Le toucher l'explique.
-- **Nouveautés** : la pastille de la cloche compte les offres parues pour les alertes depuis la dernière ouverture de l'onglet.
+- **Notifications** : l'onglet Alertes montre la liste calculée par le serveur, sans rien envoyer au téléphone. La pastille de la
+  cloche compte celles arrivées depuis la dernière ouverture de l'onglet. La roue dentée mène aux recherches et aux réglages.
 
 - **Pays** : tous à chaque ouverture ; ils se choisissent dans les filtres. La liste vient de l'API.
 - **Langue** : français au premier lancement, quelle que soit la langue du téléphone, puis le dernier choix.
@@ -66,12 +67,15 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
   déconnecte pas ; seul un refus du serveur le fait.
 - **Favoris** : le cœur change aussitôt, et revient à son état si le serveur refuse. Un avis expiré ou retiré reste
   dans la liste avec son explication.
+- **Organismes** : le cœur d'un organisme, dans « Mes favoris » ou sur la fiche d'un avis, le suit. Ses nouvelles offres arrivent
+  dans les notifications, pas par e-mail.
 - **Recherches enregistrées** : « Créer une alerte » apparaît dès qu'un critère est choisi. Les dates ne sont pas gardées,
   et la page le dit : figées, elles videraient la recherche avec le temps. Toucher une recherche la relance.
 - **Alertes** : par e-mail, dans la langue de l'application lors du dernier réglage. Tant que l'adresse n'est pas vérifiée,
-  l'onglet Alertes explique qu'elles attendent et propose de la vérifier.
+  « Mes alertes » explique qu'elles attendent et propose de la vérifier.
 - **Premium** : l'application montre l'état de l'abonnement, donné par le serveur, et dit qu'il se prend sur le site. Ne jamais y
   mettre de prix, de bouton ni de lien d'achat : Google Play impose alors sa propre facturation.
+  La formule et le paiement des maquettes sont donc sur la page web `/premium/`. N'annoncer que des avantages qui existent.
 - **Publicité** : fond doré et étiquette « Pub », lue « Publicité », avec le nom de l'annonceur, pour ne jamais passer pour un avis. Dans la
   liste, après le 2e avis puis tous les 12 ; sur une fiche, une seule, en bas. L'accueil montre celles de la liste, sans
   défilement automatique. Jamais sur une liste vide, jamais deux fois la même.

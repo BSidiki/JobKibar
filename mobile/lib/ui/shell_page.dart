@@ -10,7 +10,7 @@ import '../data/notice_list_controller.dart';
 import '../data/notice_query.dart';
 import '../l10n/app_localizations.dart';
 import 'account_page.dart';
-import 'alerts_page.dart';
+import 'alert_settings_page.dart';
 import 'brand/icons.dart';
 import 'brand/logo.dart';
 import 'favorites_page.dart';
@@ -18,6 +18,7 @@ import 'home_page.dart';
 import 'links.dart';
 import 'notice_detail_page.dart';
 import 'notice_list_page.dart';
+import 'notifications_page.dart';
 import 'premium_page.dart';
 import 'saved_search_pages.dart';
 import 'sign_in_page.dart';
@@ -131,8 +132,24 @@ class _ShellPageState extends State<ShellPage> {
         ),
       ),
     );
-    // L'onglet confirme l'enregistrement et propose de vérifier l'adresse si l'alerte en dépend.
-    if ((saved ?? false) && mounted) _select(_Tab.alerts);
+    // La page confirme l'enregistrement et propose de vérifier l'adresse si l'alerte en dépend.
+    if ((saved ?? false) && mounted) await _openAlertSettings();
+  }
+
+  Future<void> _openAlertSettings() async {
+    if (!await _signedIn() || !mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => AlertSettingsPage(
+          account: widget.account,
+          references: _list,
+          onSearch: (query) {
+            Navigator.of(context).pop();
+            _search(query);
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _openPremium() async {
@@ -145,7 +162,7 @@ class _ShellPageState extends State<ShellPage> {
   Future<void> _refresh(NoticeListController notices) => Future.wait([
     notices.refresh(),
     widget.account.loadFavorites(),
-    widget.account.loadNews(),
+    widget.account.countNotifications(),
     _campaigns.load(_campaignCountries),
   ]);
 
@@ -167,7 +184,7 @@ class _ShellPageState extends State<ShellPage> {
         key: _scaffold,
         drawer: _Menu(
           account: widget.account,
-          onSearches: () => _select(_Tab.alerts),
+          onSearches: _openAlertSettings,
           onPremium: _openPremium,
           onToggleLanguage: widget.onToggleLanguage,
           onSignIn: _signedIn,
@@ -220,16 +237,21 @@ class _ShellPageState extends State<ShellPage> {
   Widget _buildPersonalTab() => switch (_tab) {
     _Tab.home || _Tab.notices => const SizedBox.shrink(),
     _Tab.favorites => FavoritesPage(
+      api: widget.api,
       account: widget.account,
       onBack: () => _select(_Tab.home),
       onNotice: _openNoticeId,
+      onOrganization: (organization) => _search(
+        NoticeQuery(filters: NoticeFilters(organization: organization)),
+      ),
     ),
-    _Tab.alerts => AlertsPage(
+    _Tab.alerts => NotificationsPage(
       account: widget.account,
-      references: _list,
       onBack: () => _select(_Tab.home),
-      onNotice: _openNotice,
+      onSettings: _openAlertSettings,
+      onNotice: _openNoticeId,
       onSearch: _search,
+      onPremium: _openPremium,
     ),
     _Tab.profile => AccountPage(
       account: widget.account,
@@ -283,7 +305,7 @@ class _BottomBar extends StatelessWidget {
       child: InkWell(
         onTap: () => onSelect(tab),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(2, 11, 2, 8),
+          padding: const EdgeInsets.fromLTRB(2, 9, 2, 5),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -305,6 +327,15 @@ class _BottomBar extends StatelessWidget {
                     fontSize: 12.5,
                     color: color,
                   ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                width: 38,
+                height: 2.5,
+                decoration: BoxDecoration(
+                  color: active ? JobKibarColors.primary : null,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ],

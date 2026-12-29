@@ -11,13 +11,16 @@ import bf.jobkibar.document.application.DocumentService;
 import bf.jobkibar.recruitment.domain.NoticeStatus;
 import bf.jobkibar.recruitment.domain.RecruitmentNotice;
 import bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository;
+import bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository.OrganizationCount;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -87,6 +90,13 @@ public class PublicNoticeService {
                         .map(search -> publishedAfter(search.since()).and(search.criteria().toSpecification()))
                         .toList()),
                 PageRequest.of(0, limit, Sort.by(Sort.Order.desc("publishedAt"), Sort.Order.asc("id"))));
+    }
+
+    /** Nombre d'avis visibles de chacun de ces organismes. Ceux qui n'en ont aucun sont absents. */
+    Map<UUID, Long> countByOrganization(Collection<UUID> organizationIds) {
+        return organizationIds.isEmpty() ? Map.of()
+                : notices.countPublishedByOrganization(organizationIds, LocalDate.now(clock)).stream()
+                        .collect(Collectors.toMap(OrganizationCount::organizationId, OrganizationCount::notices));
     }
 
     public record DatedSearch(NoticeSearchCriteria criteria, Instant since) {

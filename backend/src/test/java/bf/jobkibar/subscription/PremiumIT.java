@@ -1,6 +1,7 @@
 package bf.jobkibar.subscription;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
@@ -50,6 +51,8 @@ class PremiumIT extends IntegrationTest {
 
     @BeforeEach
     void prepare() throws Exception {
+        // Formules de départ créées avec la base.
+        cleanUp();
         bearer = candidateBearer();
         plan = read(call(json(post(PLANS), plan("Mensuel", 30, "1000", true)), bearerFor(Roles.ADMIN_COMMERCIAL))
                 .andExpect(status().isCreated()), "$.id");
@@ -244,7 +247,7 @@ class PremiumIT extends IntegrationTest {
 
     private ResultActions purchase(String price) throws Exception {
         return call(json(post(PREMIUM + "/payments"),
-                "{\"planId\": \"" + plan + "\", \"price\": " + price + "}"), bearer);
+                "{\"planId\": \"" + plan + "\", \"price\": " + price + ", \"method\": \"MOOV_MONEY\"}"), bearer);
     }
 
     private Purchase buy() throws Exception {
@@ -255,6 +258,21 @@ class PremiumIT extends IntegrationTest {
     private void complete(Purchase purchase, State state, String reference, String amount, String currency) {
         provider.complete(purchase.url.substring(purchase.url.lastIndexOf('/') + 1),
                 new Transaction(state, reference, amount == null ? null : new BigDecimal(amount), currency));
+    }
+
+    @Test
+    @DisplayName("Le moyen de paiement est obligatoire, choisi dans la liste publique, et gardé avec le paiement")
+    void asksForMethod() throws Exception {
+        mvc.perform(get("/api/v1/public/premium/payment-methods")).andExpect(status().isOk())
+                .andExpect(jsonPath("$", contains("ORANGE_MONEY", "MOOV_MONEY", "CORIS_MONEY")));
+        for (String method : List.of("", ", \"method\": \"CHEQUE\"")) {
+            call(json(post(PREMIUM + "/payments"),
+                    "{\"planId\": \"" + plan + "\", \"price\": 1000" + method + "}"), bearer)
+                    .andExpect(status().isBadRequest());
+        }
+        Purchase purchase = buy();
+        assertThat(jdbc.queryForObject("select method from payment where reference = ?", String.class,
+                purchase.reference)).isEqualTo("MOOV_MONEY");
     }
 
     private ResultActions notifyPayment(Purchase purchase) throws Exception {

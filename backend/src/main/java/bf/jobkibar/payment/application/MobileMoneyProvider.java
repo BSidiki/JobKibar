@@ -1,5 +1,7 @@
 package bf.jobkibar.payment.application;
 
+import bf.jobkibar.payment.domain.PaymentMethod;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.http.HttpHeaders;
 
@@ -11,6 +13,9 @@ public interface MobileMoneyProvider {
 
     /** Nom court et définitif, enregistré avec chaque paiement et présent dans l'adresse de notification. */
     String code();
+
+    /** Moyens de paiement acceptés, dans l'ordre où les proposer. */
+    List<PaymentMethod> methods();
 
     /** Crée la transaction chez le prestataire et renvoie la page où le client paie. */
     Checkout open(PaymentOrder order);

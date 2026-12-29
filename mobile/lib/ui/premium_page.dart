@@ -26,69 +26,132 @@ class _PremiumPageState extends State<PremiumPage> {
   late Future<PremiumStatus> _status = widget.account.premium();
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.premium)),
-      body: SafeArea(
-        child: FutureBuilder(
-          future: _status,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final status = snapshot.data;
-            if (status == null) {
-              final error = snapshot.error;
-              return FailureView(
-                failure: error is ApiException
-                    ? error.failure
-                    : ApiFailure.server,
-                onRetry: () => setState(() {
-                  _status = widget.account.premium();
-                }),
-              );
-            }
-            return ListView(
+  Widget build(BuildContext context) => Scaffold(
+    // Le titre de la page est le nom de l'offre, sous la couronne.
+    appBar: AppBar(toolbarHeight: 48),
+    body: SafeArea(
+      child: FutureBuilder(
+        future: _status,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final status = snapshot.data;
+          if (status == null) {
+            final error = snapshot.error;
+            return FailureView(
+              failure: error is ApiException
+                  ? error.failure
+                  : ApiFailure.server,
+              onRetry: () => setState(() {
+                _status = widget.account.premium();
+              }),
+            );
+          }
+          return _buildContent(AppLocalizations.of(context), status);
+        },
+      ),
+    ),
+  );
+
+  Widget _buildContent(AppLocalizations l10n, PremiumStatus status) {
+    final theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      children: [
+        const Center(
+          child: JkIcon(
+            JkIcons.bigCrown,
+            filled: true,
+            size: 84,
+            color: JobKibarColors.gold,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Semantics(header: true, child: const _PremiumTitle()),
+        const SizedBox(height: 8),
+        Text(
+          l10n.premiumTagline,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 24),
+        for (final benefit in [
+          l10n.premiumAlerts,
+          l10n.premiumSearches,
+          l10n.premiumNoAds,
+        ])
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 7, 0, 7),
+            child: Row(
               children: [
-                ListTile(
-                  leading: const JkIcon(
-                    JkIcons.crown,
-                    filled: true,
-                    size: 30,
-                    color: JobKibarColors.gold,
-                  ),
-                  title: Text(switch (status.until) {
-                    final until? => l10n.premiumUntil(formatDate(l10n, until)),
-                    null => l10n.premiumNone,
-                  }),
-                  subtitle: status.until == null && status.onSale
-                      ? Text(l10n.premiumWhere)
-                      : null,
+                const JkIcon(
+                  JkIcons.check,
+                  filled: true,
+                  size: 30,
+                  color: JobKibarColors.verified,
                 ),
-                const Divider(height: 1),
-                for (final benefit in [
-                  l10n.premiumNoAds,
-                  l10n.premiumSearches,
-                  l10n.premiumAlerts,
-                ])
-                  ListTile(
-                    leading: const JkIcon(
-                      JkIcons.check,
-                      filled: true,
-                      color: JobKibarColors.verified,
-                    ),
-                    title: Text(benefit),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(l10n.premiumFree),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(benefit, style: theme.textTheme.bodyLarge),
                 ),
               ],
-            );
-          },
+            ),
+          ),
+        const SizedBox(height: 22),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: JobKibarColors.selected,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: JobKibarColors.gold, width: 1.5),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(switch (status.until) {
+                final until? => l10n.premiumUntil(formatDate(l10n, until)),
+                null => l10n.premiumNone,
+              }, style: theme.textTheme.titleMedium),
+              if (status.until == null && status.onSale) ...[
+                const SizedBox(height: 6),
+                Text(l10n.premiumWhere),
+              ],
+            ],
+          ),
         ),
-      ),
+        const SizedBox(height: 18),
+        Text(l10n.premiumFree, style: theme.textTheme.bodySmall),
+      ],
     );
   }
+}
+
+/// « JobKibar Premium » aux couleurs du logo.
+class _PremiumTitle extends StatelessWidget {
+  const _PremiumTitle();
+
+  @override
+  Widget build(BuildContext context) => const FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: 'Job'),
+          TextSpan(
+            text: 'Kibar',
+            style: TextStyle(color: JobKibarColors.red),
+          ),
+          TextSpan(text: ' Premium'),
+        ],
+      ),
+      style: TextStyle(
+        fontFamily: 'Montserrat',
+        fontWeight: FontWeight.w700,
+        fontSize: 29,
+        letterSpacing: -.5,
+        color: JobKibarColors.primary,
+      ),
+    ),
+  );
 }

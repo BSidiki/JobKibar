@@ -42,6 +42,12 @@ public record NoticeSearchCriteria(
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate deadlineFrom,
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate deadlineTo) {
 
+    /** Tous les avis de cet organisme. */
+    public static NoticeSearchCriteria ofOrganization(UUID organizationId) {
+        return new NoticeSearchCriteria(
+                null, null, null, null, null, organizationId, null, null, null, null, null, null);
+    }
+
     Specification<RecruitmentNotice> toSpecification() {
         return Specification.allOf(
                 matchesKeywords(q),
