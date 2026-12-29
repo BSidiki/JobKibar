@@ -42,6 +42,13 @@ export const routes: Routes = [
               import('./notices/notice-detail-page').then((m) => m.NoticeDetailPage),
           },
           {
+            path: ':id/traduction',
+            title: "Traduire l'avis",
+            canDeactivate: [confirmUnsavedChanges],
+            loadComponent: () =>
+              import('./notices/translation-form-page').then((m) => m.TranslationFormPage),
+          },
+          {
             path: ':id/modifier',
             title: "Modifier l'avis",
             canDeactivate: [confirmUnsavedChanges],

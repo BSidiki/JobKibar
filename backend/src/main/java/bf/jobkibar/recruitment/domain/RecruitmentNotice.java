@@ -15,11 +15,13 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.util.DigestUtils;
 
 /** Avis de recrutement. La base impose elle aussi la complétude et la validation avant publication. */
 @Entity
@@ -130,6 +132,18 @@ public class RecruitmentNotice extends AuditableEntity {
         this.educationLevel = content.educationLevel();
         this.locality = content.locality();
         this.applicationUrl = content.applicationUrl();
+    }
+
+    /**
+     * Empreinte du titre, du texte et de la langue, ou {@code null} si l'un d'eux manque. Même calcul que la fonction
+     * PostgreSQL {@code notice_fingerprint}.
+     */
+    public String originalFingerprint() {
+        if (description == null || language == null) {
+            return null;
+        }
+        return DigestUtils.md5DigestAsHex(
+                (language + "\n" + title + "\n" + description).getBytes(StandardCharsets.UTF_8));
     }
 
     /** Champs exigés avant toute vérification et encore absents. */

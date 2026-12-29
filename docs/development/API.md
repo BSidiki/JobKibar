@@ -26,6 +26,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/admin/notices/{id}/transitions` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/notices/{id}/history` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/notices/{id}/duplicates` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET, PUT | `/api/v1/admin/notices/{id}/translation` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/reports` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST | `/api/v1/admin/reports/handling` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, POST, PUT | `/api/v1/admin/users`, `/{id}` | SUPER_ADMIN |
@@ -176,7 +177,7 @@ Filtres combinables de `GET /api/v1/public/notices`, également acceptés par `/
 
 | Paramètre | Rôle |
 |---|---|
-| `q` | Mots-clés, tous exigés : titre, description, localité, nom ou sigle de l'organisme |
+| `q` | Mots-clés, tous exigés : titre, description, localité, traduction publique, nom ou sigle de l'organisme |
 | `country`, `category` | Codes, répétables : `country=BF&country=ML`. Sans pays : tous |
 | `type` | Type d'avis, répétable |
 | `organizationId` | Identifiant, à chercher avec `/api/v1/public/organizations?q=` |
@@ -188,6 +189,42 @@ Filtres combinables de `GET /api/v1/public/notices`, également acceptés par `/
 
 Les textes sont comparés sans tenir compte de la casse ni des accents. Tris publics : `publishedAt` (par défaut, du plus
 récent au plus ancien), `publicationDate`, `deadline`, `title`.
+
+## Traductions
+
+Un avis a au plus une traduction, dans l'autre langue (`FR` ou `EN`). Elle s'ajoute à l'original, qui n'est jamais modifié.
+Aucun texte n'est traduit automatiquement.
+
+`GET /api/v1/admin/notices/{id}/translation` répond toujours 200 pour un avis existant. `state` vaut :
+
+| `state` | Sens | Visible du public |
+|---|---|---|
+| `ABSENTE` | Pas encore traduit | Non |
+| `A_VERIFIER` | Enregistrée sans relecture | Non |
+| `VERIFIEE` | Comparée avec l'original par un administrateur | Oui, si l'avis est public |
+| `PERIMEE` | Le titre, le texte ou la langue de l'original a changé depuis | Non |
+
+`PUT` sur la même adresse enregistre le texte :
+
+```json
+{
+  "title": "Recruitment of nurses",
+  "description": "Full translated text",
+  "verified": true,
+  "originalFingerprint": "...",
+  "version": null
+}
+```
+
+- `verified` : `true` si l'auteur a comparé ce texte avec l'original. Une modification envoyée avec `false` masque la
+  traduction au public.
+- `originalFingerprint` et `version` : renvoyer les valeurs lues. 409 si l'original ou la traduction a changé depuis.
+- Possible à tout statut sauf ARCHIVE, sans suspendre l'avis ; 409 si le texte ou la langue de l'avis manque
+  (`editable` vaut alors `false`).
+
+Dans la consultation publique, `translation` est `null` ou contient `language`, `title` et, sur la fiche d'un avis,
+`description`. Les champs `title`, `description` et `language` restent toujours ceux de l'original : un client qui
+affiche la traduction doit le dire et laisser accès à l'original.
 
 ## Signalements
 

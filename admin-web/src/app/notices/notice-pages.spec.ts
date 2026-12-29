@@ -6,10 +6,11 @@ import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Notice } from '../core/models';
+import { Notice, Translation } from '../core/models';
 import { NoticeDetailPage } from './notice-detail-page';
 import { NoticeFormPage } from './notice-form-page';
 import { NoticeListPage } from './notice-list-page';
+import { TranslationFormPage } from './translation-form-page';
 
 registerLocaleData(localeFr);
 
@@ -63,6 +64,28 @@ const inReview: Notice = {
   allowedActions: ['VALIDATE', 'REJECT', 'RETURN_TO_DRAFT'],
 };
 
+const untranslated: Translation = {
+  state: 'ABSENTE',
+  editable: true,
+  language: 'EN',
+  title: null,
+  description: null,
+  originalFingerprint: 'empreinte',
+  version: null,
+  verifiedByName: null,
+  verifiedAt: null,
+  updatedAt: null,
+};
+const verified: Translation = {
+  ...untranslated,
+  state: 'VERIFIEE',
+  title: 'Nurses',
+  description: '<i>Translated</i> text',
+  version: 2,
+  verifiedByName: 'Awa Traoré',
+  verifiedAt: '2026-12-28T10:00:00Z',
+};
+
 describe('Pages des avis', () => {
   let backend: HttpTestingController;
   let harness: RouterTestingHarness;
@@ -82,6 +105,7 @@ describe('Pages des avis', () => {
             { path: 'avis/nouveau', component: NoticeFormPage },
             { path: 'avis/:id', component: NoticeDetailPage },
             { path: 'avis/:id/modifier', component: NoticeFormPage },
+            { path: 'avis/:id/traduction', component: TranslationFormPage },
           ],
           withComponentInputBinding(),
         ),
@@ -250,5 +274,72 @@ describe('Pages des avis', () => {
     expect(body).toMatchObject({ collectionAuthorized: false, organizationId: null, active: true });
     expect(root().querySelector('dialog')).toBeNull();
     expect(root().querySelector<HTMLInputElement>('#sourceId')!.value).toBe('Journal');
+  });
+
+  it("présente la traduction à part, sans l'interpréter ni remplacer l'original", async () => {
+    await open('/avis/n1');
+    await reply('GET', `${URL}/n1`, { ...draft, status: 'PUBLIE' });
+    await reply('GET', `${URL}/n1/translation`, verified);
+    expect(root().querySelector('h1')?.textContent).toBe('Infirmiers');
+    const section = root().querySelector('app-notice-translation')!;
+    expect(section.textContent).toContain('Relue par Awa Traoré');
+    expect(section.querySelector('.description')?.textContent).toBe('<i>Translated</i> text');
+    expect(section.querySelector('a')?.getAttribute('href')).toBe('/avis/n1/traduction');
+  });
+
+  it("ne propose pas de traduire un avis qui ne s'y prête pas", async () => {
+    await open('/avis/n1');
+    await reply('GET', `${URL}/n1`, { ...draft, description: null });
+    await reply('GET', `${URL}/n1/translation`, { ...untranslated, editable: false });
+    expect(root().querySelector('app-notice-translation a')).toBeNull();
+  });
+
+  const openTranslation = async (translation: Translation) => {
+    await harness.navigateByUrl('/avis/n1/traduction');
+    await reply('GET', `${URL}/n1/translation`, translation);
+    await reply('GET', `${URL}/n1`, draft);
+  };
+
+  it("enregistre une traduction sans la dire relue tant que ce n'est pas confirmé", async () => {
+    await openTranslation(untranslated);
+    expect(root().querySelector('.original')?.textContent).toContain('<b>Texte</b> original');
+    type('#title', ' Nurses ');
+    await click('Enregistrer la traduction');
+    backend.expectNone((request) => request.method === 'PUT');
+    expect(root().querySelector('#description-error')?.textContent).toContain('obligatoire');
+
+    type('#description', 'Text');
+    await click('Enregistrer la traduction');
+    const { body } = await reply('PUT', `${URL}/n1/translation`, verified);
+    expect(body).toEqual({
+      title: 'Nurses',
+      description: 'Text',
+      verified: false,
+      originalFingerprint: 'empreinte',
+      version: null,
+    });
+  });
+
+  it('demande une nouvelle relecture à chaque modification et garde la saisie en cas de conflit', async () => {
+    await openTranslation(verified);
+    const box = root().querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    expect(box.checked).toBe(false);
+    box.click();
+    type('#title', 'Registered nurses');
+    await click('Enregistrer la traduction');
+    const conflict = { code: 'CONFLICT', detail: 'Le texte original a changé.', errors: [] };
+    const { body } = await reply('PUT', `${URL}/n1/translation`, conflict, 409);
+    expect(body).toMatchObject({ verified: true, version: 2 });
+    expect(root().textContent).toContain('Le texte original a changé.');
+    expect(root().querySelector<HTMLInputElement>('#title')!.value).toBe('Registered nurses');
+
+    // Recharger relit aussi l'original, et la relecture reste à refaire.
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await click('Recharger la version enregistrée');
+    await reply('GET', `${URL}/n1/translation`, { ...verified, state: 'PERIMEE' });
+    await reply('GET', `${URL}/n1`, { ...draft, title: 'Infirmiers diplômés' });
+    expect(root().querySelector('.original')?.textContent).toContain('Infirmiers diplômés');
+    expect(root().querySelector('.warning')?.textContent).toContain('a changé');
+    expect(root().querySelector<HTMLInputElement>('input[type=checkbox]')!.checked).toBe(false);
   });
 });

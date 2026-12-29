@@ -24,6 +24,9 @@ class NoticeCard extends StatelessWidget {
       null => country,
     };
     final type = notice.type;
+    final translated = notice.isTranslatedInto(l10n.localeName)
+        ? notice.translatedTitle
+        : null;
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
@@ -41,7 +44,7 @@ class NoticeCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                notice.title,
+                translated?.title ?? notice.title,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -49,6 +52,10 @@ class NoticeCard extends StatelessWidget {
                   height: 1.3,
                 ),
               ),
+              if (translated != null) ...[
+                const SizedBox(height: 2),
+                Text(titleTranslatedLabel(l10n, notice.language), style: muted),
+              ],
               const SizedBox(height: 4),
               Text(
                 notice.organization.label,

@@ -32,6 +32,8 @@ simulée (`mobile/test/fake_api.dart`).
 - **Informations absentes** : une donnée que la source ne communique pas n'est pas affichée. Seule l'absence de date
   limite est dite explicitement.
 - **Texte de l'avis** : affiché tel quel, avec sa langue d'origine, sans interpréter de balise.
+- **Traduction** : affichée d'abord si elle est dans la langue de l'application et que l'original ne l'est pas. Elle est
+  toujours annoncée comme telle, et un bouton mène au texte d'origine.
 - **Date limite** : le jour même est inclus, en UTC, comme sur le serveur. Elle est mise en évidence les sept derniers jours.
 - **Liens** : ouverts dans le navigateur du téléphone, en `http` ou `https` seulement.
 - **Erreurs** : l'application traduit elle-même les échecs ; elle n'affiche pas les messages du serveur, rédigés en français.
@@ -41,5 +43,5 @@ simulée (`mobile/test/fake_api.dart`).
 
 ## Restes
 
-Documents PDF, traductions des avis, comptes candidats, Premium, publicités et notifications.
+Documents PDF, comptes candidats, Premium, publicités et notifications.
 Avant Google Play : clé de publication, conservée hors de Git.

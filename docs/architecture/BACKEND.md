@@ -29,7 +29,8 @@ Package racine : `bf.jobkibar`.
 | `recruitment` | Avis : saisie, vérification, publication, expiration, historique, consultation publique |
 | `collection` | Dépôt de brouillons par un collecteur externe, sur les sources autorisées (voir [COLLECTION.md](../development/COLLECTION.md)) |
 | `moderation` | Signalements anonymes d'informations incorrectes et leur traitement |
-| `document`, `translation`, `notification`, `subscription`, `payment`, `advertising`, `reporting`, `common.storage` | Réservés : seulement un `package-info.java` décrivant leur rôle |
+| `translation` | Traduction d'un avis dans l'autre langue, relue par un administrateur |
+| `document`, `notification`, `subscription`, `payment`, `advertising`, `reporting`, `common.storage` | Réservés : seulement un `package-info.java` décrivant leur rôle |
 
 ### Couches d'un module
 
@@ -57,6 +58,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V6__add_notice_collection` | Provenance des avis collectés, fonction `url_key`, unicité d'une offre collectée |
 | `V7__add_account_administration` | Mot de passe provisoire, version des jetons, `app_user_event` |
 | `V8__create_notice_report` | `notice_report` |
+| `V9__create_notice_translation` | `notice_translation`, empreinte de l'original et recherche dans la traduction publique |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -137,6 +139,15 @@ visiteur n'est enregistré ; l'adresse sert seulement au compteur en mémoire de
 seuil large car les opérateurs mobiles partagent une adresse entre beaucoup d'abonnés). Un avis accepte au plus 20
 signalements à traiter. Les réserves indiquées pour les tentatives de connexion valent aussi ici.
 
+## Traductions
+
+Une traduction porte l'empreinte du titre, du texte et de la langue de l'original. Si l'un d'eux change, elle n'est plus
+servie ni cherchée, sans qu'aucun code ait à l'invalider. L'empreinte est calculée à deux endroits, qui doivent rester
+identiques : `RecruitmentNotice.originalFingerprint()` et la fonction PostgreSQL `notice_fingerprint`.
+
+`recruitment` ne dépend pas de `translation` : il déclare l'interface `VerifiedTranslations`, que ce module fournit. Seule la
+recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregistrement figure dans l'historique de l'avis.
+
 ## Erreurs
 
 `GlobalExceptionHandler` traduit toutes les erreurs, y compris celles des filtres de sécurité, au format
@@ -149,6 +160,5 @@ signalements à traiter. Les réserves indiquées pour les tentatives de connexi
   sans le détail des champs modifiés ; les comptes ont le leur, avec les anciennes et nouvelles valeurs ; les référentiels n'ont que leurs dates de création et de modification.
 - Conservation du document original d'un avis : elle attend le choix du fournisseur S3. D'ici là, seul le lien
   `source_url` permet de retrouver l'original.
-- Traductions des avis : le texte original est servi avec sa langue.
 - Configuration CORS : inutile tant que l'administration est servie sur la même origine que l'API (voir
   [ADMIN_WEB.md](ADMIN_WEB.md)).
