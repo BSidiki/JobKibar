@@ -54,11 +54,13 @@ simulée (`mobile/test/fake_api.dart`).
   et la page le dit : figées, elles videraient la recherche avec le temps. Toucher une recherche la relance.
 - **Alertes** : par e-mail, dans la langue de l'application lors du dernier réglage. Tant que l'adresse n'est pas vérifiée,
   « Mes recherches » explique qu'elles attendent et propose de la vérifier.
+- **Premium** : l'application montre l'état de l'abonnement, donné par le serveur, et dit qu'il se prend sur le site. Ne jamais y
+  mettre de prix, de bouton ni de lien d'achat : Google Play impose alors sa propre facturation.
 - **Réseau** : une version de production exige une adresse HTTPS. HTTP n'est accepté que dans les versions `debug` et
   `profile`.
 
 ## Restes
 
-Premium, publicités et notifications sur le téléphone.
+Publicités, masquées pour les abonnés Premium, et notifications sur le téléphone.
 Avant Google Play : clé de publication, conservée hors de Git ; page web de demande de suppression de compte et politique de
 confidentialité, exigées pour toute application qui crée des comptes.

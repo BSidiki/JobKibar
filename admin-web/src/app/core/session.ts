@@ -6,6 +6,7 @@ import { TokenResponse, User } from './models';
 const STORAGE_KEY = 'jobkibar.admin.session';
 const LOCK_NAME = 'jobkibar.admin.refresh';
 const NOTICE_ROLES = ['SUPER_ADMIN', 'ADMIN_RECRUITMENT'];
+const PREMIUM_ROLES = ['SUPER_ADMIN', 'ADMIN_COMMERCIAL'];
 const ACCOUNT_ROLES = ['SUPER_ADMIN'];
 
 /**
@@ -23,6 +24,7 @@ export class Session {
   readonly accessToken = computed(() => this.tokens()?.accessToken ?? null);
   /** Confort d'affichage seulement : c'est le backend qui contrôle les droits. */
   readonly canManageNotices = computed(() => this.hasRole(NOTICE_ROLES));
+  readonly canManagePremium = computed(() => this.hasRole(PREMIUM_ROLES));
   readonly canManageAccounts = computed(() => this.hasRole(ACCOUNT_ROLES));
   readonly mustChangePassword = computed(() => this.user()?.mustChangePassword ?? false);
 

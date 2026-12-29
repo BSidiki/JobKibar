@@ -56,7 +56,7 @@ public class CandidateSavedSearchController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Enregistrer une recherche",
-            description = "Au moins un critère. 10 recherches au plus. Les alertes ne partent qu'à une adresse vérifiée.")
+            description = "Au moins un critère. 10 recherches au plus, 30 avec Premium. Les alertes ne partent qu'à une adresse vérifiée.")
     public SavedSearchResponse create(@Valid @RequestBody SavedSearchRequest request,
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
         return service.create(candidate(token), request);

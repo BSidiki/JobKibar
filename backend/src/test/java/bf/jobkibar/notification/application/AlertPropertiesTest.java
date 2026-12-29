@@ -24,6 +24,6 @@ class AlertPropertiesTest {
     }
 
     private static AlertProperties properties(String url) {
-        return new AlertProperties(url, 200, Duration.ofHours(20));
+        return new AlertProperties(url, 200, Duration.ofHours(20), Duration.ofHours(4));
     }
 }

@@ -266,3 +266,17 @@ export interface ReportHandling {
   outcome: Exclude<ReportStatus, 'A_TRAITER'>;
   comment: string | null;
 }
+
+export interface PremiumPlanRequest {
+  nameFr: string;
+  nameEn: string;
+  durationDays: number;
+  /** Francs CFA, sans centimes. */
+  price: number;
+  active: boolean;
+}
+
+export interface PremiumPlan extends PremiumPlanRequest {
+  id: string;
+  currency: string;
+}

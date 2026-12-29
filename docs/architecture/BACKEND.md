@@ -33,7 +33,9 @@ Package racine : `bf.jobkibar`.
 | `document`, `common.storage` | PDF joints aux avis : contrôle, métadonnées, stockage S3 |
 | `translation` | Traduction d'un avis dans l'autre langue, relue par un administrateur |
 | `notification` | Recherches enregistrées et alertes par e-mail |
-| `subscription`, `payment`, `advertising`, `reporting` | Réservés : seulement un `package-info.java` décrivant leur rôle |
+| `subscription` | Formules Premium et périodes achetées ; seul juge de l'accès Premium |
+| `payment` | Paiements, prestataires Mobile Money et simulateur |
+| `advertising`, `reporting` | Réservés : seulement un `package-info.java` décrivant leur rôle |
 
 ### Couches d'un module
 
@@ -66,6 +68,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V11__add_candidate_accounts` | Sorte de compte, reprise d'un renouvellement, `favorite_notice` |
 | `V12__add_email_codes` | Date de vérification de l'adresse, `email_code` |
 | `V13__add_saved_searches` | `saved_search`, `alert_recipient`, `alerted_notice` |
+| `V15__add_premium` | `premium_plan`, `payment`, `premium_subscription` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -85,7 +88,8 @@ Ne jamais modifier une migration déjà appliquée sur un environnement partagé
 
 Trois chaînes de filtres, sans session ni cookie :
 
-1. **Routes publiques** : `/api/v1/health`, `/api/v1/auth/**`, `/api/v1/public/**`, `/actuator/health`, Swagger.
+1. **Routes publiques** : `/api/v1/health`, `/api/v1/auth/**`, `/api/v1/public/**`, la page `/premium/`,
+   `/actuator/health`, Swagger.
    L'en-tête `Authorization` y est ignoré, pour qu'un jeton périmé ne bloque pas la consultation.
 2. **Collecte** : `/api/v1/collection/**` n'accepte que la clé `JOBKIBAR_COLLECTOR_KEY`. Cette clé n'ouvre aucune autre
    route et les jetons des administrateurs n'ouvrent pas celle-ci. Elle ne correspond ni à un compte ni à un rôle.
@@ -101,6 +105,7 @@ Une nouvelle route est donc protégée par défaut. Seuls les avis au statut PUB
 | Pays | Lecture et écriture | Lecture | Aucun |
 | Catégories, organismes, sources, avis, signalements | Lecture et écriture | Lecture et écriture | Aucun |
 | Comptes administrateurs | Lecture et écriture | Aucun | Aucun |
+| Formules Premium | Lecture et écriture | Aucun | Lecture et écriture |
 
 Un candidat n'accède qu'à `/api/v1/candidate/**` et à son mot de passe ; un administrateur n'accède pas à cet espace.
 
@@ -160,7 +165,8 @@ les autres passages rattrapent un arrêt du serveur ou une panne du fournisseur.
 - La clé du lien d'arrêt ne permet que de couper les alertes. Ouvrir le lien ne suffit pas, car des messageries visitent les
   liens pour les analyser. Sans `JOBKIBAR_PUBLIC_URL`, ce lien serait impossible : aucune alerte ne part.
 - Prévu pour une seule instance de l'API : deux enverraient les alertes en double.
-- Les recherches enregistrées et les alertes sont gratuites tant que les options Premium ne sont pas décidées.
+- Un abonné Premium est servi toutes les 4 heures au plus (`jobkibar.alerts.premium-interval`), dans la même plage horaire et la
+  même limite quotidienne d'envois ; les autres, une fois par jour.
 
 ### Mots de passe
 
@@ -217,6 +223,44 @@ identiques : `RecruitmentNotice.originalFingerprint()` et la fonction PostgreSQL
 `recruitment` ne dépend pas de `translation` : il déclare l'interface `VerifiedTranslations`, que ce module fournit. Seule la
 recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregistrement figure dans l'historique de l'avis.
 
+## Premium et paiement
+
+`subscription` vend, `payment` encaisse et ignore ce qui est vendu : il prévient par l'interface `PaymentConfirmation`.
+`PremiumAccess` répond à la seule question utile aux autres modules : ce candidat est-il Premium maintenant ?
+
+- Un abonnement est une période, sans tâche d'expiration ni renouvellement automatique : passé `ends_at`, l'accès cesse de
+  lui-même. Un nouvel achat prolonge la période en cours.
+- Durée et prix sont copiés à l'achat : modifier une formule ne change rien aux achats passés. Le client renvoie le prix qu'il a
+  affiché, et l'API refuse s'il a changé.
+- La page `/premium/` (`resources/static/premium`) est servie par l'API, sans dépendance ni script en ligne. L'application ne
+  montre ni prix, ni bouton, ni lien d'achat (voir [MOBILE.md](MOBILE.md)).
+
+### Ce qui confirme un paiement
+
+Uniquement la réponse du prestataire à `MobileMoneyProvider.check`, si la référence, le montant et la devise sont ceux que
+l'API a enregistrés. Une notification, même authentique, ne fait que déclencher cette vérification.
+
+| Statut | Sens |
+|---|---|
+| `EN_ATTENTE` | Aucune réponse définitive : Premium reste fermé |
+| `CONFIRME` | Vérifié chez le prestataire. Définitif |
+| `ECHOUE`, `EXPIRE` | Refusé, ou sans issue après 24 heures |
+
+- La ligne du paiement est verrouillée pendant la confirmation : une notification répétée ou simultanée n'ouvre pas deux périodes.
+- `PaymentJob` revérifie toutes les deux minutes les paiements en attente : une notification perdue ne prive personne de son achat.
+- Une confirmation arrivée après un échec ou une expiration est acceptée, car la personne a payé.
+- Le paiement survit à la suppression du compte, sans lien avec la personne. S'il est confirmé ensuite, le journal le signale
+  « à rembourser ». Un montant différent y est signalé aussi et n'ouvre rien.
+
+### Ajouter un prestataire
+
+1. Écrire un composant Spring qui implémente `MobileMoneyProvider`. Ses clés viennent de variables d'environnement.
+2. Donner son `code()` à `JOBKIBAR_PAYMENT_PROVIDER`. Vide, les achats sont fermés (503) et le reste fonctionne.
+3. Garder l'ancien composant tant que ses paiements ne sont pas tous terminés : chacun reste suivi par celui qui l'a ouvert.
+
+Le prestataire `simulateur` n'existe qu'avec les profils `dev` et `test` : en production, l'API refuse de démarrer si on le
+demande.
+
 ## Erreurs
 
 `GlobalExceptionHandler` traduit toutes les erreurs, y compris celles des filtres de sécurité, au format
@@ -224,6 +268,8 @@ recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregist
 
 ## Pas encore en place
 
+- Prestataire Mobile Money réel : seul le simulateur existe. Liste des paiements, remboursements et abonnements offerts dans
+  l'administration.
 - Notifications push par Firebase, prévues par `DECISIONS.md` : les alertes ne partent que par e-mail.
 - Limitation du nombre de requêtes sur la consultation publique, téléchargement des PDF compris.
 - Journal d'audit général (principe 10 de `DECISIONS.md`). Les avis ont leur historique (auteur, action, motif, date),

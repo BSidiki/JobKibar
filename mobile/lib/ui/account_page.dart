@@ -4,6 +4,7 @@ import '../data/account_controller.dart';
 import '../l10n/app_localizations.dart';
 import 'account_form.dart';
 import 'email_code_pages.dart';
+import 'premium_page.dart';
 
 /// Compte connecté : mot de passe, déconnexion et suppression.
 class AccountPage extends StatelessWidget {
@@ -56,6 +57,15 @@ class AccountPage extends StatelessWidget {
                       l10n.emailVerified,
                     ),
                   ),
+                ListTile(
+                  leading: const Icon(Icons.workspace_premium_outlined),
+                  title: Text(l10n.premium),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PremiumPage(account: account),
+                    ),
+                  ),
+                ),
                 ListTile(
                   leading: const Icon(Icons.password),
                   title: Text(l10n.passwordChange),

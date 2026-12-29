@@ -45,6 +45,7 @@ $octets = New-Object byte[] 32
 | `JOBKIBAR_MAIL_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_FROM` | Envoi d'e-mails ; `_HOST` vide : aucun e-mail |
 | `JOBKIBAR_PUBLIC_URL` | Adresse du lien d'arrêt des alertes ; inutile en local, où elle vaut `http://localhost:PORT` |
 | `JOBKIBAR_ALERTS_DAILY_LIMIT` | E-mails d'alerte par jour ; 200 par défaut, sans effet en local |
+| `JOBKIBAR_PAYMENT_PROVIDER` | Prestataire de paiement ; inutile en local, où le simulateur est actif |
 | `JOBKIBAR_JWT_SECRET` | Clé de signature, 32 caractères au moins |
 | `JOBKIBAR_JWT_ACCESS_TTL`, `JOBKIBAR_JWT_REFRESH_TTL` | Durées de vie des jetons (`PT15M`, `P7D`) |
 | `JOBKIBAR_JWT_CANDIDATE_REFRESH_TTL` | Durée de la session d'un candidat, prolongée à chaque usage (`P90D`) |
@@ -144,6 +145,15 @@ npm.cmd start
 
 Ouvrir <http://localhost:4200> et se connecter avec le compte administrateur. Si l'API n'utilise pas le port 8080,
 l'indiquer avant `npm.cmd start` : `$env:JOBKIBAR_SERVER_PORT = "8081"`.
+
+### Essayer Premium
+
+1. Dans l'administration, page **Premium**, créer une formule en vente.
+2. Ouvrir <http://localhost:8080/premium/> et se connecter avec un compte candidat, créé dans l'application.
+3. Choisir la formule, puis l'issue du paiement sur la page du simulateur. Aucun argent ne circule.
+
+L'application affiche ensuite l'abonnement dans **Mon compte**. Sur ce poste, les abonnés reçoivent leurs alertes dans la minute,
+comme les autres.
 
 ## 8. Tests
 

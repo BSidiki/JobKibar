@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'api_client.dart';
 import 'models.dart';
 import 'notice_query.dart';
+import 'premium_status.dart';
 import 'saved_search.dart';
 import 'session_store.dart';
 
@@ -158,6 +159,8 @@ class AccountController extends ChangeNotifier {
     } while (page.hasNext);
     return all;
   }
+
+  Future<PremiumStatus> premium() => _authorized(_api.premium);
 
   Future<List<SavedSearch>> savedSearches() => _authorized(_api.savedSearches);
 

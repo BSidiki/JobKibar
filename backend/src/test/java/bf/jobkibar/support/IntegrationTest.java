@@ -40,6 +40,8 @@ public abstract class IntegrationTest {
     protected static final String ADMIN_EMAIL = "admin@test.jobkibar";
     protected static final String ADMIN_PASSWORD = "mot-de-passe-de-test";
 
+    private static int candidates;
+
     private final List<UUID> insertedNotices = new ArrayList<>();
 
     @Autowired
@@ -131,9 +133,28 @@ public abstract class IntegrationTest {
                 "{\"email\": \"" + email + "\", \"password\": \"" + password + "\"}"));
     }
 
+    /** Chaque inscription vient d'une adresse IP différente : leur nombre par adresse est limité. */
     protected String candidateBearer() throws Exception {
-        return "Bearer " + read(register(UUID.randomUUID() + "@test.jobkibar", ADMIN_PASSWORD)
-                .andExpect(status().isCreated()), "$.accessToken");
+        String address = "10." + (candidates >> 16 & 255) + "." + (candidates >> 8 & 255) + "." + (candidates++ & 255);
+        return "Bearer " + read(mvc.perform(json(post("/api/v1/auth/candidate/register"),
+                "{\"email\": \"" + UUID.randomUUID() + "@test.jobkibar\", \"password\": \"" + ADMIN_PASSWORD + "\"}")
+                .with(request -> {
+                    request.setRemoteAddr(address);
+                    return request;
+                })).andExpect(status().isCreated()), "$.accessToken");
+    }
+
+    /** Ouvre directement un abonnement en cours pour ce candidat. */
+    protected void makePremium(String candidateEmail) {
+        jdbc.update("""
+                with plan as (insert into premium_plan (name_fr, name_en, duration_days, price, active)
+                        values ('Test', 'Test', 30, 1000, false) returning id),
+                    buyer as (select id from app_user where email = ? and account_type = 'CANDIDATE'),
+                    paid as (insert into payment (reference, user_id, amount, currency, provider, status, confirmed_at)
+                        select ?, id, 1000, 'XOF', 'test', 'CONFIRME', now() from buyer returning id)
+                insert into premium_subscription (user_id, plan_id, payment_id, duration_days, starts_at, ends_at)
+                select buyer.id, plan.id, paid.id, 30, now(), now() + interval '30 days' from buyer, plan, paid
+                """, candidateEmail, "T" + UUID.randomUUID().toString().substring(0, 20));
     }
 
     protected static void assertUnauthenticated(ResultActions result) throws Exception {

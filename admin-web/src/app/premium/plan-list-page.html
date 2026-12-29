@@ -1,0 +1,79 @@
+<div class="page-head">
+  <h1>Premium</h1>
+  <button type="button" class="button primary" (click)="creating.set(true)">
+    Nouvelle formule
+  </button>
+</div>
+<p class="muted">
+  Formules proposées aux candidats sur la page d'achat du site. Elles n'y apparaissent que si le
+  paiement est ouvert.
+</p>
+
+@if (loadError(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="plans.reload()">Réessayer</button></div>
+  </div>
+} @else if (plans.hasValue()) {
+  @if (plans.value().content.length) {
+    <div class="list" [attr.aria-busy]="plans.isLoading()">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Formule</th>
+            <th scope="col">Durée</th>
+            <th scope="col">Prix</th>
+            <th scope="col">État</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (plan of plans.value().content; track plan.id) {
+            <tr>
+              <td class="title">
+                <span class="name">{{ plan.nameFr }}</span>
+                <span class="muted">{{ plan.nameEn }}</span>
+              </td>
+              <td data-label="Durée">
+                {{ plan.durationDays }} {{ plan.durationDays > 1 ? 'jours' : 'jour' }}
+              </td>
+              <td data-label="Prix">{{ plan.price | number }} FCFA</td>
+              <td data-label="État">{{ plan.active ? 'En vente' : 'Retirée' }}</td>
+              <td class="actions">
+                <button
+                  type="button"
+                  class="button quiet"
+                  [attr.aria-label]="'Modifier ' + plan.nameFr"
+                  (click)="editing.set(plan)"
+                >
+                  Modifier
+                </button>
+                <button
+                  type="button"
+                  class="button quiet"
+                  [attr.aria-label]="
+                    (plan.active ? 'Retirer de la vente ' : 'Remettre en vente ') + plan.nameFr
+                  "
+                  [disabled]="pending()"
+                  (click)="setActive(plan, !plan.active)"
+                >
+                  {{ plan.active ? 'Retirer de la vente' : 'Remettre en vente' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="card empty"><p>Aucune formule pour le moment.</p></div>
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}
+
+@if (creating()) {
+  <app-plan-dialog (saved)="onSaved($event)" (closed)="closeForm()" />
+} @else if (editing(); as plan) {
+  <app-plan-dialog [plan]="plan" (saved)="onSaved($event)" (closed)="closeForm()" />
+}

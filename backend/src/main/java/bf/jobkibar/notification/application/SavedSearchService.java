@@ -7,6 +7,7 @@ import bf.jobkibar.notification.domain.SavedSearch;
 import bf.jobkibar.notification.infrastructure.AlertRecipientRepository;
 import bf.jobkibar.notification.infrastructure.SavedSearchRepository;
 import bf.jobkibar.reference.application.ReferenceLookup;
+import bf.jobkibar.subscription.application.PremiumAccess;
 import java.time.Clock;
 import java.util.List;
 import java.util.Set;
@@ -23,19 +24,22 @@ import org.springframework.util.StringUtils;
 public class SavedSearchService {
 
     static final int MAX_SEARCHES = 10;
+    static final int MAX_PREMIUM_SEARCHES = 30;
 
     private static final Set<String> SORTABLE = Set.of("createdAt", "name");
 
     private final SavedSearchRepository searches;
     private final AlertRecipientRepository recipients;
     private final ReferenceLookup references;
+    private final PremiumAccess premium;
     private final Clock clock;
 
     SavedSearchService(SavedSearchRepository searches, AlertRecipientRepository recipients,
-            ReferenceLookup references, Clock clock) {
+            ReferenceLookup references, PremiumAccess premium, Clock clock) {
         this.searches = searches;
         this.recipients = recipients;
         this.references = references;
+        this.premium = premium;
         this.clock = clock;
     }
 
@@ -56,8 +60,10 @@ public class SavedSearchService {
             throw ApiException.invalid(List.of(
                     new FieldViolation("q", "NoCriteria", "Choisissez au moins un critère de recherche.")));
         }
-        if (searches.countByUserId(userId) >= MAX_SEARCHES) {
-            throw ApiException.conflict("Vous avez déjà " + MAX_SEARCHES
+        // Après la fin de l'abonnement, les recherches en trop restent, mais aucune ne s'ajoute.
+        int limit = premium.isPremium(userId) ? MAX_PREMIUM_SEARCHES : MAX_SEARCHES;
+        if (searches.countByUserId(userId) >= limit) {
+            throw ApiException.conflict("Vous avez déjà " + limit
                     + " recherches enregistrées. Supprimez-en une avant d'en ajouter une autre.");
         }
         search.setAlert(request.alertEnabled(), clock.instant());

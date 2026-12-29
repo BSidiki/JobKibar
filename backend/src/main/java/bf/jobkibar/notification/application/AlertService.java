@@ -9,6 +9,7 @@ import bf.jobkibar.notification.infrastructure.SavedSearchRepository;
 import bf.jobkibar.recruitment.application.NoticeSearchCriteria;
 import bf.jobkibar.recruitment.application.PublicNoticeService;
 import bf.jobkibar.recruitment.application.PublicNoticeSummary;
+import bf.jobkibar.subscription.application.PremiumAccess;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -42,18 +43,20 @@ public class AlertService {
     private final AlertRecipientRepository recipients;
     private final PublicNoticeService notices;
     private final UserDirectory users;
+    private final PremiumAccess premium;
     private final Mailer mailer;
     private final AlertProperties properties;
     private final TransactionTemplate transaction;
     private final Clock clock;
 
     AlertService(SavedSearchRepository searches, AlertRecipientRepository recipients, PublicNoticeService notices,
-            UserDirectory users, Mailer mailer, AlertProperties properties, TransactionTemplate transaction,
-            Clock clock) {
+            UserDirectory users, PremiumAccess premium, Mailer mailer, AlertProperties properties,
+            TransactionTemplate transaction, Clock clock) {
         this.searches = searches;
         this.recipients = recipients;
         this.notices = notices;
         this.users = users;
+        this.premium = premium;
         this.mailer = mailer;
         this.properties = properties;
         this.transaction = transaction;
@@ -74,10 +77,10 @@ public class AlertService {
         Instant start = clock.instant();
         Instant previousPeriod = start.minus(properties.interval());
         recipients.forgetAlertedBefore(start.minus(NOVELTY));
-        long allowance = properties.dailyLimit() - recipients.countByLastSentAtAfter(previousPeriod);
+        long allowance = properties.dailyLimit() - recipients.countSentAfter(previousPeriod);
         int sent = 0;
         int failures = 0;
-        for (AlertRecipient recipient : recipients.findDue(previousPeriod)) {
+        for (AlertRecipient recipient : due(start)) {
             UUID userId = recipient.getUserId();
             // Pas encore vérifiée, l'adresse le sera peut-être d'ici au prochain passage.
             Optional<String> email = users.verifiedCandidateEmail(userId);
@@ -108,6 +111,18 @@ public class AlertService {
             }
         }
         return sent;
+    }
+
+    /** Un abonné Premium revient plus souvent. Ceux qui attendent le plus restent servis en premier. */
+    private List<AlertRecipient> due(Instant now) {
+        Instant previousPeriod = now.minus(properties.interval());
+        List<AlertRecipient> candidates = recipients.findDue(now.minus(properties.premiumInterval()));
+        Set<UUID> subscribers = premium.premiumAmong(candidates.stream().map(AlertRecipient::getUserId).toList());
+        return candidates.stream()
+                .filter(recipient -> recipient.getLastCheckedAt() == null
+                        || !recipient.getLastCheckedAt().isAfter(previousPeriod)
+                        || subscribers.contains(recipient.getUserId()))
+                .toList();
     }
 
     private AlertDigest digestFor(UUID userId) {

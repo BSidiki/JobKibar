@@ -67,6 +67,7 @@ Les modules doivent communiquer par des services/interfaces métier. Éviter les
 | Modèle économique | Freemium |
 | Publicités | AdMob + campagnes directes dès la V1 |
 | Premium | Sans publicité, alertes/recherches avancées |
+| Vente de Premium | Sur le site web de JobKibar, pas dans l'application (décidé le 29/12/2026) |
 | Paiement | Agrégateur Mobile Money couvrant les trois pays |
 | Langues | Français et anglais |
 | Stockage | Objet S3-compatible |

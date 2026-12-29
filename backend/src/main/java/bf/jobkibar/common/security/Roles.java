@@ -15,6 +15,9 @@ public final class Roles {
     public static final String CAN_MANAGE_RECRUITMENT =
             "hasAnyRole('" + SUPER_ADMIN + "', '" + ADMIN_RECRUITMENT + "')";
 
+    public static final String CAN_MANAGE_PREMIUM =
+            "hasAnyRole('" + SUPER_ADMIN + "', '" + ADMIN_COMMERCIAL + "')";
+
     public static final String IS_CANDIDATE = "hasRole('" + CANDIDATE + "')";
 
     private Roles() {

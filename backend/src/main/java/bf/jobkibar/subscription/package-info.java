@@ -1,4 +1,4 @@
 /**
- * Formules et périodes Premium. Réservé (phase 4).
+ * Formules et périodes Premium.
  */
 package bf.jobkibar.subscription;

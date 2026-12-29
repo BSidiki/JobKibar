@@ -15,6 +15,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `accounts` | Comptes administrateurs, réservés au SUPER_ADMIN |
 | `documents` | PDF d'un avis : ajout, retrait, téléchargement |
 | `reports` | Liste des signalements, et leur traitement sur la page d'un avis |
+| `premium` | Formules Premium, réservées au SUPER_ADMIN et à l'ADMIN_COMMERCIAL |
 | `references` | Listes, ajout, modification et désactivation des organismes et des sources |
 
 ## Écrans
@@ -29,6 +30,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/avis/:id/traduction` | Saisie de la traduction à côté du texte original |
 | `/signalements` | Signalements des visiteurs, d'abord ceux à traiter ; leur nombre est affiché dans le menu |
 | `/organismes`, `/sources` | Recherche, filtres, ajout, modification, désactivation et réactivation |
+| `/formules` | Formules Premium : prix, durée, mise en vente. `/premium` est la page d'achat des candidats, sur la même origine |
 | `/comptes`, `/comptes/:id` | Comptes : création, rôles, mot de passe provisoire, désactivation, historique |
 | `/mon-compte` | Changement de son mot de passe ; seule page ouverte tant qu'il est provisoire |
 

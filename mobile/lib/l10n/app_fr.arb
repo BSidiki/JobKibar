@@ -167,7 +167,7 @@
   "searchAlertUnverified": "Vérifiez votre adresse e-mail pour recevoir vos alertes.",
   "searchesNone": "Aucune recherche enregistrée",
   "searchesNoneHint": "Lancez une recherche, puis touchez « Enregistrer la recherche ».",
-  "searchesFull": "Vous avez atteint 10 recherches enregistrées. Supprimez-en une pour en ajouter une autre.",
+  "searchesFull": "Vous avez atteint votre nombre maximal de recherches enregistrées. Supprimez-en une pour en ajouter une autre.",
   "searchDelete": "Supprimer",
   "searchDeleteQuestion": "Supprimer cette recherche ?",
   "cancel": "Annuler",
@@ -236,7 +236,22 @@
   "codeTooSoon": "Un code vient d’être envoyé. Attendez une minute avant d’en demander un autre ; 5 codes au plus par jour.",
   "signOut": "Se déconnecter",
   "accountDelete": "Supprimer mon compte",
-  "accountDeleteInfo": "Votre adresse e-mail, vos favoris et vos recherches seront effacés immédiatement et ne pourront pas être rétablis. Une copie peut rester jusqu’à 12 mois dans nos sauvegardes.",
+  "accountDeleteInfo": "Votre adresse e-mail, vos favoris, vos recherches et votre éventuel abonnement Premium seront effacés immédiatement et ne pourront pas être rétablis. Une copie peut rester jusqu’à 12 mois dans nos sauvegardes.",
   "accountDeleted": "Votre compte a été supprimé.",
+  "premium": "Premium",
+  "premiumUntil": "Vous êtes Premium jusqu’au {date}.",
+  "@premiumUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumNone": "Vous n’avez pas d’abonnement Premium.",
+  "premiumWhere": "Premium s’achète sur le site web de JobKibar, avec ce même compte.",
+  "premiumNoAds": "Aucune publicité dans l’application",
+  "premiumSearches": "30 recherches enregistrées au lieu de 10",
+  "premiumAlerts": "Alertes par e-mail plusieurs fois par jour au lieu d’une",
+  "premiumFree": "La consultation des avis, la recherche et les documents restent gratuits pour tous.",
   "configurationError": "Adresse de l’API absente ou invalide. L’application doit être construite avec JOBKIBAR_API_URL."
 }

@@ -3,22 +3,31 @@
 </a>
 <header>
   <div class="bar">
-    <a class="brand" routerLink="/avis">JobKibar <span>Administration</span></a>
-    @if (session.canManageNotices()) {
+    <a class="brand" routerLink="/">JobKibar <span>Administration</span></a>
+    @if (session.canManageNotices() || session.canManagePremium()) {
       <nav aria-label="Navigation principale">
-        <a routerLink="/avis" routerLinkActive="current" ariaCurrentWhenActive="page">Avis</a>
-        <a routerLink="/signalements" routerLinkActive="current" ariaCurrentWhenActive="page"
-          >Signalements
-          @if (pendingReports(); as count) {
-            <span class="count" [attr.aria-label]="count + ' à traiter'" role="img">{{
-              count
-            }}</span>
-          }
-        </a>
-        <a routerLink="/organismes" routerLinkActive="current" ariaCurrentWhenActive="page"
-          >Organismes</a
-        >
-        <a routerLink="/sources" routerLinkActive="current" ariaCurrentWhenActive="page">Sources</a>
+        @if (session.canManageNotices()) {
+          <a routerLink="/avis" routerLinkActive="current" ariaCurrentWhenActive="page">Avis</a>
+          <a routerLink="/signalements" routerLinkActive="current" ariaCurrentWhenActive="page"
+            >Signalements
+            @if (pendingReports(); as count) {
+              <span class="count" [attr.aria-label]="count + ' à traiter'" role="img">{{
+                count
+              }}</span>
+            }
+          </a>
+          <a routerLink="/organismes" routerLinkActive="current" ariaCurrentWhenActive="page"
+            >Organismes</a
+          >
+          <a routerLink="/sources" routerLinkActive="current" ariaCurrentWhenActive="page"
+            >Sources</a
+          >
+        }
+        @if (session.canManagePremium()) {
+          <a routerLink="/formules" routerLinkActive="current" ariaCurrentWhenActive="page"
+            >Premium</a
+          >
+        }
         @if (session.canManageAccounts()) {
           <a routerLink="/comptes" routerLinkActive="current" ariaCurrentWhenActive="page"
             >Comptes</a

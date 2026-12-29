@@ -25,7 +25,10 @@ public interface AlertRecipientRepository extends JpaRepository<AlertRecipient, 
             + "order by r.lastCheckedAt asc nulls first, r.userId")
     List<AlertRecipient> findDue(Instant before);
 
-    long countByLastSentAtAfter(Instant since);
+    /** E-mails d'alerte partis depuis cette date. Les avis d'un même e-mail portent la même heure d'envoi. */
+    @Query(nativeQuery = true,
+            value = "select count(distinct (user_id, sent_at)) from alerted_notice where sent_at > :since")
+    long countSentAfter(Instant since);
 
     @Transactional
     @Modifying

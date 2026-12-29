@@ -461,7 +461,9 @@ void main() {
       await tap(tester, find.text('Recevoir un code'));
       expect(find.byType(TextFormField), findsOneWidget);
       await tap(tester, find.byType(BackButton));
-      await tap(tester, find.text('Supprimer mon compte'));
+      final delete = find.text('Supprimer mon compte');
+      await tester.scrollUntilVisible(delete, 100);
+      await tap(tester, delete);
       expect(find.byType(TextFormField), findsOneWidget);
       await tap(tester, find.byType(BackButton));
       await tap(tester, find.text('Se déconnecter'));

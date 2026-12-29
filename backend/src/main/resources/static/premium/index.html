@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobKibar Premium</title>
+<link rel="stylesheet" href="premium.css">
+<script src="premium.js" defer></script>
+</head>
+<body>
+<header>
+  <strong>JobKibar</strong>
+  <button type="button" id="language" class="link"></button>
+</header>
+<main>
+  <h1 data-text="title"></h1>
+  <p data-text="intro"></p>
+  <ul>
+    <li data-text="noAds"></li>
+    <li data-text="searches"></li>
+    <li data-text="alerts"></li>
+  </ul>
+  <p class="muted" data-text="free"></p>
+
+  <p id="message" role="status" hidden></p>
+
+  <form id="sign-in" hidden>
+    <h2 data-text="signIn"></h2>
+    <p data-text="signInInfo"></p>
+    <label><span data-text="email"></span>
+      <input name="email" type="email" autocomplete="username" required></label>
+    <label><span data-text="password"></span>
+      <input name="password" type="password" autocomplete="current-password" required></label>
+    <button data-text="signInAction"></button>
+  </form>
+
+  <section id="account" hidden>
+    <p><span id="email"></span> <button type="button" id="sign-out" class="link" data-text="signOut"></button></p>
+    <p id="status"></p>
+    <div id="plans"></div>
+    <p class="muted" id="terms" data-text="terms"></p>
+  </section>
+</main>
+<noscript>Cette page a besoin de JavaScript. / This page needs JavaScript.</noscript>
+</body>
+</html>
