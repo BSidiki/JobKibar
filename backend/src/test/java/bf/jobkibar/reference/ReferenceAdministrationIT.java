@@ -129,6 +129,10 @@ class ReferenceAdministrationIT extends IntegrationTest {
         call(get(ORGANIZATIONS).param("active", "false")).andExpect(jsonPath("$.content[*].id", contains(id)));
         call(get(ORGANIZATIONS).param("active", "true")).andExpect(jsonPath("$.content[*].id", not(hasItem(id))));
         send(put(ORGANIZATIONS + "/" + id), created).andExpect(jsonPath("$.active").value(true));
+        send(put(ORGANIZATIONS + "/" + id), created.replace("\"active\"", "\"sector\": \"ONG\", \"active\""))
+                .andExpect(jsonPath("$.sector").value("ONG"));
+        send(put(ORGANIZATIONS + "/" + id), created.replace("\"active\"", "\"sector\": \"AUTRE\", \"active\""))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

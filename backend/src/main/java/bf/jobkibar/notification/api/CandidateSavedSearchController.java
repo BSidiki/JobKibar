@@ -3,6 +3,7 @@ package bf.jobkibar.notification.api;
 import bf.jobkibar.common.api.PageResponse;
 import bf.jobkibar.common.config.OpenApiConfig;
 import bf.jobkibar.common.security.Roles;
+import bf.jobkibar.notification.application.CandidateNews;
 import bf.jobkibar.notification.application.SavedSearchRequest;
 import bf.jobkibar.notification.application.SavedSearchResponse;
 import bf.jobkibar.notification.application.SavedSearchService;
@@ -51,6 +52,21 @@ public class CandidateSavedSearchController {
             Pageable pageable,
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
         return PageResponse.of(service.list(candidate(token), pageable));
+    }
+
+    @GetMapping("/news")
+    @Operation(summary = "Lire les nouveaux avis qui répondent à ses alertes",
+            description = "Avis parus depuis l'enregistrement de chaque recherche, 30 jours au plus. "
+                    + "« unseen » compte ceux parus depuis la dernière ouverture.")
+    public CandidateNews news(@Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
+        return service.news(candidate(token));
+    }
+
+    @PostMapping("/news/seen")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Marquer les nouveautés comme vues")
+    public void markNewsSeen(@Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
+        service.markNewsSeen(candidate(token));
     }
 
     @PostMapping

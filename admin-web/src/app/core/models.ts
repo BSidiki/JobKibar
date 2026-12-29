@@ -71,7 +71,7 @@ export const NOTICE_STATUSES = [
 ] as const;
 export type NoticeStatus = (typeof NOTICE_STATUSES)[number];
 
-export const NOTICE_TYPES = ['CDI', 'CDD', 'STAGE', 'CONCOURS', 'CONSULTANCE'] as const;
+export const NOTICE_TYPES = ['CDI', 'CDD', 'STAGE', 'CONCOURS', 'CONSULTANCE', 'BOURSE'] as const;
 export type NoticeType = (typeof NOTICE_TYPES)[number];
 
 export type NoticeLanguage = 'FR' | 'EN';
@@ -193,6 +193,15 @@ export interface Reference {
   active: boolean;
 }
 
+export const ORGANIZATION_SECTORS = [
+  'ADMINISTRATION',
+  'ENTREPRISE_PUBLIQUE',
+  'ENTREPRISE_PRIVEE',
+  'ONG',
+  'ORGANISATION_INTERNATIONALE',
+] as const;
+export type OrganizationSector = (typeof ORGANIZATION_SECTORS)[number];
+
 export interface Organization {
   id: string;
   name: string;
@@ -200,6 +209,7 @@ export interface Organization {
   countryId: string | null;
   countryCode: string | null;
   websiteUrl: string | null;
+  sector: OrganizationSector | null;
   active: boolean;
 }
 
@@ -208,6 +218,7 @@ export interface OrganizationRequest {
   acronym: string | null;
   countryId: string | null;
   websiteUrl: string | null;
+  sector: OrganizationSector | null;
   active: boolean;
 }
 

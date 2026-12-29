@@ -4,6 +4,7 @@ import bf.jobkibar.common.config.OpenApiConfig;
 import bf.jobkibar.common.security.Roles;
 import bf.jobkibar.identity.application.AccountDeletionRequest;
 import bf.jobkibar.identity.application.CandidateAccountService;
+import bf.jobkibar.identity.application.CandidateNameRequest;
 import bf.jobkibar.identity.application.EmailCodeService;
 import bf.jobkibar.identity.application.VerificationCodeRequest;
 import bf.jobkibar.identity.application.VerificationRequest;
@@ -19,6 +20,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -37,6 +39,14 @@ public class CandidateAccountController {
     public CandidateAccountController(CandidateAccountService service, EmailCodeService codes) {
         this.service = service;
         this.codes = codes;
+    }
+
+    @PutMapping("/name")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Donner, changer ou effacer son prénom")
+    public void rename(@Valid @RequestBody CandidateNameRequest request,
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
+        service.rename(UUID.fromString(token.getSubject()), request);
     }
 
     @PostMapping("/email-verification/request")

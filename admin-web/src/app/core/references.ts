@@ -83,8 +83,8 @@ export class References {
     return this.http
       .get<Organization>(`${ORGANIZATIONS_URL}/${id}`)
       .pipe(
-        switchMap(({ name, acronym, countryId, websiteUrl }) =>
-          this.saveOrganization({ name, acronym, countryId, websiteUrl, active }, id),
+        switchMap(({ name, acronym, countryId, websiteUrl, sector }) =>
+          this.saveOrganization({ name, acronym, countryId, websiteUrl, sector, active }, id),
         ),
       );
   }

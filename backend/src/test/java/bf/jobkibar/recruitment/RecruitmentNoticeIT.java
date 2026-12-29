@@ -240,9 +240,56 @@ class RecruitmentNoticeIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Un niveau est reconnu sous ses écritures courantes, sans confondre Bac et Bac+3")
+    void recognizesEducationLevels() throws Exception {
+        Map<String, String> ids = new HashMap<>();
+        for (String level : new String[] {"Baccalauréat", "BAC + 3 minimum", "Licence en droit", "BEPC ou CAP",
+                "Bac+5, Master", "BTS"}) {
+            Map<String, Object> notice = complete("Poste " + level);
+            notice.put("educationLevel", level);
+            ids.put(level, published(notice));
+        }
+        assertFound("educationLevel=BAC", ids.get("Baccalauréat"));
+        assertFound("educationLevel=BAC2", ids.get("BTS"));
+        assertFound("educationLevel=LICENCE", ids.get("BAC + 3 minimum"), ids.get("Licence en droit"));
+        assertFound("educationLevel=MASTER", ids.get("Bac+5, Master"));
+        assertFound("educationLevel=BEPC", ids.get("BEPC ou CAP"));
+        assertFound("educationLevel=CAP_BEP", ids.get("BEPC ou CAP"));
+        assertFound("educationLevel=DOCTORAT");
+        assertFound("educationLevel=en droit", ids.get("Licence en droit"));
+    }
+
+    @Test
+    @DisplayName("Bourses, secteur de l'organisme, et tri par pertinence")
+    void filtersBySectorAndRanks() throws Exception {
+        Map<String, Object> grant = complete("Études en agronomie");
+        grant.put("type", "BOURSE");
+        grant.put("description", "Bourse ouverte aux comptables.");
+        String scholarship = published(grant);
+        String accountant = published(complete("Comptable"));
+        assertFound("type=BOURSE", scholarship);
+
+        assertFound("sector=ADMINISTRATION");
+        jdbc.update("update organization set sector = 'ADMINISTRATION' where id = ?::uuid", organizationId.toString());
+        assertFound("sector=ADMINISTRATION&sector=ONG", scholarship, accountant);
+        assertFound("sector=ONG");
+
+        // Sans tri par pertinence, le plus ancien mis en ligne resterait dernier.
+        jdbc.update("update recruitment_notice set published_at = published_at - interval '1 day' where id = ?::uuid",
+                accountant);
+        mvc.perform(get(PUBLIC).param("q", "comptable"))
+                .andExpect(jsonPath("$.content[*].id", contains(scholarship, accountant)));
+        mvc.perform(get(PUBLIC).param("q", "comptable").param("sort", "relevance").param("size", "1"))
+                .andExpect(jsonPath("$.content[*].id", contains(accountant)))
+                .andExpect(jsonPath("$.totalElements").value(2));
+        mvc.perform(get(PUBLIC).param("sort", "relevance"))
+                .andExpect(jsonPath("$.content[*].id", contains(scholarship, accountant)));
+    }
+
+    @Test
     void rejectsInvalidSearch() throws Exception {
         for (String query : new String[] {"sort=validatedBy", "sort=searchText", "publishedFrom=hier",
-                "type=INCONNU", "organizationId=x", "q=" + "a".repeat(101)}) {
+                "type=INCONNU", "sector=INCONNU", "organizationId=x", "q=" + "a".repeat(101)}) {
             String[] parts = query.split("=");
             mvc.perform(get(PUBLIC).param(parts[0], parts[1])).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))

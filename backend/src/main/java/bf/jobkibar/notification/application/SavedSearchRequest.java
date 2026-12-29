@@ -1,6 +1,7 @@
 package bf.jobkibar.notification.application;
 
 import bf.jobkibar.recruitment.domain.NoticeType;
+import bf.jobkibar.reference.domain.OrganizationSector;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -21,6 +22,7 @@ public record SavedSearchRequest(
         @Size(max = 50) List<@NotNull String> country,
         @Size(max = 50) List<@NotNull String> category,
         @Size(max = 50) List<@NotNull NoticeType> type,
+        @Size(max = 50) List<@NotNull OrganizationSector> sector,
         UUID organizationId,
         @Size(max = 100) String educationLevel,
         @Size(max = 100) String locality) {

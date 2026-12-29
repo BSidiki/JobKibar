@@ -30,6 +30,10 @@ public class AlertRecipient {
     @Column(name = "last_sent_at")
     private Instant lastSentAt;
 
+    /** Dernière ouverture des nouveautés dans l'application. */
+    @Column(name = "news_seen_at")
+    private Instant newsSeenAt;
+
     protected AlertRecipient() {
     }
 
@@ -43,6 +47,10 @@ public class AlertRecipient {
 
     public Instant getLastCheckedAt() {
         return lastCheckedAt;
+    }
+
+    public Instant getNewsSeenAt() {
+        return newsSeenAt;
     }
 
     public UUID getUnsubscribeKey() {

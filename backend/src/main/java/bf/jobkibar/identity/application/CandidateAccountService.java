@@ -1,6 +1,7 @@
 package bf.jobkibar.identity.application;
 
 import bf.jobkibar.common.exception.ApiException;
+import bf.jobkibar.common.exception.ErrorCode;
 import bf.jobkibar.identity.domain.AccountType;
 import bf.jobkibar.identity.domain.AppUser;
 import bf.jobkibar.identity.infrastructure.AppUserRepository;
@@ -34,9 +35,15 @@ public class CandidateAccountService {
         if (users.existsByTypeAndEmail(AccountType.CANDIDATE, AppUser.normalizeEmail(request.email()))) {
             throw ApiException.conflict("Un compte existe déjà avec cette adresse e-mail.");
         }
-        AppUser user = users.saveAndFlush(
-                AppUser.candidate(request.email(), passwordEncoder.encode(request.password())));
+        AppUser user = users.saveAndFlush(AppUser.candidate(
+                request.email(), passwordEncoder.encode(request.password()), request.fullName()));
         return authService.openSession(user);
+    }
+
+    @Transactional
+    public void rename(UUID userId, CandidateNameRequest request) {
+        users.findAndLock(userId).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED))
+                .introduce(request.fullName());
     }
 
     /** Efface définitivement le compte, ses sessions et tout ce qui lui est rattaché. */

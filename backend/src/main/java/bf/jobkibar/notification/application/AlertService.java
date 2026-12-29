@@ -158,9 +158,9 @@ public class AlertService {
         });
     }
 
-    private static NoticeSearchCriteria criteriaOf(SavedSearch search) {
+    static NoticeSearchCriteria criteriaOf(SavedSearch search) {
         return new NoticeSearchCriteria(search.getKeywords(), search.getCountries(), search.getCategories(),
-                search.getTypes(), search.getOrganization() == null ? null : search.getOrganization().getId(),
-                search.getEducationLevel(), search.getLocality(), null, null, null, null);
+                search.getTypes(), search.getSectors(),
+                search.getOrganization() == null ? null : search.getOrganization().getId(), search.getEducationLevel(), search.getLocality(), null, null, null, null);
     }
 }

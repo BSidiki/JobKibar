@@ -11,11 +11,12 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { toApiError } from '../core/api-error';
-import { Organization } from '../core/models';
+import { ORGANIZATION_SECTORS, Organization, OrganizationSector } from '../core/models';
 import { References, selectable } from '../core/references';
 import { FieldError } from '../shared/field-error';
 import { applyServerErrors, focusFirstError, notBlank, textOrNull, webUrl } from '../shared/forms';
 import { Modal } from '../shared/modal';
+import { SECTOR_LABELS } from './labels';
 
 /** Ajout d'un organisme, ou modification si `organization` est donné. */
 @Component({
@@ -57,6 +58,18 @@ import { Modal } from '../shared/modal';
           ><app-field-error [control]="fields.countryId" />
         </div>
         <div class="field">
+          <label for="org-sector">Secteur d’activité</label
+          ><select id="org-sector" formControlName="sector">
+            <option [ngValue]="null">Non renseigné</option>
+            @for (sector of sectors; track sector) {
+              <option [ngValue]="sector">{{ sectorLabels[sector] }}</option>
+            }</select
+          ><app-field-error [control]="fields.sector" />
+          <p class="hint">
+            Sans secteur, ses avis n’apparaissent pas quand un candidat filtre par secteur.
+          </p>
+        </div>
+        <div class="field">
           <label for="org-websiteUrl">Site web (facultatif)</label
           ><input
             id="org-websiteUrl"
@@ -86,7 +99,7 @@ import { Modal } from '../shared/modal';
       display: grid;
       gap: 1rem;
     }
-    form > .hint {
+    .hint {
       margin: 0;
       color: var(--muted);
       font-size: 0.875rem;
@@ -106,11 +119,14 @@ export class OrganizationDialog implements OnInit {
     acronym: ['', Validators.maxLength(30)],
     websiteUrl: ['', [webUrl, Validators.maxLength(500)]],
     countryId: [null as string | null],
+    sector: [null as OrganizationSector | null],
   });
   protected readonly fields = this.form.controls;
   protected readonly countries = computed(() =>
     selectable(this.references.countries(), this.organization()?.countryId),
   );
+  protected readonly sectors = ORGANIZATION_SECTORS;
+  protected readonly sectorLabels = SECTOR_LABELS;
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -122,6 +138,7 @@ export class OrganizationDialog implements OnInit {
         acronym: organization.acronym ?? '',
         websiteUrl: organization.websiteUrl ?? '',
         countryId: organization.countryId,
+        sector: organization.sector,
       });
     }
   }
@@ -148,6 +165,7 @@ export class OrganizationDialog implements OnInit {
               acronym: textOrNull(value.acronym),
               countryId: value.countryId,
               websiteUrl: textOrNull(value.websiteUrl),
+              sector: value.sector,
               active: current?.active ?? true,
             },
             current?.id,

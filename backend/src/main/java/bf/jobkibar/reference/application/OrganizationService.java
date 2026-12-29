@@ -60,7 +60,7 @@ public class OrganizationService {
         Country country = findCountry(request.countryId());
         requireUnique(request, null);
         Organization created = organizations.saveAndFlush(new Organization(
-                request.name(), request.acronym(), country, request.websiteUrl(), request.active()));
+                request.name(), request.acronym(), country, request.websiteUrl(), request.sector(), request.active()));
         audit.created(AuditSubject.ORGANIZATION, created.getId(), created.getName(), valuesOf(created), actorId);
         return OrganizationResponse.of(created);
     }
@@ -71,7 +71,8 @@ public class OrganizationService {
         Country country = findCountry(request.countryId());
         requireUnique(request, id);
         Map<String, String> before = valuesOf(organization);
-        organization.update(request.name(), request.acronym(), country, request.websiteUrl(), request.active());
+        organization.update(request.name(), request.acronym(), country, request.websiteUrl(), request.sector(),
+                request.active());
         organizations.saveAndFlush(organization);
         audit.updated(AuditSubject.ORGANIZATION, id, organization.getName(), before, valuesOf(organization), actorId);
         return OrganizationResponse.of(organization);
@@ -84,6 +85,7 @@ public class OrganizationService {
         values.put("Sigle", organization.getAcronym());
         values.put("Pays", organization.getCountry() == null ? null : organization.getCountry().getNameFr());
         values.put("Site web", organization.getWebsiteUrl());
+        values.put("Secteur", organization.getSector() == null ? null : organization.getSector().name());
         values.put("Actif", organization.isActive() ? "oui" : "non");
         return values;
     }
