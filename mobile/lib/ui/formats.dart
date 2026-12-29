@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../data/candidacy.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 
@@ -14,6 +15,15 @@ String noticeTypeLabel(AppLocalizations l10n, NoticeType type) =>
       NoticeType.concours => l10n.typeConcours,
       NoticeType.consultance => l10n.typeConsultance,
       NoticeType.bourse => l10n.typeBourse,
+    };
+
+String candidacyStatusLabel(AppLocalizations l10n, CandidacyStatus status) =>
+    switch (status) {
+      CandidacyStatus.toSend => l10n.candidacyToSend,
+      CandidacyStatus.sent => l10n.candidacySent,
+      CandidacyStatus.interview => l10n.candidacyInterview,
+      CandidacyStatus.accepted => l10n.candidacyAccepted,
+      CandidacyStatus.refused => l10n.candidacyRefused,
     };
 
 String sectorLabel(AppLocalizations l10n, OrganizationSector sector) =>

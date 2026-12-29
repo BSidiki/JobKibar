@@ -25,6 +25,8 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET, PUT | `/api/v1/candidate/notifications/settings` | Candidat |
 | GET, POST | `/api/v1/candidate/saved-searches` | Candidat |
 | PUT, DELETE | `/api/v1/candidate/saved-searches/{id}` | Candidat |
+| GET | `/api/v1/candidate/applications` | Candidat |
+| PUT, DELETE | `/api/v1/candidate/applications/{noticeId}` | Candidat ; `PUT` pour un abonné Premium |
 | GET | `/api/v1/candidate/premium` | Candidat |
 | POST | `/api/v1/candidate/premium/payments` | Candidat |
 | GET | `/api/v1/candidate/premium/payments/{reference}` | Candidat : ses paiements |
@@ -177,6 +179,25 @@ Seul un avis publié et ouvert peut être ajouté (404 sinon), dans la limite de
 `availability` vaut `OUVERT`, `EXPIRE` (résumé seulement : la fiche n'est plus servie) ou `RETIRE` (`notice` est `null`).
 
 Les organismes se suivent de la même façon sous `/organizations`, dans la limite de 50 (409).
+
+### Suivi des candidatures
+
+`GET /api/v1/candidate/applications` renvoie toutes les candidatures, de la plus récemment modifiée à la plus ancienne. `editable` est
+vrai pendant un abonnement Premium, et `open` tant que la fiche de l'avis peut s'ouvrir :
+
+```json
+{"editable": true, "applications": [{"noticeId": "...", "title": "...", "organizationName": "...", "open": true,
+ "status": "ENTRETIEN", "sentOn": "2026-12-20", "interviewOn": "2027-01-08", "answeredOn": null, "note": null}]}
+```
+
+`PUT .../{noticeId}` avec `{"status": "ENVOYEE", "date": "2026-12-20", "note": null}` commence le suivi ou change son étape :
+`A_ENVOYER` (sans date), `ENVOYEE`, `ENTRETIEN`, `ACCEPTEE` ou `REFUSEE`. Réponse 204, ou :
+
+- 403, code `PREMIUM_REQUIRED`, sans abonnement en cours ;
+- 400 si la date manque, ou si elle est future pour une autre étape que `ENTRETIEN` ;
+- 404 si l'avis n'est pas public et n'était pas encore suivi, 409 au-delà de 300 candidatures.
+
+`DELETE` répond toujours 204.
 
 ### Notifications
 

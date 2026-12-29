@@ -73,6 +73,8 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
   et la page le dit : figées, elles videraient la recherche avec le temps. Toucher une recherche la relance.
 - **Alertes** : par e-mail, dans la langue de l'application lors du dernier réglage. Tant que l'adresse n'est pas vérifiée,
   « Mes alertes » explique qu'elles attendent et propose de la vérifier.
+- **Candidatures** : suivi personnel réservé à Premium, depuis une offre ou le profil. JobKibar n'envoie rien et n'apprend aucune
+  réponse : la personne note elle-même chaque étape. Après l'abonnement, elle peut encore lire et effacer son suivi.
 - **Premium** : l'application montre l'état de l'abonnement, donné par le serveur, et dit qu'il se prend sur le site. Ne jamais y
   mettre de prix, de bouton ni de lien d'achat : Google Play impose alors sa propre facturation.
   La formule et le paiement des maquettes sont donc sur la page web `/premium/`. N'annoncer que des avantages qui existent.

@@ -11,6 +11,7 @@ import '../data/notice_query.dart';
 import '../l10n/app_localizations.dart';
 import 'account_page.dart';
 import 'alert_settings_page.dart';
+import 'candidacies_page.dart';
 import 'brand/icons.dart';
 import 'brand/logo.dart';
 import 'favorites_page.dart';
@@ -106,6 +107,7 @@ class _ShellPageState extends State<ShellPage> {
           noticeId: id,
           openLink: widget.openLink,
           share: widget.share,
+          onPremium: _openPremium,
         ),
       ),
     );
@@ -159,6 +161,19 @@ class _ShellPageState extends State<ShellPage> {
     );
   }
 
+  Future<void> _openCandidacies() async {
+    if (!await _signedIn() || !mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => CandidaciesPage(
+          account: widget.account,
+          onPremium: _openPremium,
+          onNotice: _openNoticeId,
+        ),
+      ),
+    );
+  }
+
   Future<void> _refresh(NoticeListController notices) => Future.wait([
     notices.refresh(),
     widget.account.loadFavorites(),
@@ -185,6 +200,7 @@ class _ShellPageState extends State<ShellPage> {
         drawer: _Menu(
           account: widget.account,
           onSearches: _openAlertSettings,
+          onCandidacies: _openCandidacies,
           onPremium: _openPremium,
           onToggleLanguage: widget.onToggleLanguage,
           onSignIn: _signedIn,
@@ -258,6 +274,7 @@ class _ShellPageState extends State<ShellPage> {
       onBack: () => _select(_Tab.home),
       onToggleLanguage: widget.onToggleLanguage,
       onPremium: _openPremium,
+      onCandidacies: _openCandidacies,
     ),
   };
 }
@@ -350,6 +367,7 @@ class _Menu extends StatelessWidget {
   const _Menu({
     required this.account,
     required this.onSearches,
+    required this.onCandidacies,
     required this.onPremium,
     required this.onToggleLanguage,
     required this.onSignIn,
@@ -357,6 +375,7 @@ class _Menu extends StatelessWidget {
 
   final AccountController account;
   final VoidCallback onSearches;
+  final VoidCallback onCandidacies;
   final VoidCallback onPremium;
   final VoidCallback onToggleLanguage;
   final VoidCallback onSignIn;
@@ -402,6 +421,7 @@ class _Menu extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             item(JkIcons.search, l10n.searches, onSearches),
+            item(JkIcons.clipboardCheck, l10n.candidacies, onCandidacies),
             item(JkIcons.crown, l10n.premium, onPremium),
             item(JkIcons.language, l10n.changeLanguage, onToggleLanguage),
             const Divider(),

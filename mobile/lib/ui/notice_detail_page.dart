@@ -9,12 +9,14 @@ import '../l10n/app_localizations.dart';
 import 'brand/flag.dart';
 import 'brand/icons.dart';
 import 'campaign_card.dart';
+import 'candidacy_page.dart';
 import 'document_page.dart';
 import 'favorite_button.dart';
 import 'formats.dart';
 import 'links.dart';
 import 'message_view.dart';
 import 'report_page.dart';
+import 'sign_in_page.dart';
 import 'theme.dart';
 
 class NoticeDetailPage extends StatefulWidget {
@@ -25,6 +27,7 @@ class NoticeDetailPage extends StatefulWidget {
     required this.noticeId,
     required this.openLink,
     required this.share,
+    required this.onPremium,
   });
 
   final ApiClient api;
@@ -32,6 +35,7 @@ class NoticeDetailPage extends StatefulWidget {
   final String noticeId;
   final OpenLink openLink;
   final ShareText share;
+  final Future<void> Function() onPremium;
 
   @override
   State<NoticeDetailPage> createState() => _NoticeDetailPageState();
@@ -82,6 +86,23 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
         SnackBar(content: Text(AppLocalizations.of(context).reportSent)),
       );
     }
+  }
+
+  Future<void> _track(NoticeDetail notice) async {
+    final account = widget.account;
+    if (!account.signedIn && !await askToSignIn(context, account)) return;
+    if (!mounted) return;
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CandidacyPage(
+          account: account,
+          noticeId: notice.id,
+          title: notice.title,
+          organizationName: notice.organization.name,
+          onPremium: widget.onPremium,
+        ),
+      ),
+    );
   }
 
   void _read(NoticeDocument document) => Navigator.of(context).push(
@@ -139,6 +160,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
               campaigns: _campaigns,
               openLink: widget.openLink,
               onReport: _report,
+              onTrack: () => _track(notice),
               onRead: _read,
               onDownload: _download,
             )
@@ -212,6 +234,7 @@ class _NoticeBody extends StatefulWidget {
     required this.campaigns,
     required this.openLink,
     required this.onReport,
+    required this.onTrack,
     required this.onRead,
     required this.onDownload,
   });
@@ -221,6 +244,7 @@ class _NoticeBody extends StatefulWidget {
   final CampaignFeed campaigns;
   final OpenLink openLink;
   final VoidCallback onReport;
+  final VoidCallback onTrack;
   final ValueChanged<NoticeDocument> onRead;
   final ValueChanged<NoticeDocument> onDownload;
 
@@ -374,6 +398,16 @@ class _NoticeBodyState extends State<_NoticeBody> {
       for (final (label, value) in facts) _Fact(label: label, value: value),
       const SizedBox(height: 10),
       _buildFollow(),
+      const SizedBox(height: 10),
+      OutlinedButton.icon(
+        onPressed: widget.onTrack,
+        icon: const JkIcon(
+          JkIcons.clipboardCheck,
+          size: 22,
+          color: JobKibarColors.primary,
+        ),
+        label: Text(l10n.candidacyTrack),
+      ),
     ];
   }
 

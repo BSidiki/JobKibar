@@ -109,6 +109,11 @@ public class PublicNoticeService {
                 notice, documents.list(id), translations.of(List.of(notice)).get(id));
     }
 
+    /** Ceux de ces avis que le public peut consulter. */
+    public Set<UUID> visibleAmong(Collection<UUID> ids) {
+        return ids.isEmpty() ? Set.of() : notices.findVisible(ids, LocalDate.now(clock));
+    }
+
     /**
      * Les documents d'un avis ne sont lisibles que tant que l'avis l'est. N'ouvre pas de transaction : joindre le
      * stockage ne doit pas retenir une connexion à la base.

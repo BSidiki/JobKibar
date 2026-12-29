@@ -34,6 +34,7 @@ Package racine : `bf.jobkibar`.
 | `document`, `common.storage` | PDF joints aux avis : contrôle, métadonnées, stockage S3 |
 | `translation` | Traduction d'un avis dans l'autre langue, relue par un administrateur |
 | `notification` | Recherches enregistrées et alertes par e-mail |
+| `candidacy` | Suivi par un abonné Premium de ses propres candidatures |
 | `subscription` | Formules Premium et périodes achetées ; seul juge de l'accès Premium |
 | `payment` | Paiements, prestataires Mobile Money et simulateur |
 | `advertising` | Annonceurs, campagnes publicitaires vendues directement, sélection à afficher et comptage |
@@ -75,6 +76,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V16__create_advertising` | `advertiser`, `campaign`, `campaign_country`, `campaign_daily_stat` |
 | `V17__add_mobile_design_data` | Type `BOURSE`, `organization.sector`, `saved_search.sectors`, `alert_recipient.news_seen_at` |
 | `V18__add_notifications_and_plans` | `favorite_organization`, réglages des notifications, `payment.method`, quatre formules si aucune n'existe |
+| `V19__create_candidacy` | `candidacy` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -254,6 +256,15 @@ identiques : `RecruitmentNotice.originalFingerprint()` et la fonction PostgreSQL
 
 `recruitment` ne dépend pas de `translation` : il déclare l'interface `VerifiedTranslations`, que ce module fournit. Seule la
 recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregistrement figure dans l'historique de l'avis.
+
+## Suivi des candidatures
+
+- Écrire exige un abonnement en cours (403, `PREMIUM_REQUIRED`). Lire et effacer restent possibles ensuite : ce sont les notes de la
+  personne.
+- Le titre et l'organisme sont copiés au début du suivi, car un avis retiré n'est plus public. Un avis non public ne peut pas entrer
+  dans le suivi, mais une candidature déjà suivie se met toujours à jour.
+- Chaque étape garde sa date. Revenir à une étape efface les dates des suivantes.
+- Ces données appartiennent au candidat : elles ne sont ni journalisées ni visibles dans l'administration, et s'effacent avec le compte.
 
 ## Notifications dans l'application
 

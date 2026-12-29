@@ -526,5 +526,74 @@
   "settingDeadlinesInfo": "Trois jours avant la fin d’une offre favorite, puis le dernier jour.",
   "settingUpdates": "Signaler les offres mises à jour",
   "settingUpdatesInfo": "Quand une offre favorite est corrigée.",
-  "premiumTagline": "Plus d’opportunités, plus d’avantages !"
+  "premiumTagline": "Plus d’opportunités, plus d’avantages !",
+  "candidacies": "Mes candidatures",
+  "candidacy": "Ma candidature",
+  "candidacyTrack": "Suivre ma candidature",
+  "candidaciesNone": "Aucune candidature suivie",
+  "candidaciesNoneHint": "Ouvrez une offre, puis touchez « Suivre ma candidature ».",
+  "candidaciesNoneHere": "Rien dans cette rubrique.",
+  "candidaciesFull": "Vous suivez déjà 300 candidatures. Retirez-en pour en ajouter une autre.",
+  "candidacyStep": "Où en êtes-vous ?",
+  "candidacyToSend": "À envoyer",
+  "candidacySent": "Envoyée",
+  "candidacyInterview": "Entretien",
+  "candidacyAccepted": "Acceptée",
+  "candidacyRefused": "Refusée",
+  "candidacyNote": "Note personnelle",
+  "candidacyNoteHint": "Pièces à joindre, personne à rappeler…",
+  "candidacySave": "Enregistrer",
+  "candidacySaved": "Suivi enregistré.",
+  "candidacyInfo": "Ce suivi est personnel : aucun recruteur n’y a accès. JobKibar n’envoie pas votre candidature et n’est pas informé des réponses.",
+  "candidacyNotice": "Voir l’offre",
+  "candidacyNoticeGone": "Cette offre n’est plus publiée.",
+  "candidacyRemove": "Ne plus suivre cette candidature",
+  "candidacyRemoveInfo": "Les dates et la note seront effacées.",
+  "candidacyRemoveConfirm": "Effacer",
+  "candidacyRemoved": "Suivi effacé.",
+  "candidacyReadOnly": "Le suivi se modifie avec un abonnement Premium. Ce que vous avez noté reste lisible.",
+  "candidacyPremium": "Suivez vos candidatures",
+  "candidacyPremiumHint": "Notez chaque étape, de l’envoi à la réponse, avec vos dates et vos notes. Le suivi fait partie de Premium.",
+  "candidacyPremiumMore": "Voir Premium",
+  "premiumCandidacies": "Suivi complet de vos candidatures",
+  "candidaciesOpen": "En cours ({count})",
+  "@candidaciesOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "candidaciesClosed": "Terminées ({count})",
+  "@candidaciesClosed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "candidacySentOn": "Envoyée le {date}",
+  "@candidacySentOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "candidacyInterviewOn": "Entretien le {date}",
+  "@candidacyInterviewOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "candidacyAnsweredOn": "Réponse reçue le {date}",
+  "@candidacyAnsweredOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

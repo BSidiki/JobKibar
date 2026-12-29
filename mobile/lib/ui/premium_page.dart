@@ -79,6 +79,7 @@ class _PremiumPageState extends State<PremiumPage> {
         for (final benefit in [
           l10n.premiumAlerts,
           l10n.premiumSearches,
+          l10n.premiumCandidacies,
           l10n.premiumNoAds,
         ])
           Padding(

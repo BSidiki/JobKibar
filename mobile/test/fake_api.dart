@@ -80,6 +80,9 @@ class FakeApi {
   /// Organismes suivis ; `org-2` en est un autre que celui des avis.
   final List<String> followed = [];
 
+  /// Candidatures suivies, telles que le serveur les renvoie.
+  final List<Map<String, Object?>> applications = [];
+
   /// Seuls jetons acceptés ; chaque connexion ou renouvellement les remplace.
   String? accessToken;
   String? refreshToken;
@@ -311,6 +314,38 @@ class FakeApi {
           'until': premiumUntil,
           'onSale': premiumOnSale,
         });
+      case ['candidate', 'applications']:
+        return _json({
+          'editable': premiumUntil != null,
+          'applications': applications,
+        });
+      case ['candidate', 'applications', final id]:
+        final index = applications.indexWhere((item) => item['noticeId'] == id);
+        final previous = index < 0 ? null : applications.removeAt(index);
+        if (request.method == 'DELETE') return http.Response('', 204);
+        if (premiumUntil == null) {
+          if (previous != null) applications.insert(index, previous);
+          return http.Response('{}', 403);
+        }
+        final date = body!['date'];
+        applications.insert(0, {
+          'noticeId': id,
+          'title': 'Avis numéro $id',
+          'organizationName': 'Clinique Exemple',
+          'open': true,
+          'sentOn': previous?['sentOn'],
+          'interviewOn': previous?['interviewOn'],
+          'answeredOn': null,
+          'status': body['status'],
+          'note': body['note'],
+          ...switch (body['status']) {
+            'ENVOYEE' => {'sentOn': date},
+            'ENTRETIEN' => {'interviewOn': date},
+            'ACCEPTEE' || 'REFUSEE' => {'answeredOn': date},
+            _ => const {},
+          },
+        });
+        return http.Response('', 204);
       case ['candidate', 'saved-searches']:
         if (request.method == 'GET') return _page(request.url, searches);
         if (searches.length == 10) return http.Response('{}', 409);
