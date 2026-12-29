@@ -7,7 +7,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Suivi des alertes d'un candidat. Lecture seule : les changements passent par des requêtes. */
+/** Suivi des alertes et des notifications d'un candidat. Lecture seule : les changements passent par des requêtes. */
 @Entity
 @Table(name = "alert_recipient")
 public class AlertRecipient {
@@ -30,7 +30,15 @@ public class AlertRecipient {
     @Column(name = "last_sent_at")
     private Instant lastSentAt;
 
-    /** Dernière ouverture des nouveautés dans l'application. */
+    /** Rappeler qu'un avis favori se termine bientôt. */
+    @Column(name = "deadline_reminders", nullable = false)
+    private boolean deadlineReminders;
+
+    /** Signaler la correction d'un avis favori. */
+    @Column(name = "notice_updates", nullable = false)
+    private boolean noticeUpdates;
+
+    /** Dernière ouverture des notifications dans l'application. */
     @Column(name = "news_seen_at")
     private Instant newsSeenAt;
 
@@ -47,6 +55,14 @@ public class AlertRecipient {
 
     public Instant getLastCheckedAt() {
         return lastCheckedAt;
+    }
+
+    public boolean isDeadlineReminders() {
+        return deadlineReminders;
+    }
+
+    public boolean isNoticeUpdates() {
+        return noticeUpdates;
     }
 
     public Instant getNewsSeenAt() {

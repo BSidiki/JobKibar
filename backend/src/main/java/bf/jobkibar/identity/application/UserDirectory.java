@@ -3,6 +3,7 @@ package bf.jobkibar.identity.application;
 import bf.jobkibar.identity.domain.AccountType;
 import bf.jobkibar.identity.domain.AppUser;
 import bf.jobkibar.identity.infrastructure.AppUserRepository;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
@@ -31,5 +32,12 @@ public class UserDirectory {
         return users.findById(id)
                 .filter(user -> user.getType() == AccountType.CANDIDATE && user.isEnabled() && user.isEmailVerified())
                 .map(AppUser::getEmail);
+    }
+
+    /** Date de création du compte de ce candidat ; vide si son adresse est vérifiée. */
+    public Optional<Instant> unverifiedCandidateSince(UUID id) {
+        return users.findById(id)
+                .filter(user -> user.getType() == AccountType.CANDIDATE && !user.isEmailVerified())
+                .map(AppUser::getCreatedAt);
     }
 }

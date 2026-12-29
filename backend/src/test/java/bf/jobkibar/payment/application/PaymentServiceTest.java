@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.common.exception.ErrorCode;
 import bf.jobkibar.payment.domain.Payment;
+import bf.jobkibar.payment.domain.PaymentMethod;
 import bf.jobkibar.payment.domain.PaymentStatus;
 import bf.jobkibar.payment.infrastructure.PaymentRepository;
 import java.math.BigDecimal;
@@ -31,7 +32,8 @@ class PaymentServiceTest {
     private final PaymentRepository payments = mock();
     private final MobileMoneyProvider provider = mock();
     private final PaymentConfirmation confirmation = mock();
-    private final Payment payment = new Payment("JK-A", UUID.randomUUID(), BigDecimal.TEN, "XOF", "essai");
+    private final Payment payment = new Payment("JK-A", UUID.randomUUID(), BigDecimal.TEN, "XOF", "essai",
+            PaymentMethod.ORANGE_MONEY);
 
     @Test
     @DisplayName("Sans prestataire, rien n'est en vente ; un nom inconnu empêche le démarrage")
@@ -40,7 +42,7 @@ class PaymentServiceTest {
         assertThat(service("essai").isOpen()).isTrue();
         assertThatIllegalArgumentException().isThrownBy(() -> service("simulateur"))
                 .withMessageContaining("JOBKIBAR_PAYMENT_PROVIDER");
-        assertThatThrownBy(() -> service(" ").create(UUID.randomUUID(), BigDecimal.TEN))
+        assertThatThrownBy(() -> service(" ").create(UUID.randomUUID(), BigDecimal.TEN, PaymentMethod.ORANGE_MONEY))
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.SERVICE_UNAVAILABLE));
     }

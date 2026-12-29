@@ -6,6 +6,7 @@ import bf.jobkibar.recruitment.application.FavoriteResponse.Availability;
 import bf.jobkibar.recruitment.domain.FavoriteNotice;
 import bf.jobkibar.recruitment.domain.RecruitmentNotice;
 import bf.jobkibar.recruitment.infrastructure.FavoriteNoticeRepository;
+import bf.jobkibar.recruitment.infrastructure.NoticeEventRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,13 +31,15 @@ public class FavoriteService {
     private final FavoriteNoticeRepository favorites;
     private final PublicNoticeService publicNotices;
     private final VerifiedTranslations translations;
+    private final NoticeEventRepository events;
     private final Clock clock;
 
     FavoriteService(FavoriteNoticeRepository favorites, PublicNoticeService publicNotices,
-            VerifiedTranslations translations, Clock clock) {
+            VerifiedTranslations translations, NoticeEventRepository events, Clock clock) {
         this.favorites = favorites;
         this.publicNotices = publicNotices;
         this.translations = translations;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -51,6 +55,23 @@ public class FavoriteService {
                     availability == Availability.RETIRE
                             ? null : PublicNoticeSummary.of(notice, translated.get(notice.getId())));
         });
+    }
+
+    /** Avis favoris encore ouverts, avec ce qui leur est arrivé depuis leur ajout. */
+    public List<WatchedNotice> watched(UUID userId) {
+        List<FavoriteNotice> open = favorites.findByUserId(userId, PageRequest.of(0, MAX_FAVORITES)).stream()
+                .filter(favorite -> availabilityOf(favorite.getNotice(), LocalDate.now(clock)) == Availability.OUVERT)
+                .toList();
+        Map<UUID, VerifiedTranslation> translated =
+                translations.of(open.stream().map(FavoriteNotice::getNotice).toList());
+        Set<UUID> documentsChanged = events.findFavoritesWithNewDocuments(userId);
+        return open.stream().map(favorite -> {
+            RecruitmentNotice notice = favorite.getNotice();
+            boolean corrected = notice.getPublishedAt().isAfter(favorite.getCreatedAt());
+            return new WatchedNotice(PublicNoticeSummary.of(notice, translated.get(notice.getId())),
+                    favorite.getCreatedAt(), corrected ? notice.getPublishedAt() : null,
+                    documentsChanged.contains(notice.getId()));
+        }).toList();
     }
 
     /** Tous les avis favoris : leur nombre est limité. */

@@ -55,6 +55,10 @@ public class ReferenceLookup {
                 "organizationId", "Cet organisme n'existe pas ou est désactivé.");
     }
 
+    public boolean isActiveOrganization(UUID id) {
+        return organizations.findById(id).filter(Organization::isActive).isPresent();
+    }
+
     public Source source(UUID id, UUID currentId) {
         return find(sources, Source::isActive, id, currentId,
                 "sourceId", "Cette source n'existe pas ou est désactivée.");

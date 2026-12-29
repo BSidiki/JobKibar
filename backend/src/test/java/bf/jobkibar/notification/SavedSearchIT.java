@@ -75,36 +75,6 @@ class SavedSearchIT extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("Les nouveautés réunissent les avis des alertes actives, et se comptent jusqu'à leur ouverture")
-    void tellsNews() throws Exception {
-        String news = SEARCHES + "/news";
-        call(get(news), bearer).andExpect(status().isOk()).andExpect(jsonPath("$.unseen").value(0));
-        call(post(news + "/seen"), bearer).andExpect(status().isNoContent());
-        try {
-            insertNotice("Comptable paru avant", "PUBLIE", "null");
-            create(search("Compta")).andExpect(status().isCreated());
-            create("{\"name\": \"Burkina\", \"alertEnabled\": true, \"q\": \"comptable\", \"country\": [\"BF\"]}");
-            create("{\"name\": \"Sans alerte\", \"alertEnabled\": false, \"q\": \"chauffeur\"}");
-            String first = insertNotice("Comptable", "PUBLIE", "null");
-            insertNotice("Chauffeur", "PUBLIE", "null");
-            insertNotice("Comptable suspendu", "SUSPENDU", "null");
-            call(get(news), bearer).andExpect(jsonPath("$.unseen").value(1))
-                    .andExpect(jsonPath("$.notices[*].id", contains(first)));
-
-            call(post(news + "/seen"), bearer).andExpect(status().isNoContent());
-            call(get(news), bearer).andExpect(jsonPath("$.unseen").value(0))
-                    .andExpect(jsonPath("$.notices[*].id", contains(first)));
-            String second = insertNotice("Aide-comptable", "PUBLIE", "null");
-            call(get(news), bearer).andExpect(jsonPath("$.unseen").value(1))
-                    .andExpect(jsonPath("$.notices[*].id", contains(second, first)));
-            call(get(news), candidateBearer()).andExpect(jsonPath("$.notices", hasSize(0)));
-            assertUnauthenticated(mvc.perform(get(news)));
-        } finally {
-            deleteInsertedNotices();
-        }
-    }
-
-    @Test
     void validatesRequests() throws Exception {
         assertRefused("\"locality\": \" \"", "NoCriteria");
         assertRefused("\"country\": [\"FR\"]", "UnknownReference");

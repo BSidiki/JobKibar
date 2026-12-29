@@ -3,6 +3,8 @@ package bf.jobkibar.payment.simulator;
 import bf.jobkibar.payment.application.MobileMoneyProvider;
 import bf.jobkibar.payment.application.PaymentOrder;
 import bf.jobkibar.payment.application.Transaction;
+import bf.jobkibar.payment.domain.PaymentMethod;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,6 +28,11 @@ public class SimulatedProvider implements MobileMoneyProvider {
     @Override
     public String code() {
         return CODE;
+    }
+
+    @Override
+    public List<PaymentMethod> methods() {
+        return List.of(PaymentMethod.values());
     }
 
     @Override

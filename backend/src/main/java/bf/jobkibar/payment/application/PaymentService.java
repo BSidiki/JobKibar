@@ -1,7 +1,9 @@
 package bf.jobkibar.payment.application;
 
 import bf.jobkibar.common.exception.ApiException;
+import bf.jobkibar.common.exception.FieldViolation;
 import bf.jobkibar.payment.domain.Payment;
+import bf.jobkibar.payment.domain.PaymentMethod;
 import bf.jobkibar.payment.domain.PaymentStatus;
 import bf.jobkibar.payment.infrastructure.PaymentRepository;
 import java.math.BigDecimal;
@@ -72,15 +74,24 @@ public class PaymentService {
         return current != null;
     }
 
+    /** Moyens de paiement acceptés : aucun tant que le paiement n'est pas ouvert. */
+    public List<PaymentMethod> methods() {
+        return isOpen() ? current.methods() : List.of();
+    }
+
     /** Enregistre un paiement à faire. L'appelant garde son identifiant, puis appelle {@link #open} hors transaction. */
     @Transactional(propagation = Propagation.MANDATORY)
-    public Payment create(UUID userId, BigDecimal amount) {
+    public Payment create(UUID userId, BigDecimal amount, PaymentMethod method) {
         requireOpen();
+        if (!current.methods().contains(method)) {
+            throw ApiException.invalid(List.of(
+                    new FieldViolation("method", "UnsupportedMethod", "Ce moyen de paiement n'est pas proposé.")));
+        }
         if (payments.countByUserIdAndCreatedAtAfter(userId, clock.instant().minus(Duration.ofHours(1))) >= MAX_PER_HOUR) {
             throw ApiException.tooManyRequests(
                     "Trop de paiements commencés. Veuillez réessayer plus tard.", Duration.ofHours(1));
         }
-        return payments.save(new Payment(newReference(), userId, amount, CURRENCY, current.code()));
+        return payments.save(new Payment(newReference(), userId, amount, CURRENCY, current.code(), method));
     }
 
     /** Ouvre la transaction chez le prestataire et renvoie l'adresse de la page de paiement. */
@@ -194,7 +205,8 @@ public class PaymentService {
     }
 
     private static PaymentOrder orderOf(Payment payment) {
-        return new PaymentOrder(payment.getReference(), payment.getAmount(), payment.getCurrency());
+        return new PaymentOrder(payment.getReference(), payment.getAmount(), payment.getCurrency(),
+                payment.getMethod());
     }
 
     private String newReference() {

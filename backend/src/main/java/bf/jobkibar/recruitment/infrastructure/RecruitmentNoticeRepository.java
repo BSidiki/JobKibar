@@ -4,6 +4,7 @@ import bf.jobkibar.recruitment.domain.NoticeStatus;
 import bf.jobkibar.recruitment.domain.RecruitmentNotice;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -69,4 +70,18 @@ public interface RecruitmentNoticeRepository
             limit 5
             """)
     List<RecruitmentNotice> findPossibleDuplicates(UUID id);
+
+    record OrganizationCount(UUID organizationId, long notices) {
+    }
+
+    @Query("""
+            select new bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository$OrganizationCount(
+                n.organization.id, count(n))
+            from RecruitmentNotice n
+            where n.organization.id in :organizationIds
+              and n.status = bf.jobkibar.recruitment.domain.NoticeStatus.PUBLIE
+              and (n.deadline is null or n.deadline >= :today)
+            group by n.organization.id
+            """)
+    List<OrganizationCount> countPublishedByOrganization(Collection<UUID> organizationIds, LocalDate today);
 }
