@@ -4,6 +4,7 @@ import '../data/api_client.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import 'deadline_text.dart';
+import 'document_page.dart';
 import 'formats.dart';
 import 'links.dart';
 import 'message_view.dart';
@@ -59,6 +60,17 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
     }
   }
 
+  void _openDocument(NoticeDocument document) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => DocumentPage(
+        api: widget.api,
+        noticeId: widget.noticeId,
+        document: document,
+        openLink: widget.openLink,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final notice = _notice;
@@ -71,6 +83,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
                 notice: notice,
                 openLink: widget.openLink,
                 onReport: _report,
+                onDocument: _openDocument,
               )
             : failure != null
             ? FailureView(failure: failure, onRetry: _load)
@@ -85,11 +98,13 @@ class _NoticeBody extends StatelessWidget {
     required this.notice,
     required this.openLink,
     required this.onReport,
+    required this.onDocument,
   });
 
   final NoticeDetail notice;
   final OpenLink openLink;
   final VoidCallback onReport;
+  final ValueChanged<NoticeDocument> onDocument;
 
   @override
   Widget build(BuildContext context) {
@@ -144,6 +159,14 @@ class _NoticeBody extends StatelessWidget {
             icon: const Icon(Icons.open_in_new),
             label: Text(l10n.openSource),
           ),
+        if (notice.documents.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          for (final document in notice.documents)
+            _DocumentTile(
+              document: document,
+              onTap: () => onDocument(document),
+            ),
+        ],
         const SizedBox(height: 24),
         for (final (label, value) in facts) _Fact(label: label, value: value),
         const SizedBox(height: 8),
@@ -180,6 +203,33 @@ class _NoticeBody extends StatelessWidget {
         ),
         const SizedBox(height: 24),
       ],
+    );
+  }
+}
+
+class _DocumentTile extends StatelessWidget {
+  const _DocumentTile({required this.document, required this.onTap});
+
+  final NoticeDocument document;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Card.outlined(
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        onTap: onTap,
+        leading: const Icon(Icons.picture_as_pdf_outlined),
+        title: Text(documentKindLabel(l10n, document.kind)),
+        subtitle: Text(
+          '${document.fileName} · ${formatFileSize(l10n, document.size)}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: const Icon(Icons.chevron_right),
+      ),
     );
   }
 }

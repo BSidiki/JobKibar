@@ -67,6 +67,34 @@ enum ReportReason {
   final String code;
 }
 
+enum DocumentKind {
+  original('AVIS_ORIGINAL'),
+  attachment('PIECE_JOINTE');
+
+  const DocumentKind(this.code);
+
+  final String code;
+}
+
+/// PDF d'origine joint à un avis.
+class NoticeDocument {
+  NoticeDocument.fromJson(Json json)
+    : id = json['id'] as String,
+      // Une sorte ajoutée plus tard au serveur reste lisible.
+      kind = json['kind'] == DocumentKind.original.code
+          ? DocumentKind.original
+          : DocumentKind.attachment,
+      fileName = json['fileName'] as String,
+      size = json['size'] as int;
+
+  final String id;
+  final DocumentKind kind;
+  final String fileName;
+
+  /// En octets.
+  final int size;
+}
+
 /// Avis dans une liste. Une valeur nulle signifie « non communiqué par la source ».
 class NoticeSummary {
   NoticeSummary.fromJson(Json json)
@@ -108,12 +136,18 @@ class NoticeDetail extends NoticeSummary {
       sourceName = json['sourceName'] as String,
       sourceUrl = json['sourceUrl'] as String,
       applicationUrl = json['applicationUrl'] as String?,
+      // Absents d'un serveur plus ancien que l'application.
+      documents = [
+        for (final item in json['documents'] as List? ?? const [])
+          NoticeDocument.fromJson(item as Json),
+      ],
       super.fromJson();
 
   final String description;
   final String sourceName;
   final String sourceUrl;
   final String? applicationUrl;
+  final List<NoticeDocument> documents;
 }
 
 class PageOf<T> {

@@ -46,6 +46,8 @@ const EVENT_LABELS: Record<string, string> = {
   ARCHIVE: 'Archivage',
   EXPIRE: 'Expiration automatique',
   COLLECT: 'Dépôt par la collecte',
+  ADD_DOCUMENT: 'Ajout d’un PDF',
+  REMOVE_DOCUMENT: 'Retrait d’un PDF',
 };
 
 export function eventLabel(action: string): string {

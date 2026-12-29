@@ -21,6 +21,15 @@
 		-Server
 	}
 
+	# Seul envoi volumineux : un PDF de 10 Mo joint à un avis, avec son enveloppe.
+	@upload path_regexp ^/api/v1/admin/notices/[^/]+/documents$
+	handle @upload {
+		request_body {
+			max_size 11MB
+		}
+		reverse_proxy api:8080
+	}
+
 	handle /api/* {
 		request_body {
 			max_size 1MB

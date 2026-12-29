@@ -23,6 +23,9 @@ Ne pas créer d'enregistrement DNS **AAAA** (IPv6) : JobKibar n'écoute qu'en IP
 Avec Backblaze B2, choisir pour le bucket la règle de cycle de vie « Keep only the last version of the file », sinon les
 sauvegardes supprimées continuent d'occuper de la place.
 
+Les PDF des avis demandent un **second** bucket privé, avec sa propre clé limitée à ce bucket (lecture et écriture). Chez
+Backblaze B2, y garder la règle par défaut, « Keep all versions » : un fichier effacé par erreur reste récupérable.
+
 ## 2. Préparer le serveur
 
 ### Clé SSH, depuis Windows (PowerShell)
@@ -94,6 +97,7 @@ nano .env
 | `JOBKIBAR_BOOTSTRAP_ADMIN_EMAIL` | E-mail du premier administrateur |
 | `BACKUP_REPOSITORY` | `s3:https://ADRESSE_DU_FOURNISSEUR/NOM_DU_BUCKET/jobkibar` |
 | `BACKUP_S3_KEY_ID`, `BACKUP_S3_SECRET` | Clé d'accès au bucket |
+| `JOBKIBAR_STORAGE_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY`, `_SECRET_KEY` | Bucket des PDF ; tout vide : l'administration fonctionne sans PDF |
 
 Noter dans un gestionnaire de mots de passe, **hors du serveur** :
 
@@ -146,6 +150,8 @@ docker compose logs --tail 50 backup
 docker compose exec backup backup.sh              # sauvegarder maintenant
 docker compose exec backup restic snapshots       # lister
 ```
+
+Les PDF ne sont pas dans cette sauvegarde : ils sont déjà hors du VPS, dans leur propre bucket, et l'API n'en efface jamais.
 
 **Tester la restauration chaque mois**, sans toucher aux données en ligne :
 
@@ -203,6 +209,7 @@ Ne **jamais** lancer `docker compose down --volumes` : cette option efface la ba
 
 ## Pas encore en place
 
+- Seconde copie des PDF, si le fournisseur de leur bucket venait à les perdre.
 - Alerte automatique en cas d'échec de sauvegarde : seul l'état `unhealthy` le signale.
 - Protection des sauvegardes contre un serveur piraté : la clé S3 du serveur permet aussi de les effacer.
 - Environnement STAGING distinct, prévu par [DECISIONS.md](../architecture/DECISIONS.md).

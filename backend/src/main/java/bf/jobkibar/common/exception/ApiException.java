@@ -41,6 +41,15 @@ public class ApiException extends RuntimeException {
         return new ApiException(ErrorCode.TOO_MANY_REQUESTS, message, List.of(), retryAfter);
     }
 
+    public static ApiException tooLarge() {
+        return new ApiException(ErrorCode.PAYLOAD_TOO_LARGE);
+    }
+
+    /** Un service externe indispensable à cette requête ne répond pas ou n'est pas configuré. */
+    public static ApiException unavailable(String message) {
+        return new ApiException(ErrorCode.SERVICE_UNAVAILABLE, message, List.of());
+    }
+
     /** Un champ de la requête désigne une ressource qui n'existe pas. */
     public static ApiException unknownReference(String field, String message) {
         return invalid(List.of(new FieldViolation(field, "UnknownReference", message)));

@@ -214,6 +214,41 @@ void main() {
     );
   });
 
+  test('un document : progression, puis contenu exact ou échec', () async {
+    final api = FakeApi();
+    final document = (await api.client.notice('1')).documents.single;
+    final progress = <int>[];
+    final content = await api.client.document(
+      '1',
+      document,
+      onProgress: progress.add,
+    );
+    expect(content, api.document);
+    expect(progress.last, document.size);
+    api.document = [...api.document, 0];
+    await expectLater(
+      api.client.document('1', document),
+      throwsA(
+        isA<ApiException>().having(
+          (error) => error.failure,
+          'failure',
+          ApiFailure.server,
+        ),
+      ),
+    );
+    api.forcedStatus = 404;
+    await expectLater(
+      api.client.document('1', document),
+      throwsA(
+        isA<ApiException>().having(
+          (error) => error.failure,
+          'failure',
+          ApiFailure.notFound,
+        ),
+      ),
+    );
+  });
+
   test('le jour de la date limite est inclus, en UTC', () {
     final deadline = DateTime.parse('2027-01-15');
     expect(daysLeft(deadline, DateTime.utc(2027, 1, 15, 23, 59)), 0);

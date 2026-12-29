@@ -20,6 +20,8 @@ public class NoticeEvent {
     public static final String UPDATE = "UPDATE";
     public static final String EXPIRE = "EXPIRE";
     public static final String COLLECT = "COLLECT";
+    public static final String ADD_DOCUMENT = "ADD_DOCUMENT";
+    public static final String REMOVE_DOCUMENT = "REMOVE_DOCUMENT";
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

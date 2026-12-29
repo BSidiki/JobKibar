@@ -14,10 +14,12 @@ public enum ErrorCode {
     NOT_FOUND(HttpStatus.NOT_FOUND, "La ressource demandée est introuvable."),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Cette méthode HTTP n'est pas autorisée ici."),
     NOT_ACCEPTABLE(HttpStatus.NOT_ACCEPTABLE, "Le format de réponse demandé n'est pas disponible."),
+    PAYLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "Le fichier est trop volumineux : 10 Mo au plus."),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Le format envoyé n'est pas pris en charge."),
     CONFLICT(HttpStatus.CONFLICT, "Cette opération entre en conflit avec des données existantes."),
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Trop de requêtes. Veuillez réessayer plus tard."),
-    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Une erreur interne est survenue. Veuillez réessayer.");
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Une erreur interne est survenue. Veuillez réessayer."),
+    SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Ce service est momentanément indisponible.");
 
     private final HttpStatus status;
     private final String defaultMessage;

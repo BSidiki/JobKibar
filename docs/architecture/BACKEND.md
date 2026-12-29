@@ -29,7 +29,8 @@ Package racine : `bf.jobkibar`.
 | `recruitment` | Avis : saisie, vérification, publication, expiration, historique, consultation publique |
 | `collection` | Dépôt de brouillons par un collecteur externe, sur les sources autorisées (voir [COLLECTION.md](../development/COLLECTION.md)) |
 | `moderation` | Signalements anonymes d'informations incorrectes et leur traitement |
-| `document`, `translation`, `notification`, `subscription`, `payment`, `advertising`, `reporting`, `common.storage` | Réservés : seulement un `package-info.java` décrivant leur rôle |
+| `document`, `common.storage` | PDF joints aux avis : contrôle, métadonnées, stockage S3 |
+| `translation`, `notification`, `subscription`, `payment`, `advertising`, `reporting` | Réservés : seulement un `package-info.java` décrivant leur rôle |
 
 ### Couches d'un module
 
@@ -57,6 +58,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V6__add_notice_collection` | Provenance des avis collectés, fonction `url_key`, unicité d'une offre collectée |
 | `V7__add_account_administration` | Mot de passe provisoire, version des jetons, `app_user_event` |
 | `V8__create_notice_report` | `notice_report` |
+| `V10__create_notice_document` | `notice_document` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -137,6 +139,22 @@ visiteur n'est enregistré ; l'adresse sert seulement au compteur en mémoire de
 seuil large car les opérateurs mobiles partagent une adresse entre beaucoup d'abonnés). Un avis accepte au plus 20
 signalements à traiter. Les réserves indiquées pour les tentatives de connexion valent aussi ici.
 
+## Documents
+
+`recruitment` décide qui lit et modifie les documents d'un avis ; `document` contrôle le fichier et garde ses métadonnées ;
+`common.storage.ObjectStorage` parle à n'importe quel fournisseur compatible S3.
+
+- Les fichiers passent toujours par l'API, jamais par une adresse directe du stockage : le bucket reste privé, aucune clé ne
+  quitte le serveur et un avis suspendu ferme aussitôt l'accès à ses PDF.
+- Seul un contenu commençant par un en-tête PDF est accepté, quels que soient le nom et le type annoncés. Le fichier n'est
+  ni modifié ni analysé par un antivirus. Il est toujours servi en pièce jointe.
+- Ajouter ou retirer un PDF crée une nouvelle version de l'avis : on ne valide pas un document que l'on n'a pas vu.
+- Un document retiré n'est plus servi, mais sa ligne et son fichier sont conservés. L'API ne supprime rien dans le bucket ;
+  un fichier à effacer pour de bon (données personnelles, par exemple) s'efface chez le fournisseur, sous sa clé `object_key`.
+- Sans configuration de stockage, l'API démarre et répond 503 sur les seuls documents.
+- La limite de 10 Mo est fixée à quatre endroits : `application.yml`, `DocumentService`, `admin-web` (`core/documents.ts`) et le
+  `Caddyfile`.
+
 ## Erreurs
 
 `GlobalExceptionHandler` traduit toutes les erreurs, y compris celles des filtres de sécurité, au format
@@ -144,11 +162,9 @@ signalements à traiter. Les réserves indiquées pour les tentatives de connexi
 
 ## Pas encore en place
 
-- Limitation du nombre de requêtes sur la consultation publique.
+- Limitation du nombre de requêtes sur la consultation publique, téléchargement des PDF compris.
 - Journal d'audit général (principe 10 de `DECISIONS.md`). Les avis ont leur historique (auteur, action, motif, date),
   sans le détail des champs modifiés ; les comptes ont le leur, avec les anciennes et nouvelles valeurs ; les référentiels n'ont que leurs dates de création et de modification.
-- Conservation du document original d'un avis : elle attend le choix du fournisseur S3. D'ici là, seul le lien
-  `source_url` permet de retrouver l'original.
 - Traductions des avis : le texte original est servi avec sa langue.
 - Configuration CORS : inutile tant que l'administration est servie sur la même origine que l'API (voir
   [ADMIN_WEB.md](ADMIN_WEB.md)).

@@ -93,6 +93,7 @@
   }
 
   <app-notice-reports [noticeId]="item.id" />
+  <app-notice-documents [notice]="item" [editable]="editable()" (changed)="reload()" />
 
   <div class="columns">
     <section class="card" aria-labelledby="text-title">

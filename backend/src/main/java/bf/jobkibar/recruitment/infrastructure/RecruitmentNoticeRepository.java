@@ -13,6 +13,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface RecruitmentNoticeRepository
@@ -23,6 +24,15 @@ public interface RecruitmentNoticeRepository
     Page<RecruitmentNotice> findAll(Specification<RecruitmentNotice> spec, Pageable pageable);
 
     List<RecruitmentNotice> findByStatusAndDeadlineBefore(NoticeStatus status, LocalDate date);
+
+    /**
+     * Nouvelle version d'un avis dont seuls les documents changent : une validation préparée avant est ainsi refusée.
+     * Renvoie 0 si l'avis n'est plus à cette version.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update RecruitmentNotice n set n.version = n.version + 1, n.updatedAt = :now "
+            + "where n.id = :id and n.version = :version")
+    int advanceVersion(UUID id, long version, Instant now);
 
     @Query("select count(n) from RecruitmentNotice n where n.collected.collectedAt > :since")
     long countCollectedSince(Instant since);

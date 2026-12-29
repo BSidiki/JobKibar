@@ -1,4 +1,4 @@
 /**
- * Stockage documentaire compatible S3. Réservé : aucun fournisseur n'est encore choisi.
+ * Stockage de fichiers compatible S3, sans lien avec un fournisseur particulier.
  */
 package bf.jobkibar.common.storage;

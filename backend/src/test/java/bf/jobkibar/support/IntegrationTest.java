@@ -21,13 +21,17 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Application complète sur un vrai PostgreSQL. Contexte et conteneur sont partagés entre les classes. */
+/**
+ * Application complète sur un vrai PostgreSQL et un vrai serveur S3. Contexte et conteneurs sont partagés entre les
+ * classes.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(PostgresTestConfiguration.class)
+@Import({PostgresTestConfiguration.class, StorageTestConfiguration.class})
 public abstract class IntegrationTest {
 
     protected static final String ADMIN_EMAIL = "admin@test.jobkibar";
@@ -63,7 +67,7 @@ public abstract class IntegrationTest {
     }
 
     /** Requête portant cet en-tête Authorization. */
-    protected ResultActions call(MockHttpServletRequestBuilder request, String bearer) throws Exception {
+    protected ResultActions call(AbstractMockHttpServletRequestBuilder<?> request, String bearer) throws Exception {
         return mvc.perform(request.header("Authorization", bearer));
     }
 
