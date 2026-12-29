@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Notice, Translation } from '../core/models';
 import { NoticeDetailPage } from './notice-detail-page';
@@ -155,7 +155,7 @@ describe('Pages des avis', () => {
     expect(request.params.toString()).toBe(
       'q=infirmier&status=BROUILLON&country=BF&sort=updatedAt,desc&page=1',
     );
-    expect(root().querySelector('tbody')?.textContent).toContain('Burkina Faso');
+    expect(root().querySelector('.country')?.getAttribute('title')).toBe('Burkina Faso');
     expect(root().querySelector('tbody a')?.textContent).toBe('Infirmiers');
   });
 
@@ -207,10 +207,51 @@ describe('Pages des avis', () => {
     expect(Object.values(others).every((value) => value === null)).toBe(true);
   });
 
-  it("n'envoie pas un avis incomplet en vérification", async () => {
+  it('enregistre la saisie avant les pièces jointes, puis y revient', async () => {
+    await open('/avis/nouveau');
+    await click('3Pièces jointes');
+    backend.expectNone((request) => request.method === 'POST');
+    expect(root().querySelector('#title-error')?.textContent).toContain('obligatoire');
+
+    type('#title', 'Infirmiers');
+    await click('3Pièces jointes');
+    await reply('POST', URL, draft, 201);
+    expect(TestBed.inject(Router).url).toBe('/avis/n1/modifier?etape=3');
+    await reply('GET', `${URL}/n1`, draft);
+    expect(root().querySelector('app-notice-documents')).not.toBeNull();
+    // Rien n'a changé depuis : l'étape suivante ne renvoie pas l'avis.
+    await click('4Publication');
+    await click('3Pièces jointes');
+    backend.expectNone((request) => request.method === 'PUT');
+  });
+
+  it('transforme des lignes en liste, sans quitter le texte simple', async () => {
+    await open('/avis/nouveau');
+    const field = root().querySelector<HTMLTextAreaElement>('#description')!;
+    type('#description', 'Conditions\n- Licence\nPermis B');
+    field.setSelectionRange(11, field.value.length);
+    root().querySelector<HTMLButtonElement>('[aria-label="Liste à puces"]')!.click();
+    await settle();
+    expect(field.value).toBe('Conditions\n• Licence\n• Permis B');
+  });
+
+  it('archive un avis depuis la liste, après confirmation', async () => {
+    await open('/avis');
+    await reply('GET', URL, page([draft]));
+    root().querySelector<HTMLButtonElement>('[aria-label="Archiver Infirmiers"]')!.click();
+    await settle();
+    await click('Archiver', 'dialog');
+    const { body } = await reply('POST', `${URL}/n1/transitions`, { ...draft, status: 'ARCHIVE' });
+    expect(body).toMatchObject({ action: 'ARCHIVE', version: 3 });
+    await reply('GET', URL, page([]));
+    expect(root().querySelector('dialog')).toBeNull();
+  });
+
+  it("n'envoie pas un avis incomplet en validation", async () => {
     await open('/avis/nouveau');
     type('#title', 'Infirmiers');
-    await click('Enregistrer et envoyer en vérification');
+    await click('4Publication');
+    await click('Mettre en validation');
     backend.expectNone((request) => request.method === 'POST');
     expect(root().querySelectorAll('.field-error').length).toBe(8);
   });
@@ -239,7 +280,7 @@ describe('Pages des avis', () => {
     expect(root().querySelector('.description')?.textContent).toBe('<b>Texte</b> original');
     expect(root().querySelector('.warning')?.textContent).toContain('Lien vers l’avis d’origine');
     const submit = [...root().querySelectorAll('button')].find((button) =>
-      button.textContent?.includes('Envoyer en vérification'),
+      button.textContent?.includes('Mettre en validation'),
     );
     expect(submit?.disabled).toBe(true);
   });
@@ -280,7 +321,7 @@ describe('Pages des avis', () => {
     await open('/avis/n1');
     await reply('GET', `${URL}/n1`, { ...draft, status: 'PUBLIE' });
     await reply('GET', `${URL}/n1/translation`, verified);
-    expect(root().querySelector('h1')?.textContent).toBe('Infirmiers');
+    expect(root().querySelector('.identity h2')?.textContent).toBe('Infirmiers');
     const section = root().querySelector('app-notice-translation')!;
     expect(section.textContent).toContain('Relue par Awa Traoré');
     expect(section.querySelector('.description')?.textContent).toBe('<i>Translated</i> text');

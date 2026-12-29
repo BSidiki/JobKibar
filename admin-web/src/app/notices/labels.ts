@@ -5,10 +5,11 @@ import {
   NoticeType,
   TranslationState,
 } from '../core/models';
+import { IconName } from '../shared/icon-paths';
 
 export const STATUS_LABELS: Record<NoticeStatus, string> = {
   BROUILLON: 'Brouillon',
-  A_VERIFIER: 'À vérifier',
+  A_VERIFIER: 'En validation',
   VALIDE: 'Validé',
   PUBLIE: 'Publié',
   SUSPENDU: 'Suspendu',
@@ -52,7 +53,7 @@ export const FIELD_LABELS: Record<string, string> = {
 const EVENT_LABELS: Record<string, string> = {
   CREATE: 'Création',
   UPDATE: 'Modification',
-  SUBMIT: 'Envoi en vérification',
+  SUBMIT: 'Envoi en validation',
   VALIDATE: 'Validation',
   REJECT: 'Rejet',
   PUBLISH: 'Publication',
@@ -78,19 +79,22 @@ export interface ActionView {
   /** Message affiché une fois l'action faite. */
   done: string;
   style: 'primary' | 'secondary' | 'danger';
+  icon: IconName;
   /** Demande de confirmation ; sans elle, l'action part au premier clic. */
   confirm?: { text: string; comment?: 'required' | 'optional' };
 }
 
 export const ACTIONS: Record<NoticeAction, ActionView> = {
   SUBMIT: {
-    label: 'Envoyer en vérification',
-    done: 'Avis envoyé en vérification.',
+    label: 'Mettre en validation',
+    done: 'Avis mis en validation.',
+    icon: 'send',
     style: 'primary',
   },
   VALIDATE: {
     label: 'Valider',
     done: 'Avis validé. Il reste à le publier.',
+    icon: 'check',
     style: 'primary',
     confirm: {
       text: 'Confirmez que vous avez comparé cet avis avec l’avis d’origine. Votre nom sera enregistré comme validateur.',
@@ -99,18 +103,21 @@ export const ACTIONS: Record<NoticeAction, ActionView> = {
   PUBLISH: {
     label: 'Publier',
     done: 'Avis publié : il est maintenant visible du public.',
+    icon: 'world',
     style: 'primary',
     confirm: { text: 'L’avis sera immédiatement visible du public.' },
   },
   RESUME: {
     label: 'Remettre en ligne',
     done: 'Avis remis en ligne.',
+    icon: 'world',
     style: 'primary',
     confirm: { text: 'L’avis sera de nouveau visible du public.' },
   },
   RETURN_TO_DRAFT: {
     label: 'Repasser en brouillon',
     done: 'Avis repassé en brouillon.',
+    icon: 'arrow-left',
     style: 'secondary',
     confirm: {
       text: 'L’avis redevient modifiable, mais devra être vérifié et validé de nouveau avant publication.',
@@ -120,18 +127,21 @@ export const ACTIONS: Record<NoticeAction, ActionView> = {
   REJECT: {
     label: 'Rejeter',
     done: 'Avis rejeté.',
+    icon: 'x',
     style: 'danger',
     confirm: { text: 'L’avis ne sera pas publié.', comment: 'required' },
   },
   SUSPEND: {
     label: 'Suspendre',
     done: 'Avis suspendu : il n’est plus visible du public.',
+    icon: 'alert-triangle',
     style: 'danger',
     confirm: { text: 'L’avis ne sera plus visible du public.', comment: 'required' },
   },
   ARCHIVE: {
     label: 'Archiver',
     done: 'Avis archivé.',
+    icon: 'archive',
     style: 'danger',
     confirm: {
       text: 'L’archivage est définitif : l’avis ne pourra plus être modifié ni republié.',

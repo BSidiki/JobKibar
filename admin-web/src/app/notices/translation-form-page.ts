@@ -19,12 +19,13 @@ import { Notice, Translation } from '../core/models';
 import { NOTICES_URL, Notices, translationUrl } from '../core/notices';
 import { FieldError } from '../shared/field-error';
 import { applyServerErrors, focusFirstError, notBlank } from '../shared/forms';
+import { PageHeader } from '../shared/page-header';
 import { LANGUAGE_LABELS } from './labels';
 
 /** Saisie de la traduction d'un avis, à côté du texte original. */
 @Component({
   selector: 'app-translation-form-page',
-  imports: [FieldError, ReactiveFormsModule, RouterLink],
+  imports: [PageHeader, FieldError, ReactiveFormsModule, RouterLink],
   templateUrl: './translation-form-page.html',
   styleUrl: './translation-form-page.css',
   host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },

@@ -7,12 +7,14 @@ import { Flash } from '../core/flash';
 import { Advertiser, Page } from '../core/models';
 import { pageIndex, withoutEmpty } from '../shared/list-params';
 import { Pagination } from '../shared/pagination';
+import { Icon } from '../shared/icon';
+import { PageHeader } from '../shared/page-header';
 import { AdvertiserDialog } from './advertiser-dialog';
 import { AdvertisingTabs } from './advertising-tabs';
 
 @Component({
   selector: 'app-advertiser-list-page',
-  imports: [AdvertiserDialog, AdvertisingTabs, Pagination, RouterLink],
+  imports: [Icon, PageHeader, AdvertiserDialog, AdvertisingTabs, Pagination, RouterLink],
   templateUrl: './advertiser-list-page.html',
   styleUrls: ['../shared/list.css', '../references/reference-list.css'],
 })

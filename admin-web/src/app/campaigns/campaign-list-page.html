@@ -1,7 +1,12 @@
-<div class="page-head">
-  <h1>Campagnes publicitaires</h1>
-  <a class="button primary" routerLink="/campagnes/nouvelle">Nouvelle campagne</a>
-</div>
+<app-page-header
+  icon="speakerphone"
+  heading="Campagnes publicitaires"
+  subtitle="Créez, planifiez et suivez les campagnes."
+>
+  <a class="button primary" routerLink="/campagnes/nouvelle"
+    ><app-icon name="plus" />Nouvelle campagne</a
+  >
+</app-page-header>
 <app-advertising-tabs />
 
 <nav class="states" aria-label="Filtrer par état">

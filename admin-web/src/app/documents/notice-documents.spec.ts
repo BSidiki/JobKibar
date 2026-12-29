@@ -7,6 +7,7 @@ import { NoticeDocuments, formatSize } from './notice-documents';
 const URL = '/api/v1/admin/notices/n1/documents';
 const notice = { id: 'n1', version: 3 } as Notice;
 const original: NoticeDocument = {
+  addedAt: '2026-12-28T10:00:00Z',
   id: 'd1',
   kind: 'AVIS_ORIGINAL',
   fileName: '<b>avis</b>.pdf',
@@ -49,7 +50,7 @@ describe("PDF d'origine", () => {
   };
   const button = (label: string, within = '') =>
     [...root().querySelectorAll<HTMLButtonElement>(`${within} button`)].find(
-      (element) => element.textContent?.trim() === label,
+      (element) => (element.title || element.textContent?.trim()) === label,
     );
   const choose = async (file: File) => {
     const input = root().querySelector<HTMLInputElement>('#document-file')!;
@@ -73,7 +74,7 @@ describe("PDF d'origine", () => {
     // La nouvelle version de l'avis fait relire la liste.
     fixture.componentRef.setInput('notice', { ...notice, version: 4 });
     await reply('GET', [original]);
-    expect(root().querySelector('strong')?.textContent).toBe('<b>avis</b>.pdf');
+    expect(root().querySelector('.name strong')?.textContent).toBe('<b>avis</b>.pdf');
     expect(root().textContent).toContain('240 Ko');
     expect(root().querySelector<HTMLSelectElement>('select')!.value).toBe('PIECE_JOINTE');
   });

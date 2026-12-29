@@ -1,5 +1,4 @@
-<p class="back"><a [routerLink]="['/avis', id()]">← Retour à l'avis</a></p>
-<h1>Traduire l'avis</h1>
+<app-page-header [back]="['/avis', id()]" backLabel="Retour à l'avis" heading="Traduire l'avis" />
 
 @if (loadError(); as failure) {
   <div class="alert" role="alert">

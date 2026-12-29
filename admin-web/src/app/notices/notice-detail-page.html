@@ -1,23 +1,30 @@
-<p class="back"><a routerLink="/avis">← Tous les avis</a></p>
-
 @if (loadError(); as failure) {
   <div class="alert" role="alert">
     {{ failure.message }}
     <div><button type="button" class="button" (click)="reload()">Réessayer</button></div>
   </div>
 } @else if (notice(); as item) {
-  <div class="page-head">
-    <div>
-      <h1>{{ item.title }}</h1>
-      <p class="summary">
-        <app-status-badge [status]="item.status" />
-        <span class="muted">{{ item.organizationName ?? 'Organisme à renseigner' }}</span>
-      </p>
+  <app-page-header back="/avis" backLabel="Tous les avis" heading="Détail de l'avis de recrutement">
+    <div class="buttons" role="group" aria-label="Actions sur l'avis">
+      @for (action of item.allowedActions; track action) {
+        <button
+          type="button"
+          class="button"
+          [class.primary]="actionViews[action].style === 'primary'"
+          [class.danger]="action === 'REJECT' || action === 'SUSPEND'"
+          [disabled]="pending() || (action === 'SUBMIT' && missing().length > 0)"
+          (click)="start(action)"
+        >
+          <app-icon [name]="actionViews[action].icon" />{{ actionViews[action].label }}
+        </button>
+      }
+      @if (editable()) {
+        <a class="button" [routerLink]="['/avis', item.id, 'modifier']"
+          ><app-icon name="pencil" />Modifier</a
+        >
+      }
     </div>
-    @if (editable()) {
-      <a class="button" [routerLink]="['/avis', item.id, 'modifier']">Modifier</a>
-    }
-  </div>
+  </app-page-header>
 
   @if (item.status === 'BROUILLON' && item.collectedAt) {
     <div class="alert warning block">
@@ -26,7 +33,7 @@
       <a [href]="item.sourceUrl" target="_blank" rel="noopener noreferrer"
         >l'avis d'origine (nouvel onglet)</a
       >
-      avant de l'envoyer en vérification.
+      avant de l'envoyer en validation.
     </div>
   }
   @if (possibleDuplicates().length) {
@@ -56,7 +63,7 @@
   }
   @if (item.status === 'BROUILLON' && missing().length) {
     <div class="alert warning block">
-      <strong>À compléter avant la vérification :</strong> {{ missing().join(', ') }}.
+      <strong>À compléter avant la validation :</strong> {{ missing().join(', ') }}.
     </div>
   }
   @if (item.status === 'A_VERIFIER') {
@@ -75,29 +82,74 @@
     </div>
   }
 
-  @if (item.allowedActions.length) {
-    <div class="buttons block" role="group" aria-label="Actions sur l'avis">
-      @for (action of item.allowedActions; track action) {
-        <button
-          type="button"
-          class="button"
-          [class.primary]="actionViews[action].style === 'primary'"
-          [class.danger]="actionViews[action].style === 'danger'"
-          [disabled]="pending() || (action === 'SUBMIT' && missing().length > 0)"
-          (click)="start(action)"
-        >
-          {{ actionViews[action].label }}
-        </button>
-      }
-    </div>
-  }
-
   <app-notice-reports [noticeId]="item.id" />
-  <app-notice-documents [notice]="item" [editable]="editable()" (changed)="reload()" />
 
-  <div class="columns">
-    <section class="card" aria-labelledby="text-title">
-      <h2 id="text-title">Texte de l'avis</h2>
+  <div class="overview">
+    <img src="/images/building.webp" alt="" width="876" height="332" />
+    <div class="identity">
+      <h2>{{ item.title }}</h2>
+      <app-status-badge [status]="item.status" />
+      <dl>
+        <dt><app-icon name="building-community" />Organisme</dt>
+        <dd>{{ item.organizationName ?? 'À renseigner' }}</dd>
+        <dt><app-icon name="map-pin" />Pays</dt>
+        <dd>
+          @if (item.countryCode; as code) {
+            <app-flag [code]="code" />
+          }
+          {{ references.countryName(item.countryCode) ?? 'Non renseigné' }}
+        </dd>
+        <dt><app-icon name="briefcase" />Type</dt>
+        <dd>{{ item.type ? typeLabels[item.type] : 'Non communiqué' }}</dd>
+        <dt><app-icon name="category" />Domaine</dt>
+        <dd>{{ references.categoryName(item.categoryCode) ?? 'Non renseigné' }}</dd>
+        <dt><app-icon name="school" />Niveau</dt>
+        <dd>{{ item.educationLevel ?? 'Non communiqué' }}</dd>
+      </dl>
+    </div>
+    <dl class="dates card">
+      <app-icon name="calendar-event" />
+      <div>
+        <dt>Date de publication</dt>
+        <dd>{{ (item.publicationDate | date: 'd MMM y') ?? 'Non renseignée' }}</dd>
+      </div>
+      <app-icon name="calendar-due" />
+      <div>
+        <dt>Date limite</dt>
+        <dd>{{ (item.deadline | date: 'd MMM y') ?? 'Non communiquée' }}</dd>
+      </div>
+      <app-icon name="circle-check" />
+      <div>
+        <dt>Statut</dt>
+        <dd>{{ statusLabels[item.status] }}</dd>
+      </div>
+    </dl>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Contenu de l'avis" (keydown)="moveTab($event)">
+    @for (entry of tabs(); track entry.id) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'tab-' + entry.id"
+        [attr.aria-controls]="'panel-' + entry.id"
+        [attr.aria-selected]="tab() === entry.id"
+        [tabIndex]="tab() === entry.id ? 0 : -1"
+        (click)="tab.set(entry.id)"
+      >
+        {{ entry.label }}{{ entry.count === undefined ? '' : ' (' + entry.count + ')' }}
+      </button>
+    }
+  </div>
+
+  <div
+    id="panel-description"
+    role="tabpanel"
+    aria-labelledby="tab-description"
+    class="columns"
+    [hidden]="tab() !== 'description'"
+  >
+    <section class="card" aria-label="Texte de l'avis">
       @if (item.description) {
         <p
           class="description"
@@ -108,72 +160,103 @@
         <p class="muted">Non renseigné</p>
       }
     </section>
-
-    <section class="card" aria-labelledby="facts-title">
-      <h2 id="facts-title">Informations</h2>
-      <dl>
-        <dt>Source</dt>
-        <dd>{{ item.sourceName ?? 'Non renseignée' }}</dd>
-        <dt>Avis d'origine</dt>
-        <dd>
-          @if (item.sourceUrl) {
-            <a [href]="item.sourceUrl" target="_blank" rel="noopener noreferrer">{{
-              item.sourceUrl
-            }}</a>
-          } @else {
-            Non renseigné
+    <div class="side">
+      @if (files().length) {
+        <ul class="card files" aria-label="Pièces jointes">
+          @for (file of files(); track file.id) {
+            <li>
+              <app-icon name="file-type-pdf" />
+              <span>{{ file.fileName }} ({{ formatSize(file.size) }})</span>
+              <button
+                type="button"
+                class="icon-button"
+                title="Télécharger"
+                [attr.aria-label]="'Télécharger ' + file.fileName"
+                (click)="download(file)"
+              >
+                <app-icon name="download" />
+              </button>
+            </li>
           }
-        </dd>
-        @if (item.collectedOrganization) {
-          <dt>Organisme cité par la source</dt>
-          <dd>{{ item.collectedOrganization }}</dd>
-        }
-        <dt>Publié par la source le</dt>
-        <dd>{{ (item.publicationDate | date: 'd MMMM y') ?? 'Non renseigné' }}</dd>
-        <dt>Langue du texte</dt>
-        <dd>{{ item.language ? languageLabels[item.language] : 'Non renseignée' }}</dd>
-        <dt>Pays</dt>
-        <dd>{{ references.countryName(item.countryCode) ?? 'Non renseigné' }}</dd>
-        <dt>Catégorie</dt>
-        <dd>{{ references.categoryName(item.categoryCode) ?? 'Non renseignée' }}</dd>
-        <dt>Type</dt>
-        <dd>{{ item.type ? typeLabels[item.type] : 'Non communiqué' }}</dd>
-        <dt>Date limite</dt>
-        <dd>{{ (item.deadline | date: 'd MMMM y') ?? 'Non communiquée' }}</dd>
-        <dt>Nombre de postes</dt>
-        <dd>{{ item.positionCount ?? 'Non communiqué' }}</dd>
-        <dt>Niveau</dt>
-        <dd>{{ item.educationLevel ?? 'Non communiqué' }}</dd>
-        <dt>Localité</dt>
-        <dd>{{ item.locality ?? 'Non communiquée' }}</dd>
-        <dt>Lien de candidature</dt>
-        <dd>
-          @if (item.applicationUrl) {
-            <a [href]="item.applicationUrl" target="_blank" rel="noopener noreferrer">{{
-              item.applicationUrl
-            }}</a>
-          } @else {
-            Non communiqué
-          }
-        </dd>
-        @if (item.validatedAt) {
-          <dt>Validé par</dt>
+        </ul>
+      }
+      <section class="card" aria-labelledby="facts-title">
+        <h2 id="facts-title">Source et vérification</h2>
+        <dl>
+          <dt>Source</dt>
+          <dd>{{ item.sourceName ?? 'Non renseignée' }}</dd>
+          <dt>Avis d'origine</dt>
           <dd>
-            {{ item.validatedByName }}, le {{ item.validatedAt | date: "d MMMM y 'à' HH:mm" }}
+            @if (item.sourceUrl) {
+              <a [href]="item.sourceUrl" target="_blank" rel="noopener noreferrer">{{
+                item.sourceUrl
+              }}</a>
+            } @else {
+              Non renseigné
+            }
           </dd>
-        }
-        @if (item.publishedAt) {
-          <dt>Mis en ligne le</dt>
-          <dd>{{ item.publishedAt | date: "d MMMM y 'à' HH:mm" }}</dd>
-        }
-      </dl>
-    </section>
+          @if (item.collectedOrganization) {
+            <dt>Organisme cité par la source</dt>
+            <dd>{{ item.collectedOrganization }}</dd>
+          }
+          <dt>Publié par la source le</dt>
+          <dd>{{ (item.publicationDate | date: 'd MMMM y') ?? 'Non renseigné' }}</dd>
+          <dt>Langue du texte</dt>
+          <dd>{{ item.language ? languageLabels[item.language] : 'Non renseignée' }}</dd>
+          <dt>Nombre de postes</dt>
+          <dd>{{ item.positionCount ?? 'Non communiqué' }}</dd>
+          <dt>Localité</dt>
+          <dd>{{ item.locality ?? 'Non communiquée' }}</dd>
+          <dt>Lien de candidature</dt>
+          <dd>
+            @if (item.applicationUrl) {
+              <a [href]="item.applicationUrl" target="_blank" rel="noopener noreferrer">{{
+                item.applicationUrl
+              }}</a>
+            } @else {
+              Non communiqué
+            }
+          </dd>
+          @if (item.validatedAt) {
+            <dt>Validé par</dt>
+            <dd>
+              {{ item.validatedByName }}, le {{ item.validatedAt | date: "d MMMM y 'à' HH:mm" }}
+            </dd>
+          }
+          @if (item.publishedAt) {
+            <dt>Mis en ligne le</dt>
+            <dd>{{ item.publishedAt | date: "d MMMM y 'à' HH:mm" }}</dd>
+          }
+        </dl>
+      </section>
+    </div>
   </div>
 
-  <app-notice-translation [noticeId]="item.id" />
+  <div
+    id="panel-documents"
+    role="tabpanel"
+    aria-labelledby="tab-documents"
+    [hidden]="tab() !== 'documents'"
+  >
+    <app-notice-documents [notice]="item" [editable]="editable()" (changed)="reload()" />
+  </div>
 
-  <section class="card" aria-labelledby="history-title">
-    <h2 id="history-title">Historique</h2>
+  <div
+    id="panel-translation"
+    role="tabpanel"
+    aria-labelledby="tab-translation"
+    [hidden]="tab() !== 'translation'"
+  >
+    <app-notice-translation [noticeId]="item.id" />
+  </div>
+
+  <section
+    id="panel-history"
+    role="tabpanel"
+    aria-labelledby="tab-history"
+    class="card"
+    [hidden]="tab() !== 'history'"
+  >
     @if (events(); as list) {
       <ol>
         @for (event of list; track $index) {
@@ -202,6 +285,31 @@
     } @else {
       <p class="muted">Chargement…</p>
     }
+  </section>
+
+  <section
+    id="panel-comments"
+    role="tabpanel"
+    aria-labelledby="tab-comments"
+    class="card"
+    [hidden]="tab() !== 'comments'"
+  >
+    <ol>
+      @for (event of comments(); track $index) {
+        <li>
+          <p class="comment" [textContent]="event.comment"></p>
+          <div class="muted">
+            {{ eventLabel(event.action) }}, {{ event.actorName ?? 'Automatique' }}, le
+            {{ event.createdAt | date: "d MMMM y 'à' HH:mm" }}
+          </div>
+        </li>
+      } @empty {
+        <li class="muted">
+          Aucun commentaire. Les motifs donnés lors d'un rejet, d'une suspension ou d'un retour en
+          brouillon s'affichent ici.
+        </li>
+      }
+    </ol>
   </section>
 
   @if (confirming(); as action) {

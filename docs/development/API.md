@@ -52,6 +52,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET, POST, PUT | `/api/v1/admin/organizations`, `/{id}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, POST, PUT | `/api/v1/admin/sources`, `/{id}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, POST, PUT | `/api/v1/admin/notices`, `/{id}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET | `/api/v1/admin/notices/counts` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST | `/api/v1/admin/notices/{id}/transitions` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/notices/{id}/history` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/notices/{id}/duplicates` | SUPER_ADMIN, ADMIN_RECRUITMENT |
@@ -70,6 +71,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET, POST, DELETE | `/api/v1/admin/campaigns/{id}/image` | SUPER_ADMIN, ADMIN_COMMERCIAL |
 | GET | `/api/v1/admin/campaigns/{id}/days` | SUPER_ADMIN, ADMIN_COMMERCIAL |
 | GET | `/api/v1/admin/audit-log` | SUPER_ADMIN |
+| GET | `/api/v1/admin/dashboard` | Les trois rôles administratifs |
 | GET | `/api/v1/collection/sources` | Clé du collecteur seulement |
 | POST | `/api/v1/collection/notices` | Clé du collecteur seulement |
 
@@ -386,7 +388,7 @@ communique pas.
 `version`, celle de l'avis relu. Réponse 201 :
 
 ```json
-{"id": "...", "kind": "AVIS_ORIGINAL", "fileName": "avis.pdf", "size": 245760}
+{"id": "...", "kind": "AVIS_ORIGINAL", "fileName": "avis.pdf", "size": 245760, "addedAt": "2026-12-29T10:15:00Z"}
 ```
 
 - Un PDF de 10 Mo au plus, cinq par avis. Le même fichier ne se joint qu'une fois (409).
@@ -491,6 +493,17 @@ ainsi que les connexions des administrateurs, de la plus récente à la plus anc
 - `detail` est du texte brut : anciennes et nouvelles valeurs, motif ou note.
 - `fromStatus` et `toStatus` ne concernent que les avis. `actorId` et `actorName` sont absents d'une action automatique.
 - Pour un signalement, `subjectId` désigne l'avis, et `action` vaut `CORRIGE` ou `SANS_SUITE`.
+
+## Tableau de bord
+
+`GET /api/v1/admin/dashboard` renvoie des totaux, sans donnée personnelle :
+
+- `publishedNotices`, `candidates`, `organizations`, `premiumSubscribers` : `total` actuel et valeur `thirtyDaysAgo`.
+- `publishedByMonth` : avis en ligne à la fin de chacun des cinq derniers mois, puis maintenant, d'après l'historique des avis.
+- `publishedByCountry` : avis en ligne par pays, zéro compris.
+
+Un compte candidat supprimé et un organisme désactivé disparaissent aussi des valeurs passées.
+`GET /api/v1/admin/notices/counts` renvoie le nombre d'avis pour chaque statut.
 
 ## Limite de requêtes
 

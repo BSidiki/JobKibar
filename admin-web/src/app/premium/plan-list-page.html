@@ -1,13 +1,12 @@
-<div class="page-head">
-  <h1>Premium</h1>
+<app-page-header
+  icon="crown"
+  heading="Formules Premium"
+  subtitle="Proposées aux candidats sur la page d’achat du site, quand le paiement est ouvert."
+>
   <button type="button" class="button primary" (click)="creating.set(true)">
-    Nouvelle formule
+    <app-icon name="plus" />Nouvelle formule
   </button>
-</div>
-<p class="muted">
-  Formules proposées aux candidats sur la page d'achat du site. Elles n'y apparaissent que si le
-  paiement est ouvert.
-</p>
+</app-page-header>
 
 @if (loadError(); as failure) {
   <div class="alert" role="alert">

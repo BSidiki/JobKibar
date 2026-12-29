@@ -1,7 +1,15 @@
-import { HttpClient } from '@angular/common/http';
-import { Service, inject } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Service, computed, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Notice, NoticeAction, NoticeRequest, Translation, TranslationRequest } from './models';
+import {
+  Notice,
+  NoticeAction,
+  NoticeRequest,
+  NoticeStatus,
+  Translation,
+  TranslationRequest,
+} from './models';
+import { Session } from './session';
 
 export const NOTICES_URL = '/api/v1/admin/notices';
 export const translationUrl = (noticeId: string) => `${NOTICES_URL}/${noticeId}/translation`;
@@ -29,5 +37,25 @@ export class Notices {
 
   saveTranslation(noticeId: string, request: TranslationRequest): Observable<Translation> {
     return this.http.put<Translation>(translationUrl(noticeId), request);
+  }
+}
+
+/** Nombre d'avis par statut, affiché dans l'en-tête et dans la liste. */
+@Service()
+export class NoticeCounts {
+  private readonly session = inject(Session);
+  private readonly resource = httpResource<Record<NoticeStatus, number>>(() =>
+    this.session.canManageNotices() ? `${NOTICES_URL}/counts` : undefined,
+  );
+
+  /** Absent tant qu'il est inconnu. */
+  readonly byStatus = computed(() => (this.resource.hasValue() ? this.resource.value() : null));
+  readonly total = computed(() => {
+    const counts = this.byStatus();
+    return counts && Object.values(counts).reduce((sum, count) => sum + count, 0);
+  });
+
+  refresh(): void {
+    this.resource.reload();
   }
 }

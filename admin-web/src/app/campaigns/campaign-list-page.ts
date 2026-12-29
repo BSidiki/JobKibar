@@ -7,13 +7,24 @@ import { CAMPAIGNS_URL, Campaigns } from '../core/campaigns';
 import { CAMPAIGN_STATES, Campaign, Page } from '../core/models';
 import { pageIndex, withoutEmpty } from '../shared/list-params';
 import { Pagination } from '../shared/pagination';
+import { Icon } from '../shared/icon';
+import { PageHeader } from '../shared/page-header';
 import { AdvertisingTabs } from './advertising-tabs';
 import { CampaignBadge } from './campaign-badge';
 import { PLACEMENT_LABELS, STATE_LABELS, clickRate } from './labels';
 
 @Component({
   selector: 'app-campaign-list-page',
-  imports: [AdvertisingTabs, CampaignBadge, DatePipe, DecimalPipe, Pagination, RouterLink],
+  imports: [
+    Icon,
+    PageHeader,
+    AdvertisingTabs,
+    CampaignBadge,
+    DatePipe,
+    DecimalPipe,
+    Pagination,
+    RouterLink,
+  ],
   templateUrl: './campaign-list-page.html',
   styleUrls: ['../shared/list.css', './campaign-list-page.css'],
 })

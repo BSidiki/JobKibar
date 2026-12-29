@@ -1,14 +1,19 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { toApiError } from '../core/api-error';
 import { NOTICE_STATUSES, NOTICE_TYPES, Notice, Page } from '../core/models';
-import { NOTICES_URL } from '../core/notices';
+import { Flash } from '../core/flash';
+import { NOTICES_URL, NoticeCounts } from '../core/notices';
 import { References } from '../core/references';
+import { Flag } from '../shared/flag';
+import { Icon } from '../shared/icon';
 import { pageIndex, withoutEmpty } from '../shared/list-params';
+import { PageHeader } from '../shared/page-header';
 import { Pagination } from '../shared/pagination';
-import { STATUS_LABELS, TYPE_LABELS } from './labels';
+import { ActionDialog } from './action-dialog';
+import { ACTIONS, STATUS_LABELS, TYPE_LABELS } from './labels';
 import { StatusBadge } from './status-badge';
 
 const DEFAULT_SORT = 'updatedAt,desc';
@@ -17,7 +22,17 @@ const COLLECTED: Record<string, boolean | undefined> = { collecte: true, saisie:
 /** Liste filtrable. Les filtres vivent dans l'adresse : retour arrière, favoris et partage fonctionnent. */
 @Component({
   selector: 'app-notice-list-page',
-  imports: [DatePipe, Pagination, RouterLink, StatusBadge],
+  imports: [
+    ActionDialog,
+    DatePipe,
+    DecimalPipe,
+    Flag,
+    Icon,
+    PageHeader,
+    Pagination,
+    RouterLink,
+    StatusBadge,
+  ],
   templateUrl: './notice-list-page.html',
   styleUrls: ['../shared/list.css', '../shared/tabs.css', './notice-list-page.css'],
 })
@@ -35,10 +50,22 @@ export class NoticeListPage {
   protected readonly references = inject(References);
   private readonly router = inject(Router);
 
-  protected readonly statusTabs = [
-    { value: undefined, label: 'Tous' },
-    ...NOTICE_STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] })),
-  ];
+  private readonly flash = inject(Flash);
+  private readonly counts = inject(NoticeCounts);
+
+  protected readonly tabs = computed(() => {
+    const counts = this.counts.byStatus();
+    return [
+      { value: undefined, label: 'Tous', count: this.counts.total() ?? undefined },
+      { value: 'PUBLIE', label: 'Publiés', count: counts?.PUBLIE },
+      { value: 'A_VERIFIER', label: 'En validation', count: counts?.A_VERIFIER },
+      { value: 'BROUILLON', label: 'Brouillons', count: counts?.BROUILLON },
+    ];
+  });
+  protected readonly statuses = NOTICE_STATUSES.map((value) => ({
+    value,
+    label: STATUS_LABELS[value],
+  }));
   protected readonly types = NOTICE_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }));
   protected readonly origins = [
     { value: 'collecte', label: 'Collecte' },
@@ -51,6 +78,18 @@ export class NoticeListPage {
     { value: 'title,asc', label: 'Titre (A à Z)' },
   ];
   protected readonly sort = computed(() => this.tri() ?? DEFAULT_SORT);
+  /** Choix faits dans le panneau des filtres. */
+  protected readonly activeFilters = computed(
+    () =>
+      [
+        this.status(),
+        this.country(),
+        this.category(),
+        this.type(),
+        this.origine(),
+        this.tri(),
+      ].filter(Boolean).length,
+  );
   protected readonly filtered = computed(
     () =>
       !!(
@@ -62,6 +101,8 @@ export class NoticeListPage {
         this.origine()
       ),
   );
+  protected readonly filtersOpen = signal(false);
+  protected readonly archiving = signal<Notice | null>(null);
 
   protected readonly notices = httpResource<Page<Notice>>(() => ({
     url: NOTICES_URL,
@@ -85,6 +126,17 @@ export class NoticeListPage {
     const error = this.notices.error();
     return error ? toApiError(error) : null;
   });
+
+  protected editable({ status }: Notice): boolean {
+    return status === 'BROUILLON' || status === 'A_VERIFIER';
+  }
+
+  protected archived(): void {
+    this.archiving.set(null);
+    this.flash.success(ACTIONS.ARCHIVE.done);
+    this.notices.reload();
+    this.counts.refresh();
+  }
 
   /** Tout changement de filtre ramène à la première page. */
   protected filter(params: Record<string, string>): void {

@@ -48,6 +48,19 @@ describe('Session et jetons', () => {
     expect(localStorage.getItem(KEY)).not.toContain('secret');
   });
 
+  it('oublie à la fermeture du navigateur une session dont la personne ne veut pas', async () => {
+    const session = TestBed.inject(Session);
+    const login = session.login('awa@exemple.test', 'secret', false);
+    backend.expectOne('/api/v1/auth/login').flush(tokens(1));
+    await login;
+    expect(session.user()?.fullName).toBe('Awa');
+
+    // Le navigateur efface ce cookie en se fermant.
+    document.cookie = 'jobkibar.admin.open=; path=/; max-age=0';
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    expect(session.user()).toBeNull();
+  });
+
   it('refuse la gestion des avis au rôle commercial', () => {
     localStorage.setItem(KEY, JSON.stringify(tokens(1, 'ADMIN_COMMERCIAL')));
     expect(TestBed.inject(Session).canManageNotices()).toBe(false);

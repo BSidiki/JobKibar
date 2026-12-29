@@ -1,49 +1,80 @@
 :host {
   display: block;
-  margin-bottom: 1.25rem;
 }
 section > p {
   margin: 0;
 }
-ul {
-  display: grid;
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
+.rank {
+  color: var(--muted);
 }
 .name {
-  flex: 1 1 14rem;
-  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   overflow-wrap: anywhere;
+}
+.name app-icon {
+  color: var(--accent);
+}
+.actions {
+  white-space: nowrap;
+}
+.actions .icon-button + .icon-button {
+  margin-left: 0.35rem;
 }
 form {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
   gap: 1rem;
   margin-top: 1.25rem;
 }
-form .button {
-  /* Aligné sur les champs, sous la hauteur de leur libellé. */
-  margin-top: 1.8rem;
+.drop {
+  position: relative;
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 1.75rem 1rem;
+  text-align: center;
+  background: #f8fafb;
+  border: 2px dashed #b9c3cd;
+  border-radius: 12px;
+}
+.drop.over,
+.drop:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+.drop:focus-within {
+  outline: 3px solid var(--gold);
+}
+.drop app-icon {
+  color: var(--primary);
+  font-size: 2.6rem;
+}
+.drop p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+/* Le champ couvre toute la zone : elle se clique partout. */
+.drop input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 .field-error,
 .alert {
   margin-top: 0.75rem;
 }
 @media (max-width: 48rem) {
+  .rank {
+    display: none;
+  }
   form {
     grid-template-columns: minmax(0, 1fr);
-  }
-  form .button {
-    margin-top: 0;
-    justify-self: start;
   }
 }

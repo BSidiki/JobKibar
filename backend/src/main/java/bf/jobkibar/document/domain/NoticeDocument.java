@@ -87,6 +87,10 @@ public class NoticeDocument {
         return id;
     }
 
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
     public DocumentKind getKind() {
         return kind;
     }

@@ -8,6 +8,8 @@ import { Account, Page, ROLES, TemporaryPassword } from '../core/models';
 import { ActiveBadge } from '../shared/active-badge';
 import { pageIndex, withoutEmpty } from '../shared/list-params';
 import { Pagination } from '../shared/pagination';
+import { Icon } from '../shared/icon';
+import { PageHeader } from '../shared/page-header';
 import { AccountDialog } from './account-dialog';
 import { ROLE_LABELS, roleNames, temporaryPasswordExpired } from './labels';
 import { TemporaryPasswordDialog } from './temporary-password-dialog';
@@ -17,7 +19,16 @@ const ACTIVE: Record<string, boolean> = { actif: true, desactive: false };
 /** Comptes administrateurs. Les filtres vivent dans l'adresse. */
 @Component({
   selector: 'app-account-list-page',
-  imports: [AccountDialog, ActiveBadge, DatePipe, Pagination, RouterLink, TemporaryPasswordDialog],
+  imports: [
+    Icon,
+    PageHeader,
+    AccountDialog,
+    ActiveBadge,
+    DatePipe,
+    Pagination,
+    RouterLink,
+    TemporaryPasswordDialog,
+  ],
   templateUrl: './account-list-page.html',
   styleUrls: ['../shared/list.css', './account-list-page.css'],
 })

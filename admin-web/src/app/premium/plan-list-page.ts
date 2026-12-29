@@ -6,11 +6,13 @@ import { toApiError } from '../core/api-error';
 import { Flash } from '../core/flash';
 import { Page, PremiumPlan } from '../core/models';
 import { PLANS_URL, Premium } from '../core/premium';
+import { Icon } from '../shared/icon';
+import { PageHeader } from '../shared/page-header';
 import { PlanDialog } from './plan-dialog';
 
 @Component({
   selector: 'app-plan-list-page',
-  imports: [DecimalPipe, PlanDialog],
+  imports: [Icon, PageHeader, DecimalPipe, PlanDialog],
   templateUrl: './plan-list-page.html',
   styleUrls: ['../shared/list.css', '../references/reference-list.css'],
 })

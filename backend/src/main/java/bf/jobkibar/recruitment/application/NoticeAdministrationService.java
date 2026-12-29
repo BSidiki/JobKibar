@@ -26,6 +26,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -71,6 +72,15 @@ public class NoticeAdministrationService {
                 SortRules.restrict(pageable, SORTABLE));
         Map<UUID, String> names = namesOf(page.map(RecruitmentNotice::getValidatedBy).getContent());
         return page.map(notice -> NoticeResponse.of(notice, nameOf(names, notice.getValidatedBy())));
+    }
+
+    public Map<NoticeStatus, Long> countByStatus() {
+        Map<NoticeStatus, Long> counts = new EnumMap<>(NoticeStatus.class);
+        for (NoticeStatus status : NoticeStatus.values()) {
+            counts.put(status, 0L);
+        }
+        notices.countByStatus().forEach(count -> counts.put(count.status(), count.notices()));
+        return counts;
     }
 
     public NoticeResponse get(UUID id) {

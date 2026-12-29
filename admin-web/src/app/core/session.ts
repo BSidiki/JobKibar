@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import { TokenResponse, User } from './models';
 
 const STORAGE_KEY = 'jobkibar.admin.session';
+/** Cookie sans date de fin : le navigateur l'oublie en se fermant. */
+const OPEN_COOKIE = 'jobkibar.admin.open';
 const LOCK_NAME = 'jobkibar.admin.refresh';
 const NOTICE_ROLES = ['SUPER_ADMIN', 'ADMIN_RECRUITMENT'];
 const PREMIUM_ROLES = ['SUPER_ADMIN', 'ADMIN_COMMERCIAL'];
@@ -39,11 +41,12 @@ export class Session {
     });
   }
 
-  async login(email: string, password: string): Promise<void> {
+  /** Sans `remember`, la session se termine à la fermeture du navigateur. */
+  async login(email: string, password: string, remember = true): Promise<void> {
     const response = await firstValueFrom(
       this.http.post<TokenResponse>('/api/v1/auth/login', { email, password }),
     );
-    this.save(response);
+    this.save(response, remember);
   }
 
   /** L'API ferme toutes les sessions du compte et rend de nouveaux jetons pour celle-ci. */
@@ -103,10 +106,17 @@ export class Session {
     return !!user && !user.mustChangePassword && user.roles.some((role) => allowed.includes(role));
   }
 
-  private save(response: TokenResponse | null): void {
+  /** Un renouvellement garde le choix fait à la connexion. */
+  private save(response: TokenResponse | null, remember = read()?.remember ?? true): void {
     if (response) {
       const { accessToken, refreshToken, user } = response;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ accessToken, refreshToken, user }));
+      if (!remember) {
+        document.cookie = `${OPEN_COOKIE}=1; path=/; SameSite=Strict`;
+      }
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ accessToken, refreshToken, user, remember }),
+      );
     } else {
       localStorage.removeItem(STORAGE_KEY);
     }
@@ -114,9 +124,17 @@ export class Session {
   }
 }
 
-function read(): TokenResponse | null {
+interface StoredSession extends TokenResponse {
+  /** Absent d'une session ouverte avant l'ajout de ce choix : elle est conservée. */
+  remember?: boolean;
+}
+
+function read(): StoredSession | null {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as TokenResponse | null;
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as StoredSession | null;
+    if (stored?.remember === false && !document.cookie.includes(`${OPEN_COOKIE}=1`)) {
+      return null;
+    }
     return stored?.accessToken && stored.refreshToken && Array.isArray(stored.user?.roles)
       ? stored
       : null;

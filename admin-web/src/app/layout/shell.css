@@ -1,66 +1,294 @@
+.frame {
+  display: grid;
+  grid-template-columns: 18.5rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+aside {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  color: #fff;
+  background: linear-gradient(180deg, #013a29, var(--sidebar) 30%, #01291d);
+}
+.brand {
+  padding: 0.5rem 1.1rem 0.4rem;
+  background: #fff;
+}
+aside nav {
+  flex: 1;
+  padding: 1rem 0.6rem;
+  overflow-y: auto;
+}
+.group,
+aside li a {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  color: #fff;
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+.group {
+  gap: 0.7rem;
+  min-height: 2.75rem;
+  margin-bottom: 0.15rem;
+  padding: 0.4rem 0.8rem;
+  font: 500 0.875rem/1.3 var(--menu-font);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.group:hover,
+aside li a:hover {
+  background: rgb(255 255 255 / 8%);
+}
+.group.current {
+  font-weight: 600;
+  background: linear-gradient(180deg, #d30a1b, var(--accent));
+}
+.chevron {
+  margin-left: auto;
+  font-size: 1rem;
+}
+[aria-expanded='true'] > .chevron {
+  transform: rotate(180deg);
+}
+aside ul {
+  margin: 0.25rem 0 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+aside li a {
+  gap: 1.1rem;
+  min-height: 2.15rem;
+  padding: 0.25rem 1.1rem;
+}
+aside li a::before {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid #3f9a68;
+  border-radius: 50%;
+  content: '';
+}
+aside li a.current {
+  background: #12523a;
+}
+aside li a.current::before {
+  background: radial-gradient(#fff 45%, transparent 50%);
+  border-color: #fff;
+}
+aside :focus-visible {
+  outline-offset: -3px;
+}
+.version {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: auto 1.1rem 0;
+  padding: 1rem 0.4rem;
+  font-weight: 600;
+  border-top: 1px solid rgb(255 255 255 / 18%);
+}
+.badge-icon {
+  display: inline-flex;
+  padding: 0.55rem;
+  font-size: 1.3rem;
+  background: #046931;
+  border-radius: var(--radius);
+}
+small {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.page {
+  min-width: 0;
+}
 header {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  padding: 0.4rem 1.25rem;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
-.bar {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem 1.5rem;
-  max-width: var(--page);
-  margin: 0 auto;
-  padding: 0 1.25rem;
-  min-height: 3.75rem;
+.product {
+  margin: 0 auto 0 0.5rem;
+  font: 700 1.25rem/1.2 var(--title-font);
   white-space: nowrap;
 }
-.brand {
-  color: var(--primary);
-  font-size: 1.2rem;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  text-decoration: none;
+.space {
+  flex: 1;
 }
-nav {
-  align-self: stretch;
-  display: flex;
-  gap: 0.6rem;
+.search {
+  position: relative;
+  flex: 0 1 26rem;
+  margin-right: 0.75rem;
 }
-nav a {
-  display: flex;
-  align-items: center;
-  padding: 0 0.25rem;
-  color: var(--muted);
-  font-weight: 600;
-  text-decoration: none;
-  border-block: 3px solid transparent;
+.search app-icon {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.8rem;
 }
-nav a.current {
+.search input {
+  padding-left: 2.6rem;
+}
+.round {
+  position: relative;
+  display: inline-flex;
+  padding: 0.45rem;
   color: var(--ink);
-  border-bottom-color: var(--primary);
+  font-size: 1.35rem;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.round:hover {
+  background: #eef1f4;
 }
 .count {
-  margin-left: 0.4rem;
-  padding: 0 0.5rem;
-  color: #7a4300;
-  font-size: 0.8125rem;
-  background: #fdebcb;
+  position: absolute;
+  top: -0.1rem;
+  right: -0.1rem;
+  min-width: 1.3rem;
+  padding: 0 0.3rem;
+  color: #fff;
+  font:
+    600 0.75rem/1.3rem Roboto,
+    sans-serif;
+  text-align: center;
+  background: var(--accent);
   border-radius: 99px;
 }
+.popup-host {
+  position: relative;
+}
 .account {
+  margin-left: 0.5rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--line);
+}
+.person {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  margin-left: auto;
+  gap: 0.75rem;
+  padding: 0.25rem;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.avatar {
+  display: inline-flex;
+  padding: 0.6rem;
+  color: #37444f;
+  font-size: 1.1rem;
+  background: #dfe5ea;
+  border-radius: 50%;
 }
 .name {
+  max-width: 14rem;
   overflow: hidden;
-  color: var(--muted);
+  font-weight: 600;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name small {
+  color: var(--muted);
+}
+.popup {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: min(23rem, calc(100vw - 2rem));
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(18 22 28 / 16%);
+}
+.popup h2 {
+  margin-bottom: 0.6rem;
+  font-size: 1rem;
+}
+.popup p {
+  margin: 0.5rem 0 0;
+}
+.popup ol {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.popup > a {
+  display: block;
+  padding: 0.35rem 0;
+}
+.menu {
+  padding: 0.5rem;
+}
+.menu > a,
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.55rem 0.9rem;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.menu > a:hover,
+.menu button:hover {
+  background: #eef1f4;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  padding: 0.55rem 1.5rem;
+  background: #f6f7fb;
+  border-bottom: 1px solid var(--line);
+}
+.breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.breadcrumb a:hover {
+  text-decoration: underline;
+}
+.breadcrumb > app-icon {
+  font-size: 0.9rem;
+}
+.breadcrumb .last {
+  font-weight: 600;
 }
 main {
-  max-width: var(--page);
-  margin: 0 auto;
-  padding: 1.75rem 1.25rem 4rem;
+  padding: 1.25rem 1.5rem 3rem;
 }
 main:focus {
   outline: none;
@@ -70,9 +298,9 @@ main:focus {
   left: -999px;
 }
 .skip-link:focus {
-  left: 1rem;
   top: 0.5rem;
-  z-index: 20;
+  left: 1rem;
+  z-index: 40;
   padding: 0.5rem 1rem;
   background: var(--surface);
 }
@@ -84,6 +312,7 @@ main:focus {
   margin-bottom: 1.25rem;
   padding: 0.35rem 0.5rem 0.35rem 1rem;
   background: var(--primary-soft);
+  border: 1px solid #b9e2c6;
   border-radius: var(--radius);
 }
 .notice-bar p {
@@ -91,24 +320,77 @@ main:focus {
 }
 .notice-bar.error {
   background: var(--danger-soft);
+  border-color: #f6c9c6;
 }
-/* Le menu complet ne tient plus sur une ligne : il passe sous le nom. */
-@media (max-width: 76rem) {
-  .bar {
-    flex-wrap: wrap;
-    gap: 0 1.25rem;
+.veil {
+  display: none;
+}
+
+@media (min-width: 64.01rem) {
+  .toggled {
+    grid-template-columns: minmax(0, 1fr);
   }
-  nav {
-    order: 1;
-    width: 100%;
-    overflow-x: auto;
+  .toggled aside {
+    display: none;
   }
-  nav a {
-    min-height: 2.75rem;
+}
+/* Petit écran : le menu passe par-dessus la page. */
+@media (max-width: 64rem) {
+  .frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  aside {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: 17.75rem;
+    height: 100dvh;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform 0.2s,
+      visibility 0.2s;
+  }
+  .toggled aside {
+    visibility: visible;
+    transform: none;
+  }
+  .toggled .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: block;
+    background: rgb(1 28 20 / 50%);
+    border: 0;
+  }
+  .search {
+    flex: 1 1 8rem;
+  }
+  .product {
+    display: none;
   }
 }
 @media (max-width: 40rem) {
-  .name {
+  header {
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
+  }
+  .name,
+  .person > app-icon,
+  .help {
     display: none;
+  }
+  .account {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  main {
+    padding-inline: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  aside {
+    transition: none;
   }
 }

@@ -1,67 +1,190 @@
 <a class="skip-link" href="#contenu" (click)="$event.preventDefault(); main.focus()">
   Aller au contenu
 </a>
-<header>
-  <div class="bar">
-    <a class="brand" routerLink="/">JobKibar</a>
-    @if (
-      session.canManageNotices() || session.canManageAdvertising() || session.canManagePremium()
-    ) {
+<div class="frame" [class.toggled]="toggled()">
+  <aside id="menu">
+    <a class="brand" routerLink="/tableau-de-bord" aria-label="JobKibar, tableau de bord">
+      <app-logo wide />
+    </a>
+    @if (menu().length) {
       <nav aria-label="Navigation principale">
-        @if (session.canManageNotices()) {
-          <a routerLink="/avis" routerLinkActive="current" ariaCurrentWhenActive="page">Avis</a>
-          <a routerLink="/signalements" routerLinkActive="current" ariaCurrentWhenActive="page"
-            >Signalements
-            @if (pendingReports(); as count) {
-              <span class="count" [attr.aria-label]="count + ' à traiter'" role="img">{{
-                count
-              }}</span>
+        @for (group of menu(); track group.label) {
+          @let current = position()?.group === group;
+          @if (group.path) {
+            <a
+              class="group"
+              [routerLink]="group.path"
+              [class.current]="current"
+              [attr.aria-current]="current ? 'page' : null"
+            >
+              <app-icon [name]="group.icon" />{{ group.label }}
+            </a>
+          } @else {
+            <button
+              type="button"
+              class="group"
+              [class.current]="current"
+              [attr.aria-expanded]="opened() === group.label"
+              (click)="toggleGroup(group.label)"
+            >
+              <app-icon [name]="group.icon" />{{ group.label }}
+              <app-icon class="chevron" name="chevron-down" />
+            </button>
+            @if (opened() === group.label) {
+              <ul>
+                @for (link of group.links; track link.label) {
+                  <li>
+                    <a
+                      [routerLink]="link.path"
+                      [queryParams]="link.params"
+                      [class.current]="position()?.link === link"
+                      [attr.aria-current]="position()?.link === link ? 'page' : null"
+                      >{{ link.label }}</a
+                    >
+                  </li>
+                }
+              </ul>
             }
-          </a>
-          <a routerLink="/organismes" routerLinkActive="current" ariaCurrentWhenActive="page"
-            >Organismes</a
-          >
-          <a routerLink="/sources" routerLinkActive="current" ariaCurrentWhenActive="page"
-            >Sources</a
-          >
-        }
-        @if (session.canManageAdvertising()) {
-          <a routerLink="/campagnes" routerLinkActive="current" ariaCurrentWhenActive="page"
-            >Publicité</a
-          >
-        }
-        @if (session.canManagePremium()) {
-          <a routerLink="/formules" routerLinkActive="current" ariaCurrentWhenActive="page"
-            >Premium</a
-          >
-        }
-        @if (session.canManageAccounts()) {
-          <a routerLink="/comptes" routerLinkActive="current" ariaCurrentWhenActive="page"
-            >Comptes</a
-          >
-          <a routerLink="/journal" routerLinkActive="current" ariaCurrentWhenActive="page"
-            >Journal</a
-          >
+          }
         }
       </nav>
     }
-    @if (session.user(); as user) {
-      <div class="account">
-        <span class="name" [title]="user.email">{{ user.fullName }}</span>
-        <a class="button quiet" routerLink="/mon-compte">Mon compte</a>
-        <button type="button" class="button quiet" (click)="logout()">Se déconnecter</button>
+    <p class="version">
+      <span class="badge-icon"><app-icon name="user-shield" /></span>
+      <span
+        >JobKibar Admin<small>v{{ version }}</small></span
+      >
+    </p>
+  </aside>
+  <button
+    type="button"
+    class="veil"
+    tabindex="-1"
+    aria-hidden="true"
+    (click)="toggled.set(false)"
+  ></button>
+
+  <div class="page">
+    <header>
+      <button
+        type="button"
+        class="round"
+        aria-label="Afficher ou masquer le menu"
+        aria-controls="menu"
+        (click)="toggled.set(!toggled())"
+      >
+        <app-icon name="menu-2" />
+      </button>
+      <p class="product">Administration JobKibar</p>
+      @if (session.canManageNotices()) {
+        <form class="search" role="search" (submit)="$event.preventDefault(); search(searchField)">
+          <app-icon name="search" />
+          <input
+            #searchField
+            type="search"
+            maxlength="100"
+            aria-label="Rechercher un avis"
+            placeholder="Rechercher un avis, un organisme…"
+          />
+        </form>
+        <div class="popup-host">
+          <button
+            type="button"
+            class="round"
+            [attr.aria-label]="
+              todoCount() ? 'Notifications : ' + todoCount() + ' à traiter' : 'Notifications'
+            "
+            [attr.aria-expanded]="popup() === 'notifications'"
+            (click)="togglePopup('notifications')"
+          >
+            <app-icon name="bell" />
+            @if (todoCount(); as count) {
+              <span class="count" aria-hidden="true">{{ count > 99 ? '99+' : count }}</span>
+            }
+          </button>
+          @if (popup() === 'notifications') {
+            <div class="popup">
+              <h2>À traiter</h2>
+              @for (item of todo(); track item.path) {
+                <a [routerLink]="item.path" [queryParams]="item.params">
+                  <strong>{{ item.count }}</strong> {{ item.text }}
+                </a>
+              } @empty {
+                <p>Rien à traiter pour le moment.</p>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <span class="space"></span>
+      }
+      <div class="popup-host help">
+        <button
+          type="button"
+          class="round"
+          aria-label="Aide"
+          [attr.aria-expanded]="popup() === 'help'"
+          (click)="togglePopup('help')"
+        >
+          <app-icon name="help-circle" />
+        </button>
+        @if (popup() === 'help') {
+          <div class="popup">
+            <h2>Parcours d'un avis</h2>
+            <ol>
+              <li><strong>Brouillon</strong> : saisi à la main ou déposé par la collecte.</li>
+              <li><strong>En validation</strong> : à comparer avec l'avis d'origine.</li>
+              <li><strong>Validé</strong> : relu par un administrateur, pas encore visible.</li>
+              <li><strong>Publié</strong> : visible du public, jusqu'à sa date limite.</li>
+            </ol>
+            <p>Pour corriger un avis publié, suspendez-le, puis repassez-le en brouillon.</p>
+          </div>
+        }
       </div>
+      @if (session.user(); as user) {
+        <div class="popup-host account">
+          <button
+            type="button"
+            class="person"
+            [attr.aria-expanded]="popup() === 'account'"
+            (click)="togglePopup('account')"
+          >
+            <span class="avatar"><app-icon name="user" /></span>
+            <span class="name"
+              >{{ user.fullName }}<small>{{ user.roles.join(', ') }}</small></span
+            >
+            <app-icon name="chevron-down" />
+          </button>
+          @if (popup() === 'account') {
+            <div class="popup menu">
+              <a routerLink="/mon-compte"><app-icon name="user-circle" />Mon compte</a>
+              <button type="button" (click)="logout()">
+                <app-icon name="logout" />Se déconnecter
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </header>
+    @if (menu().length) {
+      <nav class="breadcrumb" aria-label="Fil d'Ariane">
+        <a routerLink="/tableau-de-bord"><app-icon name="home" />Accueil</a>
+        @for (label of breadcrumb(); track label; let last = $last) {
+          <app-icon name="chevron-right" />
+          <span [class.last]="last" [attr.aria-current]="last ? 'page' : null">{{ label }}</span>
+        }
+      </nav>
     }
-  </div>
-</header>
-<main #main id="contenu" tabindex="-1">
-  <div aria-live="polite">
-    @if (flash.message(); as message) {
-      <div class="notice-bar" [class.error]="message.kind === 'error'">
-        <p>{{ message.text }}</p>
-        <button type="button" class="button quiet" (click)="flash.clear()">Fermer</button>
+    <main #main id="contenu" tabindex="-1">
+      <div aria-live="polite">
+        @if (flash.message(); as message) {
+          <div class="notice-bar" [class.error]="message.kind === 'error'">
+            <p>{{ message.text }}</p>
+            <button type="button" class="button quiet" (click)="flash.clear()">Fermer</button>
+          </div>
+        }
       </div>
-    }
+      <router-outlet />
+    </main>
   </div>
-  <router-outlet />
-</main>
+</div>
