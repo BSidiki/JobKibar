@@ -50,6 +50,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/admin/users/{id}/deactivate`, `/reactivate`, `/reset-password` | SUPER_ADMIN |
 | GET | `/api/v1/admin/users/{id}/history` | SUPER_ADMIN |
 | GET, POST, PUT | `/api/v1/admin/premium/plans`, `/{id}` | SUPER_ADMIN, ADMIN_COMMERCIAL |
+| GET | `/api/v1/admin/audit-log` | SUPER_ADMIN |
 | GET | `/api/v1/collection/sources` | Clé du collecteur seulement |
 | POST | `/api/v1/collection/notices` | Clé du collecteur seulement |
 
@@ -369,6 +370,27 @@ défaut, du plus récent au plus ancien) et `handledAt`.
 `SANS_SUITE`. Réponse 204. Le traitement est définitif et ne modifie pas l'avis. Si l'un des signalements est déjà traité,
 la réponse est 409 et aucun n'est changé.
 
+## Journal des actions
+
+`GET /api/v1/admin/audit-log` réunit les actions sur les avis, les signalements traités, les référentiels, les formules Premium et les comptes,
+ainsi que les connexions des administrateurs, de la plus récente à la plus ancienne.
+
+| Paramètre | Rôle |
+|---|---|
+| `type` | `NOTICE`, `REPORT`, `ORGANIZATION`, `SOURCE`, `CATEGORY`, `COUNTRY`, `ACCOUNT`, `PLAN` ; plusieurs valeurs possibles |
+| `actorId` | Auteur de l'action |
+| `from`, `to` | Premier et dernier jours inclus, en UTC (`AAAA-MM-JJ`) |
+
+- `detail` est du texte brut : anciennes et nouvelles valeurs, motif ou note.
+- `fromStatus` et `toStatus` ne concernent que les avis. `actorId` et `actorName` sont absents d'une action automatique.
+- Pour un signalement, `subjectId` désigne l'avis, et `action` vaut `CORRIGE` ou `SANS_SUITE`.
+
+## Limite de requêtes
+
+Les routes `/api/v1/public/**` acceptent 600 requêtes par minute et par adresse IP, dont 120 téléchargements de PDF. Au-delà, la
+réponse est 429 `TOO_MANY_REQUESTS`, et `Retry-After` indique les secondes à attendre, 60 au plus. Voir aussi
+[BACKEND.md](../architecture/BACKEND.md#consultation-publique).
+
 ## Pagination, tri et filtres
 
 | Paramètre | Rôle |
@@ -415,6 +437,6 @@ sur `code`, qui est stable.
 | 405, 406, 415 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | Requête incompatible |
 | 413 | `PAYLOAD_TOO_LARGE` | Fichier de plus de 10 Mo |
 | 409 | `CONFLICT` | Doublon, contrainte d'intégrité, version périmée, action impossible au statut actuel, avis déjà très signalé, 200 favoris ou limite de recherches enregistrées atteints, prix d'une formule changé |
-| 429 | `TOO_MANY_REQUESTS` | Trop d'échecs de connexion, d'inscriptions, de signalements ou d'achats commencés, ou limite quotidienne de la collecte atteinte ; voir `Retry-After` |
+| 429 | `TOO_MANY_REQUESTS` | Trop de requêtes publiques, d'échecs de connexion, d'inscriptions, de signalements ou d'achats commencés, ou limite quotidienne de la collecte atteinte ; voir `Retry-After` |
 | 500 | `INTERNAL_ERROR` | Erreur interne, détaillée uniquement dans les journaux |
 | 503 | `SERVICE_UNAVAILABLE` | Stockage des PDF ou service de paiement injoignable ou non configuré |

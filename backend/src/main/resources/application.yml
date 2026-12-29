@@ -97,6 +97,10 @@ jobkibar:
     # Vide : rien n'est en vente. Aucun prestataire réel n'est branché à ce jour.
     provider: ${JOBKIBAR_PAYMENT_PROVIDER:}
     cron: "30 */2 * * * *"
+  public-limits:
+    # Consultation sans compte, par adresse IP. Beaucoup d'abonnés mobiles partagent une même adresse.
+    requests-per-minute: ${JOBKIBAR_PUBLIC_REQUESTS_PER_MINUTE:600}
+    downloads-per-minute: ${JOBKIBAR_PUBLIC_DOWNLOADS_PER_MINUTE:120}
   collection:
     key: ${JOBKIBAR_COLLECTOR_KEY:}
     daily-limit: ${JOBKIBAR_COLLECTOR_DAILY_LIMIT:200}

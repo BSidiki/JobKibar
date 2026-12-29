@@ -280,3 +280,32 @@ export interface PremiumPlan extends PremiumPlanRequest {
   id: string;
   currency: string;
 }
+
+export const AUDIT_SUBJECTS = [
+  'NOTICE',
+  'REPORT',
+  'ORGANIZATION',
+  'SOURCE',
+  'CATEGORY',
+  'COUNTRY',
+  'ACCOUNT',
+  'PLAN',
+] as const;
+export type AuditSubject = (typeof AUDIT_SUBJECTS)[number];
+
+/** Ligne du journal des actions, lue par un super administrateur. */
+export interface AuditEntry {
+  id: string;
+  subjectType: AuditSubject;
+  /** Pour un signalement, l'avis signalé. */
+  subjectId: string;
+  subjectLabel: string;
+  action: string;
+  /** Avis seulement. */
+  fromStatus: NoticeStatus | null;
+  toStatus: NoticeStatus | null;
+  detail: string | null;
+  /** Absent pour une action automatique. */
+  actorName: string | null;
+  createdAt: string;
+}

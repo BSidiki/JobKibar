@@ -19,12 +19,6 @@ header {
   letter-spacing: -0.02em;
   text-decoration: none;
 }
-.brand span {
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 400;
-  letter-spacing: 0;
-}
 nav {
   align-self: stretch;
   display: flex;
@@ -98,11 +92,8 @@ main:focus {
 .notice-bar.error {
   background: var(--danger-soft);
 }
-@media (max-width: 40rem) {
-  .brand span,
-  .name {
-    display: none;
-  }
+/* Le menu complet ne tient plus sur une ligne : il passe sous le nom. */
+@media (max-width: 72rem) {
   .bar {
     flex-wrap: wrap;
     gap: 0 1.25rem;
@@ -114,5 +105,10 @@ main:focus {
   }
   nav a {
     min-height: 2.75rem;
+  }
+}
+@media (max-width: 40rem) {
+  .name {
+    display: none;
   }
 }

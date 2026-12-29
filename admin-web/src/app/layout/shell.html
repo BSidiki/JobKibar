@@ -3,7 +3,7 @@
 </a>
 <header>
   <div class="bar">
-    <a class="brand" routerLink="/">JobKibar <span>Administration</span></a>
+    <a class="brand" routerLink="/">JobKibar</a>
     @if (session.canManageNotices() || session.canManagePremium()) {
       <nav aria-label="Navigation principale">
         @if (session.canManageNotices()) {
@@ -31,6 +31,9 @@
         @if (session.canManageAccounts()) {
           <a routerLink="/comptes" routerLinkActive="current" ariaCurrentWhenActive="page"
             >Comptes</a
+          >
+          <a routerLink="/journal" routerLinkActive="current" ariaCurrentWhenActive="page"
+            >Journal</a
           >
         }
       </nav>

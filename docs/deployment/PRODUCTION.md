@@ -226,6 +226,7 @@ docker compose exec postgres sh -c 'psql -U postgres -d "$JOBKIBAR_DB_NAME" -c "
 | `api` reste `unhealthy` | `docker compose logs api` |
 | `backup` est `unhealthy` | `docker compose logs backup` : adresse du dépôt, clé S3, `BACKUP_PASSWORD` |
 | « Trop de tentatives de connexion » | Attendre 15 minutes, ou `docker compose restart api` |
+| « Trop de requêtes depuis votre connexion » chez de vrais visiteurs | Ajouter `JOBKIBAR_PUBLIC_REQUESTS_PER_MINUTE=1200` (ou `JOBKIBAR_PUBLIC_DOWNLOADS_PER_MINUTE=240` pour les PDF) dans `.env`, puis `docker compose up -d` |
 | Disque plein | `docker system df`, puis `docker image prune` et `docker builder prune` |
 
 Ne **jamais** lancer `docker compose down --volumes` : cette option efface la base.
@@ -235,8 +236,10 @@ Ne **jamais** lancer `docker compose down --volumes` : cette option efface la ba
 - HTTPS obligatoire (HSTS), politique `Content-Security-Policy` sans script externe ni en ligne.
 - Swagger et les routes techniques (`/actuator`) ne sont pas exposés.
 - Conteneurs `web` et `api` sans privilège, en lecture seule ; l'API ne s'exécute pas en root.
-- [Limitation des connexions](../architecture/BACKEND.md#tentatives-de-connexion) et
+- [Limitation des connexions](../architecture/BACKEND.md#tentatives-de-connexion),
+  [de la consultation publique](../architecture/BACKEND.md#consultation-publique) et
   [des dépôts de la collecte](../development/COLLECTION.md#règles-appliquées-par-lapi).
+- [Journal des actions](../architecture/BACKEND.md#journal-des-actions) des administrateurs, dans l'administration.
 
 ## Pas encore en place
 

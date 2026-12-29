@@ -63,6 +63,19 @@ class PremiumIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Le journal garde qui a créé une formule, et l'ancien prix quand il change")
+    void auditsPlans() throws Exception {
+        call(json(put(PLANS + "/" + plan), plan("Mensuel", 30, "1500", true)), bearerFor(Roles.ADMIN_COMMERCIAL))
+                .andExpect(status().isOk());
+        call(get("/api/v1/admin/audit-log?type=PLAN"), bearerFor(Roles.SUPER_ADMIN)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].action").value("UPDATE"))
+                .andExpect(jsonPath("$.content[0].subjectId").value(plan))
+                .andExpect(jsonPath("$.content[0].detail").value("Prix (FCFA) : 1000 → 1500"))
+                .andExpect(jsonPath("$.content[1].action").value("CREATE"))
+                .andExpect(jsonPath("$.content[1].subjectId").value(plan));
+    }
+
+    @Test
     @DisplayName("Un paiement en attente n'ouvre rien ; confirmé, il ouvre Premium une seule fois")
     void activatesOnceConfirmed() throws Exception {
         Purchase purchase = buy();

@@ -13,6 +13,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `auth` | Connexion, compte de la personne connectée |
 | `notices` | Liste, saisie, relecture et changements de statut des avis |
 | `accounts` | Comptes administrateurs, réservés au SUPER_ADMIN |
+| `audit` | Journal des actions, réservé au SUPER_ADMIN |
 | `documents` | PDF d'un avis : ajout, retrait, téléchargement |
 | `reports` | Liste des signalements, et leur traitement sur la page d'un avis |
 | `premium` | Formules Premium, réservées au SUPER_ADMIN et à l'ADMIN_COMMERCIAL |
@@ -32,6 +33,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/organismes`, `/sources` | Recherche, filtres, ajout, modification, désactivation et réactivation |
 | `/formules` | Formules Premium : prix, durée, mise en vente. `/premium` est la page d'achat des candidats, sur la même origine |
 | `/comptes`, `/comptes/:id` | Comptes : création, rôles, mot de passe provisoire, désactivation, historique |
+| `/journal` | Journal des actions : filtres par élément, auteur et période |
 | `/mon-compte` | Changement de son mot de passe ; seule page ouverte tant qu'il est provisoire |
 
 ## Règles
