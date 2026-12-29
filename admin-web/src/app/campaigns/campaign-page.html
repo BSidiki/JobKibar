@@ -1,0 +1,200 @@
+<p class="back"><a routerLink="/campagnes">← Toutes les campagnes</a></p>
+
+@if (loadError(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="resource.reload()">Réessayer</button></div>
+  </div>
+} @else if (campaign(); as item) {
+  <div class="page-head">
+    <h1>{{ item.name }}</h1>
+    <app-campaign-badge [state]="item.state" />
+  </div>
+
+  @if (error(); as failure) {
+    <div class="alert" role="alert">
+      {{ failure.fields['file'] ?? failure.message }}
+      @if (failure.code === 'CONFLICT') {
+        <div>
+          <button type="button" class="button" (click)="reload()">Recharger la campagne</button>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="columns">
+    <section class="card" aria-label="Campagne">
+      <dl>
+        <dt>Annonceur</dt>
+        <dd>{{ item.advertiserName }}</dd>
+        <dt>Période</dt>
+        <dd>
+          Du {{ item.startDate | date: 'd MMMM y' }} au {{ item.endDate | date: 'd MMMM y' }} inclus
+        </dd>
+        <dt>Emplacement</dt>
+        <dd>{{ placements[item.placement] }}</dd>
+        <dt>Pays</dt>
+        <dd>{{ campaigns.countryNames(item.countries) }}</dd>
+        <dt>Lien</dt>
+        <dd>
+          @if (item.targetUrl) {
+            <a [href]="item.targetUrl" target="_blank" rel="noopener noreferrer">{{
+              item.targetUrl
+            }}</a>
+          } @else {
+            Aucun
+          }
+        </dd>
+        <dt>Montant convenu</dt>
+        <dd>
+          @if (item.price === null) {
+            Non renseigné
+          } @else {
+            {{ item.price | number }} FCFA
+          }
+        </dd>
+      </dl>
+      <div class="buttons">
+        @if (item.state === 'BROUILLON' || item.state === 'SUSPENDUE') {
+          <button type="button" class="button primary" [disabled]="pending()" (click)="start(item)">
+            {{ item.state === 'BROUILLON' ? 'Mettre en diffusion' : 'Reprendre la diffusion' }}
+          </button>
+        }
+        <a class="button" [routerLink]="['/campagnes', item.id, 'modifier']">Modifier</a>
+        @if (item.state === 'EN_COURS' || item.state === 'PROGRAMMEE') {
+          <button type="button" class="button danger" (click)="suspending.set(true)">
+            Suspendre
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="preview-title">
+      <h2 id="preview-title">Aperçu</h2>
+      <div class="sample">
+        <p class="mention"><strong>Publicité</strong> · {{ item.advertiserName }}</p>
+        @if (imageSource(); as source) {
+          <img [src]="source" alt="" />
+        } @else if (imageFile.error()) {
+          <p role="alert">
+            L'image n'a pas pu être chargée.
+            <button type="button" class="button quiet" (click)="imageFile.reload()">
+              Réessayer
+            </button>
+          </p>
+        }
+        <h3>{{ item.titleFr }}</h3>
+        <p>{{ item.textFr }}</p>
+      </div>
+      @if (item.titleEn) {
+        <div class="sample" lang="en">
+          <p class="mention"><strong>Advertisement</strong> · {{ item.advertiserName }}</p>
+          <h3>{{ item.titleEn }}</h3>
+          <p>{{ item.textEn }}</p>
+        </div>
+      }
+      <form class="upload" (submit)="$event.preventDefault(); upload(item, fileInput)">
+        <div class="field">
+          <label for="campaign-image">{{
+            item.image ? "Remplacer l'image" : 'Ajouter une image'
+          }}</label>
+          <input
+            #fileInput
+            id="campaign-image"
+            type="file"
+            accept="image/jpeg,image/png"
+            aria-describedby="campaign-image-hint"
+            [attr.aria-invalid]="fileError() ? true : null"
+            (change)="choose(fileInput)"
+          />
+          <p class="hint" id="campaign-image-hint">
+            JPEG ou PNG de 500 Ko au plus, en largeur : 1200 × 600 pixels par exemple.
+          </p>
+          @if (fileError(); as message) {
+            <p class="field-error" role="alert">{{ message }}</p>
+          }
+        </div>
+        <div class="buttons">
+          <button type="submit" class="button" [disabled]="pending() || !file() || !!fileError()">
+            {{ pending() && file() ? 'Envoi en cours…' : "Envoyer l'image" }}
+          </button>
+          @if (item.image) {
+            <button
+              type="button"
+              class="button quiet"
+              [disabled]="pending()"
+              (click)="removeImage(item)"
+            >
+              Retirer l'image
+            </button>
+          }
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="results-title">
+    <h2 id="results-title">Résultats</h2>
+    <dl class="totals">
+      <div>
+        <dt>Affichages</dt>
+        <dd>{{ item.views | number }}</dd>
+      </div>
+      <div>
+        <dt>Clics</dt>
+        <dd>{{ item.clicks | number }}</dd>
+      </div>
+      <div>
+        <dt>Taux de clic</dt>
+        <dd>{{ clickRate(item.views, item.clicks) }}</dd>
+      </div>
+    </dl>
+    <p class="muted">
+      Un affichage compte quand au moins la moitié de la publicité est visible à l'écran. Une même
+      personne peut compter plusieurs fois. Les abonnés Premium n'en voient aucune.
+    </p>
+    @if (days.hasValue()) {
+      @if (days.value().length) {
+        <div class="days">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Jour</th>
+                <th scope="col">Affichages</th>
+                <th scope="col">Clics</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (day of days.value(); track day.day) {
+                <tr>
+                  <td>{{ day.day | date: 'd MMMM y' }}</td>
+                  <td>{{ day.views | number }}</td>
+                  <td>{{ day.clicks | number }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else if (days.error()) {
+      <p role="alert">
+        Le détail par jour n'a pas pu être chargé.
+        <button type="button" class="button quiet" (click)="days.reload()">Réessayer</button>
+      </p>
+    }
+  </section>
+
+  @if (suspending()) {
+    <app-confirm-dialog
+      heading="Suspendre cette campagne ?"
+      action="Suspendre"
+      [pending]="pending()"
+      (confirmed)="suspend(item)"
+      (closed)="suspending.set(false)"
+    >
+      <p>Elle ne sera plus proposée dans l'application. Vous pourrez reprendre la diffusion.</p>
+    </app-confirm-dialog>
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}

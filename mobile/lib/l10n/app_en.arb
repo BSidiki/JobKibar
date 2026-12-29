@@ -177,5 +177,7 @@
   "premiumSearches": "30 saved searches instead of 10",
   "premiumAlerts": "E-mail alerts several times a day instead of once",
   "premiumFree": "Reading notices, searching and documents stay free for everyone.",
+  "adLabel": "Advertisement",
+  "adMore": "Learn more",
   "configurationError": "API address missing or invalid. The app must be built with JOBKIBAR_API_URL."
 }

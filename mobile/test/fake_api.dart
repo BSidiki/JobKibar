@@ -54,6 +54,12 @@ class FakeApi {
   String? premiumUntil;
   bool premiumOnSale = true;
 
+  /// Publicités en cours, par emplacement, telles que le serveur les renvoie.
+  final Map<String, List<Map<String, Object?>>> campaigns = {};
+
+  /// Affichages et clics reçus, par exemple `ad-1/views`.
+  final List<String> campaignEvents = [];
+
   /// Langue reçue avec chaque réglage d'alerte.
   final List<Object?> alertLanguages = [];
 
@@ -99,6 +105,17 @@ class FakeApi {
       return _account(request);
     }
     return switch (segments) {
+      ['api', 'v1', 'public', 'campaigns'] => _campaigns(uri),
+      ['api', 'v1', 'public', 'campaigns', final id, 'views' || 'clicks']
+          when request.method == 'POST' =>
+        () {
+          campaignEvents.add('$id/${segments.last}');
+          return http.Response('', 204);
+        }(),
+      ['api', 'v1', 'public', 'campaigns', _, 'images', 'broken'] =>
+        http.Response('{}', 404),
+      ['api', 'v1', 'public', 'campaigns', _, 'images', _] =>
+        http.Response.bytes(_pixel, 200),
       ['api', 'v1', 'public', 'countries'] => _page(uri, [
         _reference('BF', 'Burkina Faso', 'Burkina Faso'),
         _reference('ML', 'Mali', 'Mali'),
@@ -202,6 +219,32 @@ class FakeApi {
     }, status);
   }
 
+  static final List<int> _pixel = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  );
+
+  http.Response _campaigns(Uri uri) => _json({
+    'campaigns': campaigns[uri.queryParameters['placement']] ?? const [],
+  });
+
+  static Map<String, Object?> campaign(
+    String id, {
+    String? url = 'https://annonceur.test/',
+    String? imageId,
+    bool english = false,
+  }) => {
+    'id': id,
+    'advertiserName': 'École Exemple',
+    'titleFr': 'Formation $id',
+    'textFr': 'Inscriptions ouvertes.',
+    'titleEn': english ? 'Training $id' : null,
+    'textEn': english ? 'Enrol now.' : null,
+    'targetUrl': url,
+    'image': imageId == null
+        ? null
+        : {'id': imageId, 'size': 70, 'width': 1200, 'height': 600},
+  };
+
   http.Response _account(http.Request request) {
     final email = accounts.keys.single;
     final body = request.body.isEmpty ? null : jsonDecode(request.body) as Map;
@@ -222,6 +265,10 @@ class FakeApi {
         if (body!['password'] != accounts[email]) return _wrongPassword;
         accounts.clear();
         return http.Response('', 204);
+      case ['candidate', 'campaigns']:
+        return premiumUntil == null
+            ? _campaigns(request.url)
+            : _json({'campaigns': const <Object>[]});
       case ['candidate', 'premium']:
         return _json({
           'active': premiumUntil != null,

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import 'campaign.dart';
 import 'models.dart';
 import 'notice_query.dart';
 import 'premium_status.dart';
@@ -115,6 +116,44 @@ class ApiClient {
     }
     return content.takeBytes();
   }
+
+  /// Publicités à montrer. Avec un compte, le serveur n'en renvoie aucune à un abonné Premium.
+  Future<List<Campaign>> campaigns(
+    Placement placement,
+    Set<String> countries, {
+    String? token,
+  }) async => _parse(
+    await _call(
+      'GET',
+      [token == null ? 'public' : 'candidate', 'campaigns'],
+      token: token,
+      parameters: {
+        'placement': [placement.code],
+        if (countries.isNotEmpty) 'country': [...countries],
+      },
+    ),
+    (json) => [
+      for (final item in json['campaigns'] as List)
+        Campaign.fromJson(item as Json),
+    ],
+  );
+
+  Future<Uint8List> campaignImage(String campaignId, String imageId) async {
+    final response = await _call('GET', [
+      'public',
+      'campaigns',
+      campaignId,
+      'images',
+      imageId,
+    ]);
+    return response.bodyBytes;
+  }
+
+  Future<void> countCampaignView(String id) =>
+      _call('POST', ['public', 'campaigns', id, 'views']);
+
+  Future<void> countCampaignClick(String id) =>
+      _call('POST', ['public', 'campaigns', id, 'clicks']);
 
   /// Signale une information incorrecte, sans compte.
   Future<void> report(

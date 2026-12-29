@@ -5,8 +5,8 @@ import '../l10n/app_localizations.dart';
 /// Ouvre une adresse hors de l'application ; renvoie `false` si aucune application ne le peut.
 typedef OpenLink = Future<bool> Function(Uri uri);
 
-/// Ouvre un lien d'avis, uniquement en http ou https, et prévient en cas d'échec.
-Future<void> openNoticeLink(
+/// Ouvre un lien, uniquement en http ou https, et prévient en cas d'échec. Renvoie vrai s'il s'est ouvert.
+Future<bool> openNoticeLink(
   BuildContext context,
   OpenLink openLink,
   String address,
@@ -23,4 +23,5 @@ Future<void> openNoticeLink(
     }
   }
   if (!opened) messenger.showSnackBar(SnackBar(content: Text(message)));
+  return opened;
 }

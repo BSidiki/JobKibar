@@ -56,11 +56,16 @@ simulée (`mobile/test/fake_api.dart`).
   « Mes recherches » explique qu'elles attendent et propose de la vérifier.
 - **Premium** : l'application montre l'état de l'abonnement, donné par le serveur, et dit qu'il se prend sur le site. Ne jamais y
   mettre de prix, de bouton ni de lien d'achat : Google Play impose alors sa propre facturation.
+- **Publicité** : couleur propre et mention « Publicité » avec le nom de l'annonceur, pour ne jamais passer pour un avis. Dans la
+  liste, après le 4e avis puis tous les 12 ; sur une fiche, une seule, en bas. Jamais sur une liste vide, jamais deux fois la même.
+  Aucune pour un abonné Premium. Un échec est silencieux : il manque une publicité, jamais un avis.
+- **Comptage publicitaire** : un affichage compte quand la moitié de la publicité est visible, une fois par chargement de la
+  liste ; un clic, quand le lien s'est ouvert.
 - **Réseau** : une version de production exige une adresse HTTPS. HTTP n'est accepté que dans les versions `debug` et
   `profile`.
 
 ## Restes
 
-Publicités, masquées pour les abonnés Premium, et notifications sur le téléphone.
+Publicités Google AdMob, à masquer elles aussi pour les abonnés Premium, et notifications sur le téléphone.
 Avant Google Play : clé de publication, conservée hors de Git ; page web de demande de suppression de compte et politique de
 confidentialité, exigées pour toute application qui crée des comptes.

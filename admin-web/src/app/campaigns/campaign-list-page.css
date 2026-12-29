@@ -1,0 +1,24 @@
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.states a {
+  padding: 0.25rem 0.8rem;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+}
+.states a.current {
+  color: #fff;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.title {
+  width: 32%;
+}
+.number {
+  font-variant-numeric: tabular-nums;
+}

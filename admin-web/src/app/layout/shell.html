@@ -4,7 +4,9 @@
 <header>
   <div class="bar">
     <a class="brand" routerLink="/">JobKibar</a>
-    @if (session.canManageNotices() || session.canManagePremium()) {
+    @if (
+      session.canManageNotices() || session.canManageAdvertising() || session.canManagePremium()
+    ) {
       <nav aria-label="Navigation principale">
         @if (session.canManageNotices()) {
           <a routerLink="/avis" routerLinkActive="current" ariaCurrentWhenActive="page">Avis</a>
@@ -21,6 +23,11 @@
           >
           <a routerLink="/sources" routerLinkActive="current" ariaCurrentWhenActive="page"
             >Sources</a
+          >
+        }
+        @if (session.canManageAdvertising()) {
+          <a routerLink="/campagnes" routerLinkActive="current" ariaCurrentWhenActive="page"
+            >Publicité</a
           >
         }
         @if (session.canManagePremium()) {

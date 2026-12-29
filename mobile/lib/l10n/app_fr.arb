@@ -253,5 +253,7 @@
   "premiumSearches": "30 recherches enregistrées au lieu de 10",
   "premiumAlerts": "Alertes par e-mail plusieurs fois par jour au lieu d’une",
   "premiumFree": "La consultation des avis, la recherche et les documents restent gratuits pour tous.",
+  "adLabel": "Publicité",
+  "adMore": "En savoir plus",
   "configurationError": "Adresse de l’API absente ou invalide. L’application doit être construite avec JOBKIBAR_API_URL."
 }

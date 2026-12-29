@@ -290,6 +290,8 @@ export const AUDIT_SUBJECTS = [
   'COUNTRY',
   'ACCOUNT',
   'PLAN',
+  'ADVERTISER',
+  'CAMPAIGN',
 ] as const;
 export type AuditSubject = (typeof AUDIT_SUBJECTS)[number];
 
@@ -308,4 +310,64 @@ export interface AuditEntry {
   /** Absent pour une action automatique. */
   actorName: string | null;
   createdAt: string;
+}
+
+/** Annonceur. Seul son nom est montré au public. */
+export interface AdvertiserRequest {
+  name: string;
+  contactName: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+}
+
+export interface Advertiser extends AdvertiserRequest {
+  id: string;
+}
+
+export const CAMPAIGN_STATES = [
+  'EN_COURS',
+  'PROGRAMMEE',
+  'BROUILLON',
+  'SUSPENDUE',
+  'TERMINEE',
+] as const;
+export type CampaignState = (typeof CAMPAIGN_STATES)[number];
+
+/** Liste d'accueil ou fiche d'un avis. */
+export const PLACEMENTS = ['LISTE', 'FICHE'] as const;
+export type Placement = (typeof PLACEMENTS)[number];
+
+export interface CampaignRequest {
+  advertiserId: string;
+  /** Nom interne. */
+  name: string;
+  placement: Placement;
+  /** Codes des pays. */
+  countries: string[];
+  /** Jours inclus, en UTC. */
+  startDate: string;
+  endDate: string;
+  titleFr: string;
+  textFr: string;
+  titleEn: string | null;
+  textEn: string | null;
+  targetUrl: string | null;
+  /** Francs CFA, sans centimes. */
+  price: number | null;
+}
+
+export interface Campaign extends CampaignRequest {
+  id: string;
+  version: number;
+  state: CampaignState;
+  advertiserName: string;
+  image: { id: string; size: number; width: number; height: number } | null;
+  views: number;
+  clicks: number;
+}
+
+export interface CampaignDay {
+  day: string;
+  views: number;
+  clicks: number;
 }

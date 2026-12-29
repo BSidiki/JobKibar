@@ -36,7 +36,8 @@ Package racine : `bf.jobkibar`.
 | `notification` | Recherches enregistrées et alertes par e-mail |
 | `subscription` | Formules Premium et périodes achetées ; seul juge de l'accès Premium |
 | `payment` | Paiements, prestataires Mobile Money et simulateur |
-| `advertising`, `reporting` | Réservés : seulement un `package-info.java` décrivant leur rôle |
+| `advertising` | Annonceurs, campagnes publicitaires vendues directement, sélection à afficher et comptage |
+| `reporting` | Réservé : seulement un `package-info.java` décrivant son rôle |
 
 ### Couches d'un module
 
@@ -71,6 +72,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V13__add_saved_searches` | `saved_search`, `alert_recipient`, `alerted_notice` |
 | `V14__create_audit_log` | `audit_event`, vue `audit_log` |
 | `V15__add_premium` | `premium_plan`, `payment`, `premium_subscription` |
+| `V16__create_advertising` | `advertiser`, `campaign`, `campaign_country`, `campaign_daily_stat` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -108,6 +110,7 @@ Une nouvelle route est donc protégée par défaut. Seuls les avis au statut PUB
 | Catégories, organismes, sources, avis, signalements | Lecture et écriture | Lecture et écriture | Aucun |
 | Comptes administrateurs | Lecture et écriture | Aucun | Aucun |
 | Formules Premium | Lecture et écriture | Aucun | Lecture et écriture |
+| Annonceurs et campagnes publicitaires | Lecture et écriture | Aucun | Lecture et écriture |
 | Journal des actions | Lecture | Aucun | Aucun |
 
 Un candidat n'accède qu'à `/api/v1/candidate/**` et à son mot de passe ; un administrateur n'accède pas à cet espace.
@@ -288,6 +291,23 @@ l'API a enregistrés. Une notification, même authentique, ne fait que déclench
 Le prestataire `simulateur` n'existe qu'avec les profils `dev` et `test` : en production, l'API refuse de démarrer si on le
 demande.
 
+## Publicité
+
+`advertising` gère les campagnes que JobKibar vend lui-même. Le paiement de l'annonceur se règle hors de l'application : le
+montant convenu n'est qu'une note.
+
+- **Premium** : un abonné ne reçoit aucune publicité. Le serveur en décide sur `/api/v1/candidate/campaigns`.
+- **État** : `BROUILLON`, `PROGRAMMEE`, `EN_COURS`, `SUSPENDUE` ou `TERMINEE`, déduit du statut enregistré et des dates. Aucune tâche
+  planifiée : une campagne commence et finit d'elle-même. Les dates sont incluses, en UTC.
+- **Sélection** : cinq campagnes en cours au plus, tirées dans un ordre aléatoire, pour un emplacement et les pays consultés. La
+  position de la personne n'est jamais utilisée.
+- **Comptage** : un total d'affichages et de clics par campagne et par jour, sans rien garder du visiteur. Les routes sont
+  publiques : ces chiffres sont indicatifs, un programme peut les gonfler dans la limite de `PublicRateLimit`.
+- **Image** : le format et les dimensions sont lus dans le fichier, pas dans son nom. Chaque image a son identifiant, ce qui permet
+  de la garder longtemps en cache. Une image remplacée reste dans le stockage.
+- Annonceurs et campagnes ne se suppriment pas. Une campagne en cours se modifie, et le journal garde les anciennes valeurs.
+- Les adresses évitent les mots « ads » et « publicité », que les bloqueurs filtrent.
+
 ## Erreurs
 
 `GlobalExceptionHandler` traduit toutes les erreurs, y compris celles des filtres de sécurité, au format
@@ -295,6 +315,7 @@ demande.
 
 ## Pas encore en place
 
+- Publicités Google AdMob, prévues par `DECISIONS.md` : seules les campagnes directes existent.
 - Prestataire Mobile Money réel : seul le simulateur existe. Liste des paiements, remboursements et abonnements offerts dans
   l'administration.
 - Notifications push par Firebase, prévues par `DECISIONS.md` : les alertes ne partent que par e-mail.

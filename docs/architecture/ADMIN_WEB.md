@@ -14,6 +14,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `notices` | Liste, saisie, relecture et changements de statut des avis |
 | `accounts` | Comptes administrateurs, réservés au SUPER_ADMIN |
 | `audit` | Journal des actions, réservé au SUPER_ADMIN |
+| `campaigns` | Annonceurs et campagnes publicitaires, réservés au SUPER_ADMIN et à l'ADMIN_COMMERCIAL |
 | `documents` | PDF d'un avis : ajout, retrait, téléchargement |
 | `reports` | Liste des signalements, et leur traitement sur la page d'un avis |
 | `premium` | Formules Premium, réservées au SUPER_ADMIN et à l'ADMIN_COMMERCIAL |
@@ -31,6 +32,9 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/avis/:id/traduction` | Saisie de la traduction à côté du texte original |
 | `/signalements` | Signalements des visiteurs, d'abord ceux à traiter ; leur nombre est affiché dans le menu |
 | `/organismes`, `/sources` | Recherche, filtres, ajout, modification, désactivation et réactivation |
+| `/campagnes`, `/campagnes/annonceurs` | Campagnes publicitaires, filtrées par état, et annonceurs |
+| `/campagnes/nouvelle`, `/campagnes/:id/modifier` | Saisie d'une campagne |
+| `/campagnes/:id` | Aperçu, image, mise en diffusion, suspension et résultats par jour |
 | `/formules` | Formules Premium : prix, durée, mise en vente. `/premium` est la page d'achat des candidats, sur la même origine |
 | `/comptes`, `/comptes/:id` | Comptes : création, rôles, mot de passe provisoire, désactivation, historique |
 | `/journal` | Journal des actions : filtres par élément, auteur et période |
@@ -54,6 +58,7 @@ sont fixées dans `package.json` et `package-lock.json`.
   temps, le dernier enregistrement l'emporte. La désactivation relit la fiche juste avant l'envoi.
 - Une traduction ne change ni l'original ni le statut de l'avis. À chaque enregistrement, l'administrateur confirme qu'il l'a
   comparée avec l'original ; sinon elle n'est pas visible du public. Aucun service de traduction automatique n'est utilisé.
+- L'aperçu d'une image de campagne passe par une adresse `data:` : la politique de sécurité refuse les adresses `blob:`.
 - Un signalement se traite sur la page de son avis. Le marquer comme corrigé ne corrige pas l'avis : il faut suspendre
   celui-ci, le corriger, puis le valider de nouveau.
 

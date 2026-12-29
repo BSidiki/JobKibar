@@ -1,0 +1,98 @@
+<div class="page-head">
+  <h1>Annonceurs</h1>
+  <button type="button" class="button primary" (click)="creating.set(true)">
+    Nouvel annonceur
+  </button>
+</div>
+<app-advertising-tabs />
+
+<form class="filters" role="search" (submit)="$event.preventDefault(); search(field.value)">
+  <div class="field search">
+    <label for="q">Rechercher</label>
+    <div class="search-row">
+      <input
+        #field
+        id="q"
+        type="search"
+        maxlength="100"
+        placeholder="Nom ou personne à contacter"
+        [value]="q() ?? ''"
+      />
+      <button type="submit" class="button">Chercher</button>
+    </div>
+  </div>
+</form>
+
+@if (loadError(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="items.reload()">Réessayer</button></div>
+  </div>
+} @else if (items.hasValue()) {
+  @let result = items.value();
+  <p class="count muted" role="status">
+    {{ result.totalElements }} {{ result.totalElements > 1 ? 'annonceurs' : 'annonceur' }}
+    @if (q()) {
+      <a routerLink="/campagnes/annonceurs">Effacer la recherche</a>
+    }
+  </p>
+  @if (result.content.length) {
+    <div class="list">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Annonceur</th>
+            <th scope="col">Contact</th>
+            <th scope="col">Téléphone</th>
+            <th scope="col">E-mail</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of result.content; track item.id) {
+            <tr>
+              <td class="title">
+                <span class="name">{{ item.name }}</span>
+              </td>
+              <td data-label="Contact">{{ item.contactName ?? '–' }}</td>
+              <td data-label="Téléphone">{{ item.contactPhone ?? '–' }}</td>
+              <td data-label="E-mail" class="site">{{ item.contactEmail ?? '–' }}</td>
+              <td class="actions">
+                <a
+                  class="button quiet"
+                  routerLink="/campagnes"
+                  [queryParams]="{ annonceur: item.id }"
+                  [attr.aria-label]="'Campagnes de ' + item.name"
+                  >Campagnes</a
+                >
+                <button
+                  type="button"
+                  class="button quiet"
+                  [attr.aria-label]="'Modifier ' + item.name"
+                  (click)="editing.set(item)"
+                >
+                  Modifier
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="result" />
+  } @else {
+    <div class="card empty">
+      <p>
+        {{ q() ? 'Aucun annonceur ne correspond.' : 'Aucun annonceur pour le moment.' }}
+      </p>
+    </div>
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}
+
+@if (creating()) {
+  <app-advertiser-dialog (saved)="onSaved($event)" (closed)="closeForm()" />
+} @else if (editing(); as item) {
+  <app-advertiser-dialog [advertiser]="item" (saved)="onSaved($event)" (closed)="closeForm()" />
+}

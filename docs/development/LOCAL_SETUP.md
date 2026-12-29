@@ -156,6 +156,15 @@ l'indiquer avant `npm.cmd start` : `$env:JOBKIBAR_SERVER_PORT = "8081"`.
 L'application affiche ensuite l'abonnement dans **Mon compte**. Sur ce poste, les abonnés reçoivent leurs alertes dans la minute,
 comme les autres.
 
+### Essayer une campagne publicitaire
+
+1. Dans l'administration, page **Publicité**, créer une campagne qui commence aujourd'hui, avec un nouvel annonceur.
+2. Sur la page de la campagne, ajouter une image si besoin (les lignes `JOBKIBAR_STORAGE_...` de `.env` sont alors nécessaires), puis
+   **Mettre en diffusion**.
+3. Dans l'application, tirer la liste vers le bas : la publicité apparaît après le 4e avis, ou après le dernier s'il y en a moins.
+
+Les affichages et les clics se lisent sur la page de la campagne. Un compte Premium ne voit aucune publicité.
+
 ## 8. Tests
 
 Docker Desktop doit être lancé : les tests d'intégration créent leurs propres PostgreSQL, stockage S3 et boîte de réception jetables, sans

@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
+import 'campaign.dart';
 import 'models.dart';
 import 'notice_query.dart';
 import 'premium_status.dart';
@@ -28,6 +30,9 @@ class AccountController extends ChangeNotifier {
   Set<String> _favorites = const {};
   final Set<String> _changing = {};
 
+  /// Franchi une fois la session de la dernière ouverture relue, qu'il y en ait une ou non.
+  final Completer<void> _restored = Completer();
+
   /// Augmente à chaque changement : une liste demandée avant lui n'est plus à jour.
   int _revision = 0;
   bool _disposed = false;
@@ -44,20 +49,27 @@ class AccountController extends ChangeNotifier {
 
   /// Reprend la session de la dernière ouverture, même sans réseau.
   Future<void> start() async {
+    final resumed = await _restore();
+    if (!_restored.isCompleted) _restored.complete();
+    if (!resumed) return;
+    _notify();
+    await loadFavorites();
+  }
+
+  Future<bool> _restore() async {
     try {
       final saved = await _store.read();
-      if (saved == null || signedIn) return;
+      if (saved == null || signedIn) return false;
       final json = jsonDecode(saved) as Json;
       _email = json['email'] as String;
       _emailVerified = json['emailVerified'] as bool? ?? false;
       _refreshToken = json['refreshToken'] as String;
+      return true;
     } on Object {
       // Stockage illisible, par exemple après une restauration : il faut se reconnecter.
       _email = null;
-      return;
+      return false;
     }
-    _notify();
-    await loadFavorites();
   }
 
   Future<void> register(String email, String password) async =>
@@ -158,6 +170,19 @@ class AccountController extends ChangeNotifier {
       all.addAll(page.content);
     } while (page.hasNext);
     return all;
+  }
+
+  /// Attend de savoir si une personne est connectée : un abonné Premium ne doit voir aucune publicité, même un instant.
+  Future<List<Campaign>> campaigns(
+    Placement placement,
+    Set<String> countries,
+  ) async {
+    await _restored.future;
+    return signedIn
+        ? _authorized(
+            (token) => _api.campaigns(placement, countries, token: token),
+          )
+        : _api.campaigns(placement, countries);
   }
 
   Future<PremiumStatus> premium() => _authorized(_api.premium);

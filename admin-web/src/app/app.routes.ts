@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import {
   canManageAccounts,
+  canManageAdvertising,
   canManageNotices,
   canManagePremium,
   confirmUnsavedChanges,
@@ -76,6 +77,43 @@ export const routes: Routes = [
         title: 'Sources',
         canActivate: [canManageNotices],
         loadComponent: () => import('./references/source-list-page').then((m) => m.SourceListPage),
+      },
+      {
+        path: 'campagnes',
+        canActivate: [canManageAdvertising],
+        children: [
+          {
+            path: '',
+            title: 'Campagnes publicitaires',
+            loadComponent: () =>
+              import('./campaigns/campaign-list-page').then((m) => m.CampaignListPage),
+          },
+          {
+            path: 'annonceurs',
+            title: 'Annonceurs',
+            loadComponent: () =>
+              import('./campaigns/advertiser-list-page').then((m) => m.AdvertiserListPage),
+          },
+          {
+            path: 'nouvelle',
+            title: 'Nouvelle campagne',
+            canDeactivate: [confirmUnsavedChanges],
+            loadComponent: () =>
+              import('./campaigns/campaign-form-page').then((m) => m.CampaignFormPage),
+          },
+          {
+            path: ':id',
+            title: 'Campagne',
+            loadComponent: () => import('./campaigns/campaign-page').then((m) => m.CampaignPage),
+          },
+          {
+            path: ':id/modifier',
+            title: 'Modifier la campagne',
+            canDeactivate: [confirmUnsavedChanges],
+            loadComponent: () =>
+              import('./campaigns/campaign-form-page').then((m) => m.CampaignFormPage),
+          },
+        ],
       },
       {
         path: 'formules',

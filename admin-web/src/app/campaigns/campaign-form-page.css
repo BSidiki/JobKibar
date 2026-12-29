@@ -1,0 +1,17 @@
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  font-weight: 400;
+}
+.choices input {
+  width: 1.15rem;
+  min-height: 1.15rem;
+  accent-color: var(--primary);
+}

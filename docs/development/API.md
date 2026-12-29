@@ -31,6 +31,10 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET | `/api/v1/public/organizations` | Public |
 | GET | `/api/v1/public/notices`, `/{id}` | Public : avis publiés et encore ouverts |
 | GET | `/api/v1/public/notices/{id}/documents/{documentId}` | Public : PDF d'un avis publié et encore ouvert |
+| GET | `/api/v1/public/campaigns` | Public : publicités à afficher sans compte |
+| GET | `/api/v1/candidate/campaigns` | Candidat : publicités à afficher, aucune pour un abonné Premium |
+| GET | `/api/v1/public/campaigns/{id}/images/{imageId}` | Public : image d'une campagne en cours |
+| POST | `/api/v1/public/campaigns/{id}/views`, `/clicks` | Public : compter un affichage ou un clic |
 | POST | `/api/v1/public/notices/{id}/reports` | Public : signaler une information incorrecte |
 | GET | `/api/v1/admin/countries`, `/{id}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST, PUT | `/api/v1/admin/countries`, `/{id}` | SUPER_ADMIN |
@@ -50,6 +54,11 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/admin/users/{id}/deactivate`, `/reactivate`, `/reset-password` | SUPER_ADMIN |
 | GET | `/api/v1/admin/users/{id}/history` | SUPER_ADMIN |
 | GET, POST, PUT | `/api/v1/admin/premium/plans`, `/{id}` | SUPER_ADMIN, ADMIN_COMMERCIAL |
+| GET, POST, PUT | `/api/v1/admin/advertisers`, `/{id}` | SUPER_ADMIN, ADMIN_COMMERCIAL |
+| GET, POST, PUT | `/api/v1/admin/campaigns`, `/{id}` | SUPER_ADMIN, ADMIN_COMMERCIAL |
+| POST | `/api/v1/admin/campaigns/{id}/activation` | SUPER_ADMIN, ADMIN_COMMERCIAL |
+| GET, POST, DELETE | `/api/v1/admin/campaigns/{id}/image` | SUPER_ADMIN, ADMIN_COMMERCIAL |
+| GET | `/api/v1/admin/campaigns/{id}/days` | SUPER_ADMIN, ADMIN_COMMERCIAL |
 | GET | `/api/v1/admin/audit-log` | SUPER_ADMIN |
 | GET | `/api/v1/collection/sources` | Clé du collecteur seulement |
 | POST | `/api/v1/collection/notices` | Clé du collecteur seulement |
@@ -200,6 +209,32 @@ Envoyer la personne à `checkoutUrl`, puis suivre `GET .../payments/{reference}`
 
 `POST /api/v1/admin/premium/plans` et `PUT .../{id}` reçoivent `nameFr`, `nameEn`, `durationDays` (1 à 730), `price` (100 à 1 000 000 FCFA,
 sans décimale) et `active`. Une formule ne se supprime pas : `"active": false` la retire de la vente.
+
+## Campagnes publicitaires
+
+`GET /api/v1/public/campaigns?placement=LISTE&country=BF&country=ML` renvoie `{"campaigns": [...]}`, cinq au plus. `placement` vaut
+`LISTE` ou `FICHE` ; sans `country`, tous les pays comptent. Un candidat connecté utilise `/api/v1/candidate/campaigns`, avec les mêmes
+paramètres. Le client affiche toujours la mention « Publicité ».
+
+`POST .../{id}/views` et `POST .../{id}/clicks` n'ont pas de corps. Réponse 204, ou 404 si la campagne n'est pas en cours.
+
+`POST /api/v1/admin/campaigns` et `PUT .../{id}` :
+
+```json
+{
+  "advertiserId": "...", "name": "Rentrée de janvier", "placement": "LISTE", "countries": ["BF", "ML"],
+  "startDate": "2027-01-04", "endDate": "2027-01-31",
+  "titleFr": "Devenez comptable en six mois", "textFr": "Cours du soir à Ouagadougou.",
+  "titleEn": null, "textEn": null, "targetUrl": "https://exemple.test/", "price": 50000, "version": 0
+}
+```
+
+- Titre de 60 caractères au plus, texte de 200, durée de 366 jours au plus. Le texte anglais se donne en entier ou pas du tout.
+- La campagne créée est un brouillon. `POST .../{id}/activation` avec `{"active": true, "version": 1}` la met en diffusion, `false` la
+  suspend. `version`, ignorée à la création, est celle de la dernière lecture : 409 si la campagne a changé depuis.
+- `POST .../{id}/image` reçoit `file` et `version` en `multipart/form-data` : JPEG ou PNG de 500 Ko au plus, large de 600 à 2400 pixels,
+  1,5 à 4 fois plus large que haute.
+- La liste accepte `q`, `advertiserId` et `state`. Tris : `name`, `startDate`, `endDate`, `createdAt`.
 
 ## Comptes administrateurs
 
@@ -372,12 +407,12 @@ la réponse est 409 et aucun n'est changé.
 
 ## Journal des actions
 
-`GET /api/v1/admin/audit-log` réunit les actions sur les avis, les signalements traités, les référentiels, les formules Premium et les comptes,
+`GET /api/v1/admin/audit-log` réunit les actions sur les avis, les signalements traités, les référentiels, les formules Premium, les campagnes publicitaires et les comptes,
 ainsi que les connexions des administrateurs, de la plus récente à la plus ancienne.
 
 | Paramètre | Rôle |
 |---|---|
-| `type` | `NOTICE`, `REPORT`, `ORGANIZATION`, `SOURCE`, `CATEGORY`, `COUNTRY`, `ACCOUNT`, `PLAN` ; plusieurs valeurs possibles |
+| `type` | `NOTICE`, `REPORT`, `ORGANIZATION`, `SOURCE`, `CATEGORY`, `COUNTRY`, `ACCOUNT`, `PLAN`, `ADVERTISER`, `CAMPAIGN` ; plusieurs valeurs possibles |
 | `actorId` | Auteur de l'action |
 | `from`, `to` | Premier et dernier jours inclus, en UTC (`AAAA-MM-JJ`) |
 
