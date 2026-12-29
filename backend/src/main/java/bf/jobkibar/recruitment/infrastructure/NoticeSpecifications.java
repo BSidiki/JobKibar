@@ -24,6 +24,8 @@ import org.springframework.util.StringUtils;
 public final class NoticeSpecifications {
 
     private static final char ESCAPE = '\\';
+    private static final List<String> REQUIRED = List.of("description", "language", "organization", "country",
+            "category", "source", "sourceUrl", "publicationDate");
 
     private NoticeSpecifications() {
     }
@@ -120,6 +122,18 @@ public final class NoticeSpecifications {
                     Path<?> collectedAt = root.get("collected").get("collectedAt");
                     return collected ? cb.isNotNull(collectedAt) : cb.isNull(collectedAt);
                 };
+    }
+
+    /** Vrai : aucune information obligatoire ne manque, comme dans {@link RecruitmentNotice#missingFields}. */
+    public static Specification<RecruitmentNotice> isComplete(Boolean complete) {
+        if (complete == null) {
+            return Specification.unrestricted();
+        }
+        return (root, query, cb) -> {
+            Predicate filled = cb.and(REQUIRED.stream()
+                    .map(attribute -> cb.isNotNull(root.get(attribute))).toArray(Predicate[]::new));
+            return complete ? filled : cb.not(filled);
+        };
     }
 
     public static Specification<RecruitmentNotice> hasReference(String association, UUID id) {

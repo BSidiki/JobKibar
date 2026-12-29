@@ -21,7 +21,8 @@ describe('Menu', () => {
     expect(at('/avis')).toBe('Tous les avis');
     expect(at('/avis?status=PUBLIE&page=2')).toBe('Publiés');
     expect(at('/avis?status=REJETE')).toBe('Tous les avis');
-    expect(at('/avis?origine=collecte')).toBe('Avis collectés');
+    expect(at('/collecte')).toBe('Vue d’ensemble');
+    expect(at('/collecte/avis?etape=nouveaux')).toBe('Avis détectés');
     expect(at('/avis/n1/modifier?status=PUBLIE')).toBe('Tous les avis');
     expect(at('/campagnes/annonceurs')).toBe('Annonceurs');
     expect(at('/campagnes/c1')).toBe('Campagnes publicitaires');

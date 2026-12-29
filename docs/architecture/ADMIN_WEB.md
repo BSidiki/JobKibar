@@ -19,7 +19,8 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `documents` | PDF d'un avis : ajout, retrait, téléchargement |
 | `reports` | Liste des signalements, et leur traitement sur la page d'un avis |
 | `premium` | Formules Premium, réservées au SUPER_ADMIN et à l'ADMIN_COMMERCIAL |
-| `references` | Listes, ajout, modification et désactivation des organismes et des sources |
+| `collection` | Vue d'ensemble de la collecte, revue des avis détectés, doublons |
+| `references` | Listes, ajout, modification et désactivation des organismes, des sources et des catégories ; secteurs |
 
 ## Écrans
 
@@ -33,7 +34,12 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/avis/:id/modifier` | Modification, aux statuts BROUILLON et A_VERIFIER |
 | `/avis/:id/traduction` | Saisie de la traduction à côté du texte original |
 | `/signalements` | Signalements des visiteurs, d'abord ceux à traiter ; leur nombre est affiché dans le menu |
+| `/collecte` | Chiffres des référentiels, avis collectés sur 6 mois, état des sources |
+| `/collecte/avis` | Avis déposés par la collecte ; l'avis choisi s'examine à côté de la liste |
+| `/collecte/verification` | Les mêmes avis, étape par étape : extraction, vérification, validation |
 | `/organismes`, `/sources` | Recherche, filtres, ajout, modification, désactivation et réactivation |
+| `/categories`, `/secteurs` | Catégories de métiers, modifiables ; secteurs des organismes, en lecture seule |
+| `/doublons` | Paires d'avis à comparer, puis à fusionner ou à garder toutes les deux |
 | `/campagnes`, `/campagnes/annonceurs` | Campagnes publicitaires, filtrées par état, et annonceurs |
 | `/campagnes/nouvelle`, `/campagnes/:id/modifier` | Saisie d'une campagne |
 | `/campagnes/:id` | Aperçu, image, mise en diffusion, suspension et résultats par jour |
@@ -71,6 +77,9 @@ Le design suit les maquettes de NBS (27 écrans, livrés en 4 lots). Les couleur
 - Une source ajoutée depuis la saisie n'est pas autorisée pour la collecte assistée. L'autorisation se donne dans `/sources`.
 - Un brouillon déposé par la collecte porte la mention « Collecte » et se filtre par origine. Le nom d'organisme cité par la
   source est affiché à côté du champ, jamais recopié à la place de l'administrateur.
+- L'administration ne lance pas la collecte : elle examine ce qu'un programme externe a déposé depuis les sources autorisées.
+- « Fusionner » deux avis en garde un et archive l'autre (ou le rejette s'il est en validation), avec le motif « Doublon de … ».
+  Rien n'est recopié de l'un à l'autre. Un avis validé doit d'abord repasser en brouillon.
 - Le secteur d'activité d'un organisme est facultatif. Sans lui, ses offres n'apparaissent pas quand un candidat filtre par secteur.
 - Un organisme ou une source ne se supprime pas : désactivé, il n'est plus proposé à la saisie, mais les avis existants le
   gardent et les avis publiés restent en ligne.
@@ -105,5 +114,5 @@ Les appels utilisent des adresses relatives (`/api/v1/...`). En développement, 
 
 ## Pas encore en place
 
-- Pages de gestion des catégories et des pays.
+- Page de gestion des pays.
 - Version anglaise de l'interface.

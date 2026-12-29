@@ -55,10 +55,13 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET | `/api/v1/admin/notices/counts` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST | `/api/v1/admin/notices/{id}/transitions` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/notices/{id}/history` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET | `/api/v1/admin/notices/duplicates` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| POST | `/api/v1/admin/notices/duplicates/distinct` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/notices/{id}/duplicates` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, POST | `/api/v1/admin/notices/{id}/documents` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, DELETE | `/api/v1/admin/notices/{id}/documents/{documentId}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, PUT | `/api/v1/admin/notices/{id}/translation` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET | `/api/v1/admin/collection`, `/usage` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/reports` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST | `/api/v1/admin/reports/handling` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, POST, PUT | `/api/v1/admin/users`, `/{id}` | SUPER_ADMIN |
@@ -404,6 +407,17 @@ porte `collectedAt`, et `collectedOrganization` si la source cite un organisme.
 
 `GET /api/v1/admin/notices/{id}/duplicates` renvoie cinq avis au plus qui décrivent peut-être la même offre, quels que
 soient leur statut et leur origine. C'est un signalement : rien n'est bloqué.
+
+`GET /api/v1/admin/notices/duplicates` renvoie, page par page (10 par défaut), les paires d'avis à comparer :
+`{"samePage": false, "likeness": 82, "first": {...}, "second": {...}}`. `samePage` signale une même page d'origine, et `likeness`
+la ressemblance des titres en pourcentage. `POST .../duplicates/distinct` avec `{"firstId": "...", "secondId": "..."}` déclare que
+les deux avis sont différents : la paire n'est plus proposée. Pour écarter un doublon, utiliser les transitions ordinaires.
+
+`GET /api/v1/admin/notices` accepte aussi `complete` : `true` pour les avis dont les informations obligatoires sont renseignées,
+`false` pour les autres.
+
+`GET /api/v1/admin/collection` renvoie les chiffres de la collecte et des référentiels ; `/usage` donne le nombre d'avis par source
+et par catégorie, et celui des organismes par secteur. Ce sont des totaux, sans donnée personnelle.
 
 ### Recherche
 

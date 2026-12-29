@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Organization, Source } from '../core/models';
+import { codeFrom } from './category-dialog';
+import { CategoryListPage } from './category-list-page';
 import { OrganizationListPage } from './organization-list-page';
 import { SourceListPage } from './source-list-page';
 
@@ -59,6 +61,7 @@ describe('Pages des organismes et des sources', () => {
           [
             { path: 'organismes', component: OrganizationListPage },
             { path: 'sources', component: SourceListPage },
+            { path: 'categories', component: CategoryListPage },
           ],
           withComponentInputBinding(),
         ),
@@ -87,11 +90,17 @@ describe('Pages des organismes et des sources', () => {
     await harness.navigateByUrl(url);
     await reply('GET', '/api/v1/admin/countries', page([burkina, mali, niger]));
     await reply('GET', '/api/v1/admin/categories', page([]));
-    return reply('GET', list, page(content));
+    const request = await reply('GET', list, page(content));
+    if (list === SOURCES) {
+      await reply('GET', '/api/v1/admin/notices/duplicates', page([]));
+    }
+    return request;
   };
   const click = async (label: string, within = '') => {
     const button = [...root().querySelectorAll<HTMLElement>(`${within} button`)].find(
-      (element) => element.textContent?.trim() === label,
+      (element) =>
+        element.textContent?.trim() === label ||
+        element.getAttribute('aria-label')?.startsWith(`${label} `),
     );
     expect(button, label).toBeDefined();
     button!.click();
@@ -212,5 +221,52 @@ describe('Pages des organismes et des sources', () => {
       active: true,
     });
     await reply('GET', SOURCES, page([source]));
+  });
+
+  it('ajoute une catégorie avec un code tiré de son nom', async () => {
+    const health = { id: 'c1', code: 'SANTE', nameFr: 'Santé', nameEn: 'Health', active: true };
+    await harness.navigateByUrl('/categories');
+    await reply('GET', '/api/v1/admin/countries', page([]));
+    await reply('GET', '/api/v1/admin/categories', page([health]));
+    expect(root().querySelector('.name')?.textContent).toBe('Santé');
+    await click('Nouvelle catégorie');
+    type('#category-nameFr', ' Énergie & mines ');
+    type('#category-nameEn', 'Energy and mining');
+    await click('Ajouter', 'dialog');
+    const { body } = await reply('POST', '/api/v1/admin/categories', { ...health, id: 'c2' }, 201);
+    expect(body).toEqual({
+      code: 'ENERGIE_MINES',
+      nameFr: 'Énergie & mines',
+      nameEn: 'Energy and mining',
+      active: true,
+    });
+    await reply('GET', '/api/v1/admin/categories', page([health]));
+    expect(root().querySelector('dialog')).toBeNull();
+  });
+
+  it('modifie puis désactive une catégorie sans toucher à son code', async () => {
+    const health = { id: 'c1', code: 'SANTE', nameFr: 'Santé', nameEn: 'Health', active: true };
+    await harness.navigateByUrl('/categories');
+    await reply('GET', '/api/v1/admin/countries', page([]));
+    await reply('GET', '/api/v1/admin/categories', page([health]));
+    await click('Modifier');
+    type('#category-nameFr', 'Santé et social');
+    await click('Enregistrer', 'dialog');
+    const renamed = await reply('PUT', '/api/v1/admin/categories/c1', health);
+    // Le code ne se modifie pas : il n'est pas renvoyé.
+    expect(renamed.body).toEqual({ nameFr: 'Santé et social', nameEn: 'Health', active: true });
+    await reply('GET', '/api/v1/admin/categories', page([health]));
+    await click('Désactiver');
+    backend.expectNone((request) => request.method !== 'GET');
+    await click('Désactiver', 'dialog');
+    await reply('GET', '/api/v1/admin/categories/c1', { ...health, nameFr: 'Nom corrigé' });
+    const disabled = await reply('PUT', '/api/v1/admin/categories/c1', health);
+    expect(disabled.body).toEqual({ nameFr: 'Nom corrigé', nameEn: 'Health', active: false });
+    await reply('GET', '/api/v1/admin/categories', page([]));
+  });
+
+  it('tire un code valide de tout nom', () => {
+    expect(codeFrom('Santé et social')).toBe('SANTE_ET_SOCIAL');
+    expect(codeFrom('???')).toBe('CATEGORIE');
   });
 });

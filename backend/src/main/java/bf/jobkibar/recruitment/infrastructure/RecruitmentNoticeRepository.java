@@ -67,6 +67,9 @@ public interface RecruitmentNoticeRepository
               and (same_page or (likeness >= 0.5
                   and coalesce(other.country_id = notice.country_id, true)
                   and coalesce(other.organization_id = notice.organization_id, true)))
+              and not exists (select 1 from notice_distinct_pair decided
+                  where decided.first_id = least(notice.id, other.id)
+                    and decided.second_id = greatest(notice.id, other.id))
             order by same_page desc, likeness desc, other.created_at desc
             limit 5
             """)

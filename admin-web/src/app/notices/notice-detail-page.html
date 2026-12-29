@@ -258,25 +258,7 @@
     [hidden]="tab() !== 'history'"
   >
     @if (events(); as list) {
-      <ol>
-        @for (event of list; track $index) {
-          <li>
-            <strong>{{ eventLabel(event.action) }}</strong>
-            @if (event.fromStatus && event.fromStatus !== event.toStatus) {
-              <span class="muted">
-                {{ statusLabels[event.fromStatus] }} → {{ statusLabels[event.toStatus] }}
-              </span>
-            }
-            <div class="muted">
-              {{ event.actorName ?? 'Automatique' }}, le
-              {{ event.createdAt | date: "d MMMM y 'à' HH:mm" }}
-            </div>
-            @if (event.comment) {
-              <p class="comment" [textContent]="event.comment"></p>
-            }
-          </li>
-        }
-      </ol>
+      <app-notice-history [events]="list" />
     } @else if (history.error()) {
       <p role="alert">
         L'historique n'a pas pu être chargé.

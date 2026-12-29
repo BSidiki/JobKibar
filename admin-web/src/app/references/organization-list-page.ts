@@ -5,17 +5,19 @@ import { ORGANIZATIONS_URL } from '../core/references';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { Pagination } from '../shared/pagination';
 import { ActiveBadge } from '../shared/active-badge';
+import { Flag } from '../shared/flag';
 import { Icon } from '../shared/icon';
-import { PageHeader } from '../shared/page-header';
 import { SECTOR_LABELS } from './labels';
 import { OrganizationDialog } from './organization-dialog';
 import { ReferenceList } from './reference-list';
+import { ReferencesFrame } from './references-frame';
 
 @Component({
   selector: 'app-organization-list-page',
   imports: [
+    Flag,
+    ReferencesFrame,
     Icon,
-    PageHeader,
     ActiveBadge,
     ConfirmDialog,
     OrganizationDialog,

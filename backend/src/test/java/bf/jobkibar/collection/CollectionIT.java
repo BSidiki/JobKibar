@@ -16,6 +16,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import bf.jobkibar.common.security.Roles;
 import bf.jobkibar.support.IntegrationTest;
+import java.util.ArrayList;
+import java.util.List;
 import tools.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
@@ -250,6 +252,79 @@ class CollectionIT extends IntegrationTest {
         asAdmin(get(ADMIN).param("collected", "false")).andExpect(jsonPath("$.totalElements").value(3))
                 .andExpect(jsonPath("$.content[0].collectedAt").isEmpty());
         asAdmin(get(ADMIN)).andExpect(jsonPath("$.totalElements").value(5));
+    }
+
+    @Test
+    @DisplayName("Les paires à comparer disparaissent quand un avis est écarté ou jugé différent")
+    void reviewsDuplicatePairs() throws Exception {
+        String pairs = ADMIN + "/duplicates";
+        String title = "Zoologue principal du parc";
+        String first = read(manual(title, "https://journal.test/z1"), "$.id");
+        String second = read(manual("Zoologue principal du parc national", "https://journal.test/z2"), "$.id");
+        String third = read(manual("Tout autre poste", "https://journal.test/z1/#haut"), "$.id");
+        flush();
+
+        assertThat(pairsOf(first)).containsExactlyInAnyOrder(second, third);
+        assertThat(pairsOf(second)).containsExactly(first);
+
+        String body = "{\"firstId\": \"" + second + "\", \"secondId\": \"" + first + "\"}";
+        for (int time = 0; time < 2; time++) {
+            asAdmin(json(post(pairs + "/distinct"), body)).andExpect(status().isNoContent());
+        }
+        assertThat(pairsOf(first)).containsExactly(third);
+        asAdmin(get(ADMIN + "/" + first + "/duplicates")).andExpect(jsonPath("$[*].id", contains(third)));
+
+        apply(third, "ARCHIVE").andExpect(status().isOk());
+        flush();
+        assertThat(pairsOf(first)).isEmpty();
+
+        asAdmin(json(post(pairs + "/distinct"), body.replace(second, first))).andExpect(status().isBadRequest());
+        asAdmin(json(post(pairs + "/distinct"), body.replace(second, UUID.randomUUID().toString())))
+                .andExpect(status().isNotFound());
+        String commercial = bearerFor(Roles.ADMIN_COMMERCIAL);
+        call(get(pairs), commercial).andExpect(status().isForbidden());
+        call(json(post(pairs + "/distinct"), body), commercial).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Deux offres que la source distingue sur une même page ne sont pas à comparer")
+    void ignoresDistinctReferencesOfSamePage() throws Exception {
+        Map<String, Object> cook = with("reference", "poste-1");
+        cook.put("title", "Cuisinier de cantine");
+        Map<String, Object> pilot = with("reference", "poste-2");
+        pilot.put("title", "Pilote de ligne");
+        String id = read(deposit(cook), "$.noticeId");
+        deposit(pilot).andExpect(status().isCreated());
+        flush();
+        assertThat(pairsOf(id)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Les brouillons incomplets se filtrent")
+    void filtersIncompleteNotices() throws Exception {
+        String id = read(deposit(offer("Botaniste")), "$.noticeId");
+        flush();
+        asAdmin(get(ADMIN).param("collected", "true").param("complete", "false"))
+                .andExpect(jsonPath("$.content[*].id", hasItem(id)));
+        asAdmin(get(ADMIN).param("collected", "true").param("complete", "true"))
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    /** L'autre avis de chaque paire où figure celui-ci. */
+    private List<String> pairsOf(String id) throws Exception {
+        String body = asAdmin(get(ADMIN + "/duplicates").param("size", "100")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        List<String> firsts = JsonPath.read(body, "$.content[*].first.id");
+        List<String> seconds = JsonPath.read(body, "$.content[*].second.id");
+        List<String> others = new ArrayList<>();
+        for (int index = 0; index < firsts.size(); index++) {
+            if (firsts.get(index).equals(id)) {
+                others.add(seconds.get(index));
+            } else if (seconds.get(index).equals(id)) {
+                others.add(firsts.get(index));
+            }
+        }
+        return others;
     }
 
     @Test

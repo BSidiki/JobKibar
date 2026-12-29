@@ -1,0 +1,129 @@
+<app-page-header
+  icon="database"
+  heading="Collecte assistée des avis de recrutement"
+  subtitle="Vérifier et préparer les avis provenant des sources officielles."
+>
+  <div class="buttons">
+    <a class="button primary" routerLink="/collecte/verification"
+      ><app-icon name="shield-check" />Vérification</a
+    >
+    <a class="button" routerLink="/sources"><app-icon name="broadcast" />Sources autorisées</a>
+  </div>
+</app-page-header>
+
+@let collected = report.overview()?.collected;
+<div class="stats">
+  <app-stat-card
+    icon="search"
+    tone="green"
+    label="Avis détectés"
+    [value]="collected?.detected"
+    [note]="collected?.today ? '+' + collected?.today + ' aujourd’hui' : null"
+  />
+  <app-stat-card
+    icon="file-text"
+    tone="blue"
+    label="En attente de revue"
+    [value]="collected && collected.toReview + collected.inReview"
+  />
+  <app-stat-card icon="clock" tone="gold" label="À compléter" [value]="collected?.toComplete" />
+  <app-stat-card icon="check" tone="violet" label="Prêts à publier" [value]="collected?.ready" />
+  <app-stat-card
+    icon="circle-x"
+    tone="red"
+    label="Doublons / rejetés"
+    [value]="collected?.setAside"
+  />
+</div>
+
+<div class="split">
+  <section class="card list-panel" aria-labelledby="list-title">
+    <h2 id="list-title">
+      Avis détectés
+      @if (shown(); as result) {
+        ({{ result.totalElements }})
+      }
+    </h2>
+    <form class="search" role="search" (submit)="$event.preventDefault(); search(field.value)">
+      <app-icon name="search" />
+      <input
+        #field
+        id="q"
+        type="search"
+        maxlength="100"
+        aria-label="Rechercher un avis collecté"
+        placeholder="Rechercher un avis, un organisme…"
+        [value]="q() ?? ''"
+      />
+    </form>
+    <nav class="tabs" aria-label="Étape de la revue">
+      @for (tab of tabs(); track tab.label) {
+        <a
+          routerLink="/collecte/avis"
+          [queryParams]="{ q: q(), etape: tab.value }"
+          [class.current]="etape() === tab.value"
+          [attr.aria-current]="etape() === tab.value ? 'page' : null"
+          >{{ tab.label }}{{ tab.count === undefined ? '' : ' (' + tab.count + ')' }}</a
+        >
+      }
+    </nav>
+    @if (error(); as failure) {
+      <div class="alert" role="alert">
+        {{ failure.message }}
+        <button type="button" class="button quiet" (click)="notices.reload()">Réessayer</button>
+      </div>
+    } @else if (shown(); as result) {
+      <ul [class.loading]="notices.isLoading()">
+        @for (notice of result.content; track notice.id) {
+          @let badge = stageBadge(notice);
+          <li>
+            <a
+              [routerLink]="[]"
+              [queryParams]="{ avis: notice.id }"
+              queryParamsHandling="merge"
+              (click)="reveal()"
+              [class.selected]="notice.id === selected()"
+              [attr.aria-current]="notice.id === selected() ? 'true' : null"
+            >
+              <app-icon class="file" name="file-text" />
+              <span class="text">
+                <strong>{{ notice.title }}</strong>
+                <span>{{
+                  notice.organizationName ??
+                    notice.collectedOrganization ??
+                    'Organisme à renseigner'
+                }}</span>
+                <span class="date"
+                  ><app-icon name="calendar-event" />{{
+                    notice.collectedAt | date: 'd MMM y'
+                  }}</span
+                >
+              </span>
+              <span [class]="'badge tone-' + badge.tone">{{ badge.label }}</span>
+              <app-icon name="chevron-right" />
+            </a>
+          </li>
+        } @empty {
+          <li class="empty muted">
+            {{
+              q() || etape()
+                ? 'Aucun avis ne correspond.'
+                : 'Aucun avis déposé par la collecte pour le moment.'
+            }}
+          </li>
+        }
+      </ul>
+      @if (result.content.length) {
+        <app-pagination [page]="result" />
+      }
+    } @else {
+      <p class="muted" role="status">Chargement…</p>
+    }
+  </section>
+
+  @if (selected(); as id) {
+    <app-collected-notice class="card" [id]="id" (changed)="changed(id)" />
+  } @else {
+    <p class="card muted nothing">Choisissez un avis pour l’examiner.</p>
+  }
+</div>

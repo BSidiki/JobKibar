@@ -1,0 +1,209 @@
+@if (loadError(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <button type="button" class="button quiet" (click)="resource.reload()">Réessayer</button>
+  </div>
+} @else if (notice(); as item) {
+  <div class="head">
+    <h2>Détail de l’avis détecté</h2>
+    <a [routerLink]="['/avis', item.id]">Ouvrir la fiche complète</a>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Examen de l’avis" (keydown)="moveTab($event)">
+    @for (entry of tabs; track entry.id) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'collected-tab-' + entry.id"
+        [attr.aria-controls]="'collected-panel-' + entry.id"
+        [attr.aria-selected]="tab() === entry.id"
+        [tabIndex]="tab() === entry.id ? 0 : -1"
+        (click)="tab.set(entry.id)"
+      >
+        <app-icon [name]="entry.icon" />{{ entry.label }}
+      </button>
+    }
+  </div>
+
+  <div class="columns">
+    <div>
+      <section
+        class="box"
+        id="collected-panel-fields"
+        role="tabpanel"
+        aria-labelledby="collected-tab-fields"
+        [hidden]="tab() !== 'fields'"
+      >
+        <h3><app-icon name="file-text" />Champs extraits</h3>
+        <dl>
+          @for (field of fields(); track field.label) {
+            <dt><app-icon [name]="field.icon" />{{ field.label }}</dt>
+            <dd [class.muted]="!field.value">{{ field.value ?? 'Non communiqué' }}</dd>
+          }
+          <dt><app-icon name="list" />Description (extrait)</dt>
+          @if (item.description; as text) {
+            <dd
+              class="extract"
+              [lang]="(item.language ?? 'FR').toLowerCase()"
+              [textContent]="text"
+            ></dd>
+          } @else {
+            <dd class="muted">Non communiquée</dd>
+          }
+        </dl>
+        @if (editable()) {
+          <p class="edit">
+            <a class="button" [routerLink]="['/avis', item.id, 'modifier']"
+              ><app-icon name="pencil" />Modifier les informations</a
+            >
+          </p>
+        }
+      </section>
+      <section
+        class="box"
+        id="collected-panel-checks"
+        role="tabpanel"
+        aria-labelledby="collected-tab-checks"
+        [hidden]="tab() !== 'checks'"
+      >
+        <h3><app-icon name="shield-check" />Contrôles avant validation</h3>
+        <ul>
+          @for (check of checks(); track check.label) {
+            <li [class]="check.ok ? 'tone-green' : 'tone-gold'">
+              <app-icon [name]="check.ok ? 'circle-check' : 'alert-triangle'" />
+              <div>
+                <strong>{{ check.label }}</strong>
+                <span class="visually-hidden">{{ check.ok ? 'correct' : 'à vérifier' }}</span>
+                <p>{{ check.detail }}</p>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+      <div
+        id="collected-panel-documents"
+        role="tabpanel"
+        aria-labelledby="collected-tab-documents"
+        [hidden]="tab() !== 'documents'"
+      >
+        <app-notice-documents
+          [notice]="item"
+          [editable]="editable()"
+          (changed)="documentsChanged()"
+        />
+      </div>
+      <section
+        class="box"
+        id="collected-panel-history"
+        role="tabpanel"
+        aria-labelledby="collected-tab-history"
+        [hidden]="tab() !== 'history'"
+      >
+        <h3><app-icon name="history" />Historique</h3>
+        @if (events(); as list) {
+          <app-notice-history [events]="list" />
+        } @else {
+          <p class="muted">
+            {{ history.error() ? 'L’historique n’a pas pu être chargé.' : 'Chargement…' }}
+          </p>
+        }
+      </section>
+    </div>
+
+    <div class="side">
+      <section class="box">
+        <h3><app-icon name="shield-check" />Source et vérification</h3>
+        <dl>
+          <dt><app-icon name="world" />Source</dt>
+          <dd>
+            @if (item.sourceUrl) {
+              <a [href]="item.sourceUrl" target="_blank" rel="noopener noreferrer"
+                >{{ item.sourceName ?? 'Avis d’origine' }}<app-icon name="external-link" /><span
+                  class="visually-hidden"
+                >
+                  (nouvel onglet)</span
+                ></a
+              >
+            } @else {
+              {{ item.sourceName ?? 'Non renseignée' }}
+            }
+          </dd>
+          <dt><app-icon name="circle-check" />Statut de la source</dt>
+          <dd>
+            @if (sourceInfo(); as source) {
+              @if (source.active && source.collectionAuthorized) {
+                <span class="badge tone-green">Source autorisée</span>
+              } @else {
+                <span class="badge tone-gold">{{
+                  source.active ? 'Non autorisée' : 'Désactivée'
+                }}</span>
+              }
+            } @else {
+              –
+            }
+          </dd>
+          <dt><app-icon name="calendar-event" />Date de détection</dt>
+          <dd>{{ (item.collectedAt | date: "d MMM y 'à' HH:mm") ?? 'Saisi à la main' }}</dd>
+        </dl>
+      </section>
+      <section class="box">
+        <h3><app-icon name="file-type-pdf" />Document original</h3>
+        @for (file of files(); track file.id) {
+          <p class="file">
+            <app-icon name="file-type-pdf" />
+            <span>{{ file.fileName }}<br />({{ formatSize(file.size) }})</span>
+            <button
+              type="button"
+              class="icon-button"
+              title="Télécharger"
+              [attr.aria-label]="'Télécharger ' + file.fileName"
+              (click)="download(file)"
+            >
+              <app-icon name="download" />
+            </button>
+          </p>
+        } @empty {
+          <p class="muted">Aucun PDF joint.</p>
+        }
+      </section>
+      <section class="box">
+        <h3><app-icon name="check" />Actions de revue</h3>
+        @if (item.status === 'BROUILLON' && missing().length) {
+          <p class="muted">À compléter avant la validation : {{ missing().join(', ') }}.</p>
+        }
+        <div class="buttons">
+          @for (action of item.allowedActions; track action) {
+            <button
+              type="button"
+              class="button"
+              [class.primary]="actionViews[action].style === 'primary'"
+              [class.reject]="actionViews[action].style === 'danger'"
+              [disabled]="pending() || (action === 'SUBMIT' && missing().length > 0)"
+              (click)="start(action)"
+            >
+              <app-icon [name]="actionViews[action].icon" />{{ actionViews[action].label }}
+            </button>
+          }
+          @if (duplicateCount()) {
+            <a class="button" routerLink="/doublons"
+              ><app-icon name="git-compare" />Comparer (doublon)</a
+            >
+          }
+        </div>
+        @if (actionError(); as failure) {
+          <p class="alert" role="alert">{{ failure.message }}</p>
+        }
+      </section>
+    </div>
+  </div>
+
+  @if (confirming(); as action) {
+    <app-action-dialog
+      [notice]="item"
+      [action]="action"
+      (done)="applied(action, $event)"
+      (closed)="confirming.set(null)"
+    />
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}

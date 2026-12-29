@@ -3,6 +3,7 @@ import { Directive, computed, inject, input, linkedSignal, signal } from '@angul
 import { Router } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
 import { toApiError } from '../core/api-error';
+import { CollectionReport } from '../core/collection';
 import { Flash } from '../core/flash';
 import { Page } from '../core/models';
 import { References } from '../core/references';
@@ -31,6 +32,7 @@ export abstract class ReferenceList<T extends Item> {
   protected readonly references = inject(References);
   private readonly router = inject(Router);
   private readonly flash = inject(Flash);
+  protected readonly report = inject(CollectionReport);
 
   protected readonly filtered = computed(() => !!(this.q() || this.countryId() || this.etat()));
   protected readonly items = httpResource<Page<T>>(() => ({
@@ -53,6 +55,7 @@ export abstract class ReferenceList<T extends Item> {
     return error ? toApiError(error) : null;
   });
 
+  protected readonly filtersOpen = linkedSignal(() => !!(this.countryId() || this.etat()));
   protected readonly creating = signal(false);
   protected readonly editing = signal<T | null>(null);
   protected readonly deactivating = signal<T | null>(null);
@@ -78,6 +81,7 @@ export abstract class ReferenceList<T extends Item> {
     );
     this.closeForm();
     this.items.reload();
+    this.report.refresh();
   }
 
   protected closeForm(): void {
@@ -120,6 +124,7 @@ export abstract class ReferenceList<T extends Item> {
         `${active ? 'Réactivation' : 'Désactivation'} de « ${name} » enregistrée.`,
       );
       this.items.reload();
+      this.report.refresh();
       return null;
     } catch (error) {
       return toApiError(error).message;

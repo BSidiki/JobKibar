@@ -194,11 +194,29 @@ export interface TranslationRequest {
   version: number | null;
 }
 
+/** Deux avis qui décrivent peut-être la même offre. */
+export interface DuplicatePair {
+  samePage: boolean;
+  /** Ressemblance des titres, en pourcentage. */
+  likeness: number;
+  first: Notice;
+  second: Notice;
+}
+
 /** Pays ou catégorie. */
 export interface Reference {
   id: string;
   code: string;
   nameFr: string;
+  nameEn: string;
+  active: boolean;
+}
+
+export interface CategoryRequest {
+  /** Fixé à la création. */
+  code: string;
+  nameFr: string;
+  nameEn: string;
   active: boolean;
 }
 
@@ -406,4 +424,41 @@ export interface Dashboard {
   /** Avis en ligne à la fin de chaque mois (AAAA-MM), ou maintenant pour le dernier. */
   publishedByMonth: { month: string; count: number }[];
   publishedByCountry: { countryCode: string; countryName: string; count: number }[];
+}
+
+/** Collecte assistée et référentiels, en totaux. */
+export interface CollectionOverview {
+  sources: Indicator;
+  organizations: Indicator;
+  categories: Indicator;
+  sectors: number;
+  /** Paires d'avis à comparer. */
+  duplicates: number;
+  collected: {
+    detected: number;
+    today: number;
+    /** Brouillons auxquels il manque une information obligatoire. */
+    toComplete: number;
+    /** Brouillons complets, pas encore relus. */
+    toReview: number;
+    inReview: number;
+    ready: number;
+    /** Rejetés ou archivés. */
+    setAside: number;
+  };
+  sourceStates: { authorized: number; unauthorized: number; inactive: number };
+  /** Dépôts de chaque mois (AAAA-MM). */
+  collectedByMonth: { month: string; count: number }[];
+  lastCollectedAt: string | null;
+}
+
+export interface ReferenceUsage {
+  sources: {
+    sourceId: string;
+    notices: number;
+    collected: number;
+    lastCollectedAt: string | null;
+  }[];
+  categories: { categoryId: string; notices: number; published: number }[];
+  sectors: { sector: OrganizationSector; organizations: number; published: number }[];
 }
