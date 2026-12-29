@@ -120,6 +120,10 @@ class FakeApi {
       return _account(request);
     }
     return switch (segments) {
+      ['api', 'v1', 'health'] =>
+        uri.host == '10.0.0.5'
+            ? _json({'status': 'UP'})
+            : throw http.ClientException('injoignable'),
       ['api', 'v1', 'public', 'campaigns'] => _campaigns(uri),
       ['api', 'v1', 'public', 'campaigns', final id, 'views' || 'clicks']
           when request.method == 'POST' =>

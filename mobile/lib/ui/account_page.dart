@@ -18,6 +18,8 @@ class AccountPage extends StatelessWidget {
     required this.onToggleLanguage,
     required this.onPremium,
     required this.onCandidacies,
+    required this.serverAddress,
+    this.onServer,
   });
 
   final AccountController account;
@@ -25,6 +27,10 @@ class AccountPage extends StatelessWidget {
   final VoidCallback onToggleLanguage;
   final VoidCallback onPremium;
   final VoidCallback onCandidacies;
+  final String serverAddress;
+
+  /// Change l'adresse de l'API ; `null` en version de production.
+  final VoidCallback? onServer;
 
   Future<void> _open(BuildContext context, Widget page, String done) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -57,6 +63,7 @@ class AccountPage extends StatelessWidget {
                   ),
                   const Divider(),
                   _buildLanguage(context, l10n),
+                  ?_buildServer(l10n),
                 ],
               ),
       ),
@@ -75,6 +82,17 @@ class AccountPage extends StatelessWidget {
     ),
     onTap: onToggleLanguage,
   );
+
+  Widget? _buildServer(AppLocalizations l10n) => switch (onServer) {
+    final onServer? => _Item(
+      icon: JkIcons.settings,
+      filled: true,
+      title: l10n.trialServer,
+      subtitle: serverAddress,
+      onTap: onServer,
+    ),
+    null => null,
+  };
 
   Widget _buildAccount(BuildContext context, AppLocalizations l10n) => ListView(
     children: [
@@ -130,6 +148,7 @@ class AccountPage extends StatelessWidget {
           l10n.accountDeleted,
         ),
       ),
+      ?_buildServer(l10n),
     ],
   );
 }

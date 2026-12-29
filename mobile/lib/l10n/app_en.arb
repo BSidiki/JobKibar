@@ -491,5 +491,11 @@
   "candidaciesClosed": "Closed ({count})",
   "candidacySentOn": "Sent on {date}",
   "candidacyInterviewOn": "Interview on {date}",
-  "candidacyAnsweredOn": "Reply received on {date}"
+  "candidacyAnsweredOn": "Reply received on {date}",
+  "trialServer": "Trial server",
+  "trialServerInfo": "This setting only exists in the trial version. Enter the address of the PC running the API. The phone and the PC must be on the same network.",
+  "trialServerAddress": "Server address",
+  "trialServerSave": "Check and use",
+  "trialServerInvalid": "Incorrect address. Example: 192.168.1.20",
+  "trialServerSilent": "{address} is not responding. Check that the API is running, that both devices are on the same network and that the PC firewall allows this port."
 }

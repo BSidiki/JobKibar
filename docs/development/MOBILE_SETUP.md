@@ -76,7 +76,9 @@ pare-feu de Windows peut bloquer le téléphone.
 
 5. Copier `build\app\outputs\flutter-apk\app-profile.apk` sur le téléphone, l'ouvrir et accepter l'installation.
 
-L'adresse est inscrite dans l'APK : si celle du PC change, le reconstruire. Une version `release` refuse HTTP.
+Si l'adresse du PC change, inutile de reconstruire l'APK : dans l'application, ouvrir « Profil », puis « Serveur d'essai », et saisir
+la nouvelle (`10.0.0.5` suffit pour `http://10.0.0.5:18080`). Elle n'est retenue que si l'API y répond. Un nouvel APK construit avec une
+autre adresse remplace ce choix. Une version `release` n'a pas ce réglage et refuse HTTP.
 
 Fermer l'accès après les essais, en administrateur :
 `Remove-NetFirewallRule -DisplayName "JobKibar API (essai local)"`.
