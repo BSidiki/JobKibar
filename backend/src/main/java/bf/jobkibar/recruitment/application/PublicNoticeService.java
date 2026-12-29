@@ -4,6 +4,8 @@ import static bf.jobkibar.recruitment.infrastructure.NoticeSpecifications.visibl
 
 import bf.jobkibar.common.api.SortRules;
 import bf.jobkibar.common.exception.ApiException;
+import bf.jobkibar.document.application.DocumentContent;
+import bf.jobkibar.document.application.DocumentService;
 import bf.jobkibar.recruitment.domain.NoticeStatus;
 import bf.jobkibar.recruitment.domain.RecruitmentNotice;
 import bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository;
@@ -16,6 +18,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Consultation sans compte : uniquement les avis publiés et encore ouverts. */
@@ -26,12 +29,14 @@ public class PublicNoticeService {
     private static final Set<String> SORTABLE = Set.of("publishedAt", "publicationDate", "deadline", "title");
 
     private final RecruitmentNoticeRepository notices;
+    private final DocumentService documents;
     private final VerifiedTranslations translations;
     private final Clock clock;
 
-    PublicNoticeService(RecruitmentNoticeRepository notices, VerifiedTranslations translations,
-            Clock clock) {
+    PublicNoticeService(RecruitmentNoticeRepository notices, DocumentService documents,
+            VerifiedTranslations translations, Clock clock) {
         this.notices = notices;
+        this.documents = documents;
         this.translations = translations;
         this.clock = clock;
     }
@@ -46,10 +51,25 @@ public class PublicNoticeService {
 
     /** Un avis non publié répond comme un avis inexistant. */
     public PublicNoticeDetail get(UUID id) {
+        RecruitmentNotice notice = findVisible(id);
+        return PublicNoticeDetail.of(
+                notice, documents.list(id), translations.of(List.of(notice)).get(id));
+    }
+
+    /**
+     * Les documents d'un avis ne sont lisibles que tant que l'avis l'est. N'ouvre pas de transaction : joindre le
+     * stockage ne doit pas retenir une connexion à la base.
+     */
+    @Transactional(propagation = Propagation.SUPPORTS)
+    public DocumentContent openDocument(UUID id, UUID documentId) {
+        findVisible(id);
+        return documents.open(id, documentId);
+    }
+
+    private RecruitmentNotice findVisible(UUID id) {
         return notices.findById(id)
                 .filter(notice -> notice.getStatus() == NoticeStatus.PUBLIE
                         && !notice.isDeadlinePassed(LocalDate.now(clock)))
-                .map(notice -> PublicNoticeDetail.of(notice, translations.of(List.of(notice)).get(notice.getId())))
                 .orElseThrow(() -> ApiException.notFound("Cet avis est introuvable ou n'est plus publié."));
     }
 }

@@ -25,6 +25,21 @@ String reportReasonLabel(AppLocalizations l10n, ReportReason reason) =>
       ReportReason.other => l10n.reasonOther,
     };
 
+String documentKindLabel(AppLocalizations l10n, DocumentKind kind) =>
+    switch (kind) {
+      DocumentKind.original => l10n.documentOriginal,
+      DocumentKind.attachment => l10n.documentAttachment,
+    };
+
+String formatFileSize(AppLocalizations l10n, int bytes) {
+  final kilobytes = bytes / 1024;
+  return kilobytes < 1024
+      ? l10n.sizeKilobytes('${kilobytes.ceil()}')
+      : l10n.sizeMegabytes(
+          NumberFormat('0.0', l10n.localeName).format(kilobytes / 1024),
+        );
+}
+
 /// Jours restants avant la date limite, incluse et comptée en UTC comme sur le serveur.
 int daysLeft(DateTime deadline, DateTime now) {
   final today = now.toUtc();

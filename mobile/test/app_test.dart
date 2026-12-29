@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobkibar/app.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pdfrx/pdfrx.dart';
 
 import 'fake_api.dart';
 
@@ -250,6 +251,40 @@ void main() {
     await tester.tap(find.text('Voir l’avis d’origine'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Impossible d’ouvrir ce lien'), findsOneWidget);
+  });
+
+  Future<void> openDocument(WidgetTester tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Avis numéro 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Avis d’origine (PDF)'));
+    await tester.pump();
+    // La fin d'un flux HTTP passe par la vraie boucle d'événements, pas par l'horloge du test.
+    await tester.runAsync(() => pumpEventQueue());
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  testWidgets('un PDF s’ouvre dans l’application et peut être téléchargé', (
+    tester,
+  ) async {
+    await openDocument(tester);
+    // Le rendu lui-même relève de pdfrx.
+    final viewer = tester.widget<PdfViewer>(find.byType(PdfViewer));
+    expect((viewer.documentRef as PdfDocumentRefData).data, api.document);
+    await tester.tap(find.byTooltip('Télécharger'));
+    expect(opened, [
+      Uri.parse(
+        'https://api.exemple.test/api/v1/public/notices/1/documents/doc-1',
+      ),
+    ]);
+  });
+
+  testWidgets('un PDF coupé par le réseau n’est pas affiché', (tester) async {
+    api.documentSize = 9000;
+    await openDocument(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(PdfViewer), findsNothing);
+    expect(find.text('Réessayer'), findsOneWidget);
   });
 
   testWidgets('un avis retiré entre-temps est expliqué', (tester) async {

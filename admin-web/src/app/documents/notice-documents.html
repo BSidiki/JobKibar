@@ -1,0 +1,102 @@
+<section class="card" aria-labelledby="documents-title">
+  <h2 id="documents-title">PDF d'origine</h2>
+  @if (documents(); as list) {
+    @if (list.length) {
+      <ul>
+        @for (item of list; track item.id) {
+          <li>
+            <div class="name">
+              <strong>{{ item.fileName }}</strong>
+              <div class="muted">{{ kindLabels[item.kind] }} · {{ formatSize(item.size) }}</div>
+            </div>
+            <button
+              type="button"
+              class="button quiet"
+              [attr.aria-label]="'Télécharger ' + item.fileName"
+              (click)="download(item)"
+            >
+              Télécharger
+            </button>
+            @if (editable()) {
+              <button
+                type="button"
+                class="button quiet"
+                [attr.aria-label]="'Retirer ' + item.fileName"
+                (click)="askRemoval(item)"
+              >
+                Retirer
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="muted">Aucun PDF joint.</p>
+    }
+    @if (editable() && list.length < max) {
+      <form (submit)="$event.preventDefault(); add(fileInput)">
+        <div class="field">
+          <label for="document-file">Joindre un PDF</label>
+          <input
+            #fileInput
+            id="document-file"
+            type="file"
+            accept=".pdf,application/pdf"
+            aria-describedby="document-file-hint"
+            [attr.aria-invalid]="fileError() ? true : null"
+            (change)="choose(fileInput)"
+          />
+          <p class="hint" id="document-file-hint">
+            10 Mo au plus. Le fichier sera proposé tel quel aux visiteurs une fois l'avis publié.
+          </p>
+        </div>
+        <div class="field">
+          <label for="document-kind">Contenu</label>
+          <select id="document-kind" #kindInput (change)="kind.set($any(kindInput.value))">
+            @for (option of kinds; track option) {
+              <option [value]="option" [selected]="option === kind()">
+                {{ kindLabels[option] }}
+              </option>
+            }
+          </select>
+        </div>
+        <button type="submit" class="button" [disabled]="pending() || !file() || !!fileError()">
+          {{ pending() && file() ? 'Envoi en cours…' : 'Joindre' }}
+        </button>
+      </form>
+      @if (fileError(); as message) {
+        <p class="field-error" role="alert">{{ message }}</p>
+      }
+    }
+    @if (error(); as failure) {
+      <div class="alert" role="alert">
+        {{ failure.fields['file'] ?? failure.message }}
+        @if (failure.code === 'CONFLICT') {
+          <div>
+            <button type="button" class="button" (click)="reload()">Recharger l'avis</button>
+          </div>
+        }
+      </div>
+    }
+  } @else if (resource.error()) {
+    <p role="alert">
+      Les PDF n'ont pas pu être chargés.
+      <button type="button" class="button quiet" (click)="resource.reload()">Réessayer</button>
+    </p>
+  } @else {
+    <p class="muted">Chargement…</p>
+  }
+</section>
+
+@if (removing(); as item) {
+  <app-confirm-dialog
+    heading="Retirer ce PDF ?"
+    action="Retirer"
+    [pending]="pending()"
+    [error]="removeError()"
+    (confirmed)="remove(item)"
+    (closed)="removing.set(null)"
+  >
+    <p>« {{ item.fileName }} » ne sera plus joint à l'avis. L'historique en gardera la trace.</p>
+  </app-confirm-dialog>
+}

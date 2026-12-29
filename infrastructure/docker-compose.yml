@@ -30,5 +30,28 @@ services:
       retries: 10
       start_period: 10s
 
+  # Stockage S3 des PDF. Chaque sous-dossier de /data est un bucket : celui des documents est créé au démarrage.
+  storage:
+    image: versity/versitygw:v1.12.0
+    container_name: jobkibar-storage
+    restart: unless-stopped
+    entrypoint: ["sh", "-c", "mkdir -p \"/data/$$JOBKIBAR_STORAGE_BUCKET\" && exec versitygw posix /data"]
+    environment:
+      ROOT_ACCESS_KEY: ${JOBKIBAR_STORAGE_ACCESS_KEY:?Définir JOBKIBAR_STORAGE_ACCESS_KEY dans .env (voir .env.example)}
+      ROOT_SECRET_KEY: ${JOBKIBAR_STORAGE_SECRET_KEY:?Définir JOBKIBAR_STORAGE_SECRET_KEY dans .env (voir .env.example)}
+      JOBKIBAR_STORAGE_BUCKET: ${JOBKIBAR_STORAGE_BUCKET:?Définir JOBKIBAR_STORAGE_BUCKET dans .env (voir .env.example)}
+      VGW_HEALTH: /health
+    ports:
+      # Même port que dans JOBKIBAR_STORAGE_ENDPOINT.
+      - "127.0.0.1:${JOBKIBAR_STORAGE_PORT:-19000}:7070"
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7070/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   postgres-data:
+  storage-data:

@@ -13,6 +13,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `auth` | Connexion, compte de la personne connectée |
 | `notices` | Liste, saisie, relecture et changements de statut des avis |
 | `accounts` | Comptes administrateurs, réservés au SUPER_ADMIN |
+| `documents` | PDF d'un avis : ajout, retrait, téléchargement |
 | `reports` | Liste des signalements, et leur traitement sur la page d'un avis |
 | `references` | Listes, ajout, modification et désactivation des organismes et des sources |
 
@@ -23,7 +24,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/connexion` | Connexion |
 | `/avis` | Liste, filtres et tri, conservés dans l'adresse |
 | `/avis/nouveau` | Saisie ; un organisme ou une source absents peuvent être ajoutés sans quitter la page |
-| `/avis/:id` | Relecture, doublons possibles, signalements, actions et historique |
+| `/avis/:id` | Relecture, doublons possibles, signalements, PDF d'origine, actions et historique |
 | `/avis/:id/modifier` | Modification, aux statuts BROUILLON et A_VERIFIER |
 | `/avis/:id/traduction` | Saisie de la traduction à côté du texte original |
 | `/signalements` | Signalements des visiteurs, d'abord ceux à traiter ; leur nombre est affiché dans le menu |
@@ -37,6 +38,8 @@ sont fixées dans `package.json` et `package-lock.json`.
 - Chaque modification envoie la version relue. Si l'avis a changé entre-temps, l'API refuse et la page propose de recharger.
 - Un champ laissé vide est envoyé à `null` : l'interface n'invente et ne préremplit aucune information.
 - Le texte d'un avis est affiché tel quel, jamais interprété comme du HTML.
+- Les PDF s'ajoutent sur la page d'un avis enregistré, tant qu'il est modifiable. Ils se téléchargent, sans s'ouvrir dans
+  l'administration.
 - Une source ajoutée depuis la saisie n'est pas autorisée pour la collecte assistée. L'autorisation se donne dans `/sources`.
 - Un brouillon déposé par la collecte porte la mention « Collecte » et se filtre par origine. Le nom d'organisme cité par la
   source est affiché à côté du champ, jamais recopié à la place de l'administrateur.
@@ -71,4 +74,3 @@ Les appels utilisent des adresses relatives (`/api/v1/...`). En développement, 
 
 - Pages de gestion des catégories et des pays.
 - Version anglaise de l'interface.
-- Document original (PDF) d'un avis : il attend le choix du fournisseur S3.

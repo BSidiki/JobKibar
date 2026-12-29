@@ -7,6 +7,10 @@ import bf.jobkibar.common.api.SortRules;
 import bf.jobkibar.common.audit.AuditableEntity;
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.common.exception.FieldViolation;
+import bf.jobkibar.document.application.DocumentContent;
+import bf.jobkibar.document.application.DocumentResponse;
+import bf.jobkibar.document.application.DocumentService;
+import bf.jobkibar.document.application.DocumentUpload;
 import bf.jobkibar.identity.application.UserDirectory;
 import bf.jobkibar.recruitment.domain.CollectedOrigin;
 import bf.jobkibar.recruitment.domain.NoticeAction;
@@ -30,6 +34,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -46,14 +51,16 @@ public class NoticeAdministrationService {
     private final NoticeEventRepository events;
     private final ReferenceLookup references;
     private final UserDirectory users;
+    private final DocumentService documents;
     private final Clock clock;
 
     NoticeAdministrationService(RecruitmentNoticeRepository notices, NoticeEventRepository events,
-            ReferenceLookup references, UserDirectory users, Clock clock) {
+            ReferenceLookup references, UserDirectory users, DocumentService documents, Clock clock) {
         this.notices = notices;
         this.events = events;
         this.references = references;
         this.users = users;
+        this.documents = documents;
         this.clock = clock;
     }
 
@@ -140,10 +147,7 @@ public class NoticeAdministrationService {
         }
         RecruitmentNotice notice = find(id);
         requireVersion(notice, request.version());
-        if (!notice.getStatus().isEditable()) {
-            throw ApiException.conflict("Cet avis n'est pas modifiable au statut " + notice.getStatus()
-                    + ". Repassez-le d'abord en brouillon si cette action est proposée.");
-        }
+        requireEditable(notice);
         notice.update(toContent(request, notice));
         if (notice.getStatus() != NoticeStatus.BROUILLON) {
             requireComplete(notice);
@@ -177,6 +181,45 @@ public class NoticeAdministrationService {
         notices.saveAndFlush(notice);
         record(notice, action.name(), from, comment, actorId, now);
         return toResponse(notice);
+    }
+
+    public List<DocumentResponse> documents(UUID id) {
+        find(id);
+        return documents.list(id);
+    }
+
+    /** N'ouvre pas de transaction : joindre le stockage ne doit pas retenir une connexion à la base. */
+    @Transactional(propagation = Propagation.SUPPORTS)
+    public DocumentContent openDocument(UUID id, UUID documentId) {
+        return documents.open(id, documentId);
+    }
+
+    @Transactional
+    public DocumentResponse addDocument(UUID id, long version, DocumentUpload upload, UUID actorId) {
+        Instant now = now();
+        RecruitmentNotice notice = changeDocuments(id, version, now);
+        DocumentResponse document = documents.add(id, upload, actorId, now);
+        record(notice, NoticeEvent.ADD_DOCUMENT, notice.getStatus(), document.fileName(), actorId, now);
+        return document;
+    }
+
+    @Transactional
+    public void removeDocument(UUID id, long version, UUID documentId, UUID actorId) {
+        Instant now = now();
+        RecruitmentNotice notice = changeDocuments(id, version, now);
+        String fileName = documents.remove(id, documentId, actorId, now);
+        record(notice, NoticeEvent.REMOVE_DOCUMENT, notice.getStatus(), fileName, actorId, now);
+    }
+
+    /** Mêmes règles que pour le texte : version relue et statut modifiable. */
+    private RecruitmentNotice changeDocuments(UUID id, long version, Instant now) {
+        RecruitmentNotice notice = find(id);
+        requireVersion(notice, version);
+        requireEditable(notice);
+        if (notices.advanceVersion(id, version, now) == 0) {
+            throw staleVersion();
+        }
+        return notice;
     }
 
     /** Passe au statut EXPIRE les avis publiés dont la date limite est dépassée. Renvoie leur nombre. */
@@ -218,7 +261,18 @@ public class NoticeAdministrationService {
 
     private static void requireVersion(RecruitmentNotice notice, long version) {
         if (notice.getVersion() != version) {
-            throw ApiException.conflict("Cet avis a été modifié depuis votre lecture. Rechargez-le.");
+            throw staleVersion();
+        }
+    }
+
+    private static ApiException staleVersion() {
+        return ApiException.conflict("Cet avis a été modifié depuis votre lecture. Rechargez-le.");
+    }
+
+    private static void requireEditable(RecruitmentNotice notice) {
+        if (!notice.getStatus().isEditable()) {
+            throw ApiException.conflict("Cet avis n'est pas modifiable au statut " + notice.getStatus()
+                    + ". Repassez-le d'abord en brouillon si cette action est proposée.");
         }
     }
 

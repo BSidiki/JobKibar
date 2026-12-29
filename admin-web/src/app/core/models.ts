@@ -145,6 +145,18 @@ export interface NoticeEvent {
   createdAt: string;
 }
 
+export const DOCUMENT_KINDS = ['AVIS_ORIGINAL', 'PIECE_JOINTE'] as const;
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
+
+/** PDF joint à un avis. */
+export interface NoticeDocument {
+  id: string;
+  kind: DocumentKind;
+  fileName: string;
+  /** En octets. */
+  size: number;
+}
+
 export type TranslationState = 'ABSENTE' | 'A_VERIFIER' | 'VERIFIEE' | 'PERIMEE';
 
 /** Traduction d'un avis, existante ou à faire. */

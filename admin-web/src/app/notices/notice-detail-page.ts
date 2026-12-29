@@ -8,6 +8,7 @@ import { Flash } from '../core/flash';
 import { Notice, NoticeAction, NoticeDuplicate, NoticeEvent, Page } from '../core/models';
 import { NOTICES_URL, Notices } from '../core/notices';
 import { References } from '../core/references';
+import { NoticeDocuments } from '../documents/notice-documents';
 import { NoticeReports } from '../reports/notice-reports';
 import { ActionDialog } from './action-dialog';
 import {
@@ -24,7 +25,15 @@ import { StatusBadge } from './status-badge';
 /** Relecture d'un avis, changements de statut et historique. */
 @Component({
   selector: 'app-notice-detail-page',
-  imports: [ActionDialog, DatePipe, NoticeReports, NoticeTranslation, RouterLink, StatusBadge],
+  imports: [
+    ActionDialog,
+    DatePipe,
+    NoticeDocuments,
+    NoticeReports,
+    NoticeTranslation,
+    RouterLink,
+    StatusBadge,
+  ],
   templateUrl: './notice-detail-page.html',
   styleUrl: './notice-detail-page.css',
 })

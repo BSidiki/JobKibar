@@ -21,6 +21,10 @@ class FakeApi {
   Future<void> Function(Uri uri)? gate;
   final List<Uri> requests = [];
 
+  /// Contenu renvoyé pour tout document, et taille annoncée dans l'avis.
+  List<int> document = utf8.encode('%PDF-1.4');
+  int documentSize = 8;
+
   /// Corps des signalements acceptés.
   final List<Object?> reports = [];
 
@@ -70,6 +74,16 @@ class FakeApi {
         'sourceName': 'Site officiel',
         'sourceUrl': 'https://exemple.test/avis/$id',
         'applicationUrl': null,
+        // L'avis 0 n'a aucun document.
+        'documents': [
+          if (id != '0')
+            {
+              'id': 'doc-1',
+              'kind': 'AVIS_ORIGINAL',
+              'fileName': 'avis.pdf',
+              'size': documentSize,
+            },
+        ],
         'translation': translated && id == '0'
             ? {
                 'language': 'EN',
@@ -78,6 +92,8 @@ class FakeApi {
               }
             : null,
       }),
+      ['api', 'v1', 'public', 'notices', _, 'documents', 'doc-1'] =>
+        http.Response.bytes(document, 200),
       ['api', 'v1', 'public', 'notices', _, 'reports']
           when request.method == 'POST' =>
         () {

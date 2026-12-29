@@ -22,6 +22,7 @@ simulée (`mobile/test/fake_api.dart`).
 | État | `ChangeNotifier` de Flutter, sans bibliothèque supplémentaire |
 | Composants | `material_ui`, qui remplace `package:flutter/material.dart`, déprécié depuis Flutter 3.50 |
 | Versions | Dépendances directes fixées dans `pubspec.yaml`, les autres dans `pubspec.lock` |
+| Lecture des PDF | `pdfrx` (moteur PDFium), dans l'application : aucun lecteur n'est exigé sur le téléphone |
 | Identifiant Android | `bf.jobkibar.app` ; il ne pourra plus changer après la première publication sur Google Play |
 
 ## Règles
@@ -37,11 +38,13 @@ simulée (`mobile/test/fake_api.dart`).
 - **Date limite** : le jour même est inclus, en UTC, comme sur le serveur. Elle est mise en évidence les sept derniers jours.
 - **Liens** : ouverts dans le navigateur du téléphone, en `http` ou `https` seulement.
 - **Erreurs** : l'application traduit elle-même les échecs ; elle n'affiche pas les messages du serveur, rédigés en français.
+- **PDF** : lu en mémoire, avec sa taille annoncée avant l'ouverture. Rien n'est enregistré sans « Télécharger », qui passe
+  par le navigateur du téléphone et ne demande donc aucune autorisation. Quitter la page interrompt la lecture.
 - **Signalement** : anonyme, depuis la fiche d'un avis. Un échec garde la saisie à l'écran.
 - **Réseau** : une version de production exige une adresse HTTPS. HTTP n'est accepté que dans les versions `debug` et
   `profile`.
 
 ## Restes
 
-Documents PDF, comptes candidats, Premium, publicités et notifications.
+Comptes candidats, Premium, publicités et notifications.
 Avant Google Play : clé de publication, conservée hors de Git.

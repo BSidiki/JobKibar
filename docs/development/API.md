@@ -16,6 +16,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET | `/api/v1/public/categories` | Public |
 | GET | `/api/v1/public/organizations` | Public |
 | GET | `/api/v1/public/notices`, `/{id}` | Public : avis publiés et encore ouverts |
+| GET | `/api/v1/public/notices/{id}/documents/{documentId}` | Public : PDF d'un avis publié et encore ouvert |
 | POST | `/api/v1/public/notices/{id}/reports` | Public : signaler une information incorrecte |
 | GET | `/api/v1/admin/countries`, `/{id}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST, PUT | `/api/v1/admin/countries`, `/{id}` | SUPER_ADMIN |
@@ -26,6 +27,8 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/admin/notices/{id}/transitions` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/notices/{id}/history` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/notices/{id}/duplicates` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET, POST | `/api/v1/admin/notices/{id}/documents` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET, DELETE | `/api/v1/admin/notices/{id}/documents/{documentId}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, PUT | `/api/v1/admin/notices/{id}/translation` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/reports` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST | `/api/v1/admin/reports/handling` | SUPER_ADMIN, ADMIN_RECRUITMENT |
@@ -163,6 +166,21 @@ communique pas.
   on ne peut donc pas valider un contenu que l'on n'a pas relu.
 - Le jour de `deadline` est inclus, en UTC. Ensuite l'avis n'est plus public, et passe à EXPIRE dans l'heure.
 
+### PDF d'origine
+
+`POST /api/v1/admin/notices/{id}/documents`, en `multipart/form-data` : `file`, `kind` (`AVIS_ORIGINAL` ou `PIECE_JOINTE`) et
+`version`, celle de l'avis relu. Réponse 201 :
+
+```json
+{"id": "...", "kind": "AVIS_ORIGINAL", "fileName": "avis.pdf", "size": 245760}
+```
+
+- Un PDF de 10 Mo au plus, cinq par avis. Le même fichier ne se joint qu'une fois (409).
+- Aux statuts BROUILLON et A_VERIFIER seulement, comme le reste de l'avis.
+- `DELETE .../documents/{documentId}?version=4` retire un document. Ajout et retrait changent `version` : relire l'avis ensuite.
+- Pour les visiteurs, la fiche de l'avis porte la même liste dans `documents`. Le PDF se lit à
+  `/api/v1/public/notices/{id}/documents/{documentId}`.
+
 ### Collecte et doublons
 
 Le dépôt de brouillons par un programme externe est décrit dans [COLLECTION.md](COLLECTION.md). Un avis déposé ainsi
@@ -286,6 +304,8 @@ sur `code`, qui est stable.
 | 403 | `ACCESS_DENIED` | Rôle insuffisant |
 | 404 | `NOT_FOUND` | Ressource ou route introuvable |
 | 405, 406, 415 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | Requête incompatible |
+| 413 | `PAYLOAD_TOO_LARGE` | Fichier de plus de 10 Mo |
 | 409 | `CONFLICT` | Doublon, contrainte d'intégrité, version périmée, action impossible au statut actuel, ou avis déjà très signalé |
 | 429 | `TOO_MANY_REQUESTS` | Trop d'échecs de connexion ou de signalements, ou limite quotidienne de la collecte atteinte ; voir `Retry-After` |
 | 500 | `INTERNAL_ERROR` | Erreur interne, détaillée uniquement dans les journaux |
+| 503 | `SERVICE_UNAVAILABLE` | Stockage des PDF injoignable ou non configuré |

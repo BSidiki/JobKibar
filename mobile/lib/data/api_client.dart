@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -58,6 +59,45 @@ class ApiClient {
 
   Future<NoticeDetail> notice(String id) =>
       _get(['notices', id], const {}, NoticeDetail.fromJson);
+
+  Uri documentUri(String noticeId, String documentId) =>
+      _uri(['notices', noticeId, 'documents', documentId]);
+
+  /// Contenu d'un PDF d'origine. Sur un réseau lent, seul un silence de [timeout] interrompt la lecture.
+  Future<Uint8List> document(
+    String noticeId,
+    NoticeDocument document, {
+    Future<void>? abort,
+    void Function(int received)? onProgress,
+  }) async {
+    final content = BytesBuilder(copy: false);
+    final int status;
+    try {
+      final response = await _http
+          .send(
+            http.AbortableRequest(
+              'GET',
+              documentUri(noticeId, document.id),
+              abortTrigger: abort,
+            )..headers['Accept'] = 'application/pdf, application/problem+json',
+          )
+          .timeout(timeout);
+      status = response.statusCode;
+      await for (final part in response.stream.timeout(timeout)) {
+        content.add(part);
+        // Une réponse plus longue que prévu ne vient pas de JobKibar.
+        if (content.length > document.size) break;
+        onProgress?.call(content.length);
+      }
+    } on Exception {
+      throw const ApiException(ApiFailure.offline);
+    }
+    if (status != 200) throw ApiException(_failureOf(status));
+    if (content.length != document.size) {
+      throw const ApiException(ApiFailure.server);
+    }
+    return content.takeBytes();
+  }
 
   /// Signale une information incorrecte, sans compte.
   Future<void> report(
@@ -137,11 +177,13 @@ class ApiClient {
       throw const ApiException(ApiFailure.offline);
     }
     if (response.statusCode == expectedStatus) return response;
-    throw ApiException(switch (response.statusCode) {
-      404 => ApiFailure.notFound,
-      409 => ApiFailure.conflict,
-      429 => ApiFailure.busy,
-      _ => ApiFailure.server,
-    });
+    throw ApiException(_failureOf(response.statusCode));
   }
+
+  static ApiFailure _failureOf(int statusCode) => switch (statusCode) {
+    404 => ApiFailure.notFound,
+    409 => ApiFailure.conflict,
+    429 => ApiFailure.busy,
+    _ => ApiFailure.server,
+  };
 }
