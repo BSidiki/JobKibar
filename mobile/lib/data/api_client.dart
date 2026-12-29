@@ -56,6 +56,18 @@ class ApiClient {
   final Duration timeout;
   final http.Client _http;
 
+  /// Vrai si une API JobKibar répond à cette autre adresse.
+  Future<bool> answersAt(Uri address) async {
+    final uri = address.replace(path: '/api/v1/health');
+    try {
+      final response = await _http.get(uri).timeout(const Duration(seconds: 8));
+      return response.statusCode == 200 &&
+          (jsonDecode(response.body) as Json)['status'] == 'UP';
+    } on Object {
+      return false;
+    }
+  }
+
   Future<List<Reference>> countries() => _references('countries');
 
   Future<List<Reference>> categories() => _references('categories');

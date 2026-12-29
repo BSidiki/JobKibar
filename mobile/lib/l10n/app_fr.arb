@@ -595,5 +595,18 @@
         "type": "String"
       }
     }
+  },
+  "trialServer": "Serveur d’essai",
+  "trialServerInfo": "Ce réglage n’existe que dans la version d’essai. Indiquez l’adresse du PC où l’API est démarrée. Le téléphone et le PC doivent être sur le même réseau.",
+  "trialServerAddress": "Adresse du serveur",
+  "trialServerSave": "Vérifier et utiliser",
+  "trialServerInvalid": "Adresse incorrecte. Exemple : 192.168.1.20",
+  "trialServerSilent": "{address} ne répond pas. Vérifiez que l’API est démarrée, que les deux appareils sont sur le même réseau et que le pare-feu du PC autorise ce port.",
+  "@trialServerSilent": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
   }
 }

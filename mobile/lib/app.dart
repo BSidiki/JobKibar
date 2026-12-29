@@ -27,6 +27,7 @@ class JobKibarApp extends StatefulWidget {
     this.splashDuration = Duration.zero,
     this.showWelcome = false,
     this.onWelcomed,
+    this.onServerChanged,
   });
 
   /// `null` : l'application a été construite sans adresse d'API valable.
@@ -43,6 +44,9 @@ class JobKibarApp extends StatefulWidget {
   /// Vrai à la première ouverture.
   final bool showWelcome;
   final VoidCallback? onWelcomed;
+
+  /// Change l'adresse de l'API ; `null` en version de production.
+  final ValueChanged<Uri>? onServerChanged;
 
   @override
   State<JobKibarApp> createState() => _JobKibarAppState();
@@ -122,6 +126,7 @@ class _JobKibarAppState extends State<JobKibarApp> {
                           openLink: widget.openLink,
                           share: widget.share,
                           onToggleLanguage: _toggleLanguage,
+                          onServerChanged: widget.onServerChanged,
                         ),
                 ),
                 AnimatedSwitcher(

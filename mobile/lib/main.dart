@@ -9,6 +9,7 @@ import 'app.dart';
 import 'config.dart';
 import 'data/api_client.dart';
 import 'data/session_store.dart';
+import 'trial_server.dart';
 
 const _languageKey = 'language';
 const _welcomedKey = 'welcomed';
@@ -32,10 +33,19 @@ Future<void> main() async {
     ]),
   );
   final preferences = await SharedPreferences.getInstance();
-  final apiUrl = configuredApiUrl();
-  runApp(
+  final built = configuredApiUrl();
+  // Une version de production ne connaît que l'adresse de sa construction.
+  final trial = kReleaseMode ? null : TrialServer(preferences, built);
+  void start(Uri? address) => runApp(
     JobKibarApp(
-      api: apiUrl == null ? null : ApiClient(apiUrl),
+      key: ValueKey(address),
+      api: address == null ? null : ApiClient(address),
+      onServerChanged: trial == null
+          ? null
+          : (changed) async {
+              await trial.save(changed);
+              start(changed);
+            },
       sessionStore: SecureSessionStore(),
       initialLanguage: preferences.getString(_languageKey),
       onLanguageChanged: (code) => preferences.setString(_languageKey, code),
@@ -46,4 +56,5 @@ Future<void> main() async {
       onWelcomed: () => preferences.setBool(_welcomedKey, true),
     ),
   );
+  start(trial == null ? built : trial.address);
 }

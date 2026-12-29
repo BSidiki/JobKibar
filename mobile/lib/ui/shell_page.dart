@@ -24,6 +24,7 @@ import 'premium_page.dart';
 import 'saved_search_pages.dart';
 import 'sign_in_page.dart';
 import 'theme.dart';
+import 'trial_server_page.dart';
 
 enum _Tab { home, notices, favorites, alerts, profile }
 
@@ -36,6 +37,7 @@ class ShellPage extends StatefulWidget {
     required this.openLink,
     required this.share,
     required this.onToggleLanguage,
+    this.onServerChanged,
   });
 
   final ApiClient api;
@@ -43,6 +45,9 @@ class ShellPage extends StatefulWidget {
   final OpenLink openLink;
   final ShareText share;
   final VoidCallback onToggleLanguage;
+
+  /// Change l'adresse de l'API ; `null` en version de production.
+  final ValueChanged<Uri>? onServerChanged;
 
   @override
   State<ShellPage> createState() => _ShellPageState();
@@ -174,6 +179,13 @@ class _ShellPageState extends State<ShellPage> {
     );
   }
 
+  Future<void> _openServer() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) =>
+          TrialServerPage(api: widget.api, onChanged: widget.onServerChanged!),
+    ),
+  );
+
   Future<void> _refresh(NoticeListController notices) => Future.wait([
     notices.refresh(),
     widget.account.loadFavorites(),
@@ -275,6 +287,8 @@ class _ShellPageState extends State<ShellPage> {
       onToggleLanguage: widget.onToggleLanguage,
       onPremium: _openPremium,
       onCandidacies: _openCandidacies,
+      serverAddress: '${widget.api.baseUrl}',
+      onServer: widget.onServerChanged == null ? null : _openServer,
     ),
   };
 }
