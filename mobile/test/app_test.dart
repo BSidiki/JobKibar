@@ -107,26 +107,28 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    expect(find.text('Bonjour ! 👋'), findsOneWidget);
+    expect(find.text('Bienvenue 👋'), findsOneWidget);
     expect(find.text('Avis numéro 0'), findsOneWidget);
     await openList(tester);
-    expect(find.text('3 offres trouvées'), findsOneWidget);
+    expect(find.text('Offres d’emploi (3)'), findsOneWidget);
     expect(find.text('Non communiquée'), findsOneWidget);
   });
 
   testWidgets('chaque tuile ouvre la liste de son type', (tester) async {
     await pumpApp(tester);
     for (final (tile, types) in [
-      ('Emplois', ['CDI', 'CDD', 'CONSULTANCE']),
+      ('Emplois', ['CDI', 'CDD']),
       ('Concours', ['CONCOURS']),
       ('Stages', ['STAGE']),
       ('Bourses', ['BOURSE']),
+      ('Formations', ['FORMATION']),
+      ('Autres', ['CONSULTANCE']),
     ]) {
       await tap(tester, find.text(tile));
       expect(api.lastSearch['type'], types);
       await tap(tester, find.text('Accueil'));
     }
-    await tap(tester, find.text('Voir tout'));
+    await tap(tester, find.text('Tout voir'));
     expect(api.lastSearch.containsKey('type'), isFalse);
   });
 
@@ -142,9 +144,10 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tap(tester, find.byTooltip('Menu'));
+    await tap(tester, find.text('Profil'));
     await tap(tester, find.text('English'));
     expect(savedLanguage, 'en');
+    await tap(tester, find.text('Home'));
     expect(find.text('Latest offers'), findsOneWidget);
   });
 
@@ -165,8 +168,11 @@ void main() {
     await search(tester, ' infirmier ');
     expect(api.lastSearch['q'], ['infirmier']);
     expect(find.text('infirmier'), findsOneWidget);
+    await tap(tester, find.byTooltip('Filtres'));
+    await tap(tester, find.text('Autres critères'));
     await tap(tester, find.text('Plus récentes'));
     await tap(tester, find.text('Plus pertinentes'));
+    await tap(tester, find.textContaining('Appliquer'));
     expect(api.lastSearch['sort'], ['relevance']);
     await tap(tester, find.byTooltip('Effacer la recherche'));
     expect(api.lastSearch.containsKey('q'), isFalse);
@@ -177,26 +183,24 @@ void main() {
     await pumpApp(tester);
     await openList(tester);
     final before = api.noticeSearches.length;
-    await tap(tester, find.byTooltip('Filtres de recherche'));
-    await tap(tester, find.text('BF'));
+    await tap(tester, find.byTooltip('Filtres'));
+    await tap(tester, find.text('Burkina Faso (BF)'));
+    await tap(tester, find.text('Stage'));
+    await tap(tester, find.text('Autres critères'));
     await tap(tester, find.text('Tous les secteurs'));
     await tap(tester, find.text('ONG et associations'));
-    await tap(tester, find.text('Valider'));
-    await tap(tester, find.text('Tous les types'));
-    await tap(tester, find.text('Stage'));
     await tap(tester, find.text('Valider'));
     await tap(tester, find.text('Tous les niveaux'));
     await tap(tester, find.text('Licence (Bac +3)'));
     await tap(tester, find.text('Tous les domaines'));
     await tap(tester, find.text('Santé et action sociale'));
     await tap(tester, find.text('Valider'));
-    await tap(tester, find.text('Toutes les dates'));
+    await tap(tester, find.text('Toutes les dates').first);
     await tap(tester, find.text('7 derniers jours'));
-    await tap(tester, find.text('Autres critères'));
     await tap(tester, find.text('Tous les organismes'));
     await tap(tester, find.text('Clinique Exemple (CE)'));
     expect(api.noticeSearches.length, before);
-    await tap(tester, find.text('Appliquer les filtres'));
+    await tap(tester, find.textContaining('Appliquer'));
     expect(api.lastSearch['country'], ['BF']);
     expect(api.lastSearch['sector'], ['ONG']);
     expect(api.lastSearch['type'], ['STAGE']);
@@ -206,10 +210,10 @@ void main() {
     expect(api.lastSearch, contains('publishedFrom'));
     expect(find.text('7'), findsOneWidget);
 
-    await tap(tester, find.byTooltip('Filtres de recherche'));
+    await tap(tester, find.byTooltip('Filtres'));
     expect(find.text('7 derniers jours'), findsOneWidget);
     await tap(tester, find.text('Réinitialiser'));
-    await tap(tester, find.text('Appliquer les filtres'));
+    await tap(tester, find.textContaining('Appliquer'));
     expect(api.lastSearch.keys, unorderedEquals(['sort', 'page', 'size']));
   });
 
@@ -218,23 +222,53 @@ void main() {
   ) async {
     await pumpApp(tester);
     await openList(tester);
-    await tap(tester, find.byTooltip('Filtres de recherche'));
+    await tap(tester, find.byTooltip('Filtres'));
     for (final code in ['BF', 'ML', 'NE']) {
-      await tap(tester, find.text(code));
+      await tap(tester, find.textContaining('($code)'));
     }
-    await tap(tester, find.text('Appliquer les filtres'));
+    await tap(tester, find.textContaining('Appliquer'));
     expect(api.lastSearch.containsKey('country'), isFalse);
   });
 
-  testWidgets('« Offres vérifiées uniquement » reste actif et s’explique', (
+  testWidgets('le bouton des filtres annonce le nombre d’offres', (
     tester,
   ) async {
     await pumpApp(tester);
     await openList(tester);
-    await tap(tester, find.byTooltip('Filtres de recherche'));
-    await tap(tester, find.text('Offres vérifiées uniquement'));
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
-    expect(find.textContaining('vérifie chaque offre'), findsOneWidget);
+    await tap(tester, find.byTooltip('Filtres'));
+    expect(find.text('Appliquer (3)'), findsOneWidget);
+    api.noticeCount = 1;
+    await tester.tap(find.text('Formation'));
+    await tester.pump();
+    expect(find.text('Appliquer'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Appliquer (1)'), findsOneWidget);
+    expect(api.requests.last.queryParametersAll['type'], ['FORMATION']);
+
+    // Hors ligne, le bouton sert encore, sans nombre.
+    api.forcedStatus = 0;
+    await tap(tester, find.text('Bourse'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Appliquer'), findsOneWidget);
+  });
+
+  testWidgets('« PDF » ouvre l’avis d’origine, et reste gris sans fichier', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tap(tester, find.text('Avis numéro 0'));
+    await tester.tap(find.text('PDF'));
+    await tester.pumpAndSettle();
+    expect(find.text('Détail de l’offre'), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    await tap(tester, find.text('Avis numéro 1'));
+    await tester.tap(find.text('PDF'));
+    await tester.pump();
+    await tester.runAsync(() => pumpEventQueue());
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Avis d’origine (PDF)'), findsOneWidget);
   });
 
   testWidgets('la suite se charge en défilant', (tester) async {
@@ -244,7 +278,7 @@ void main() {
     api.requests.clear();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tap(tester, find.text('Voir tout'));
+    await tap(tester, find.text('Tout voir'));
     await tester.scrollUntilVisible(
       find.text('Avis numéro 44'),
       400,
@@ -266,7 +300,7 @@ void main() {
     api.noticeCount = 3;
     await tap(tester, find.text('Tout réinitialiser'));
     expect(find.text('introuvable'), findsNothing);
-    expect(find.text('3 offres trouvées'), findsOneWidget);
+    expect(find.text('Offres d’emploi (3)'), findsOneWidget);
     expect(api.lastSearch.containsKey('q'), isFalse);
   });
 
@@ -291,8 +325,10 @@ void main() {
     expect(find.text('Date limite non communiquée'), findsOneWidget);
     expect(find.text('Pièces (0)'), findsOneWidget);
     expect(find.text('Lieu'), findsNothing);
+    expect(find.text('Lieu : Burkina Faso'), findsOneWidget);
+    expect(find.textContaining('Niveau'), findsNothing);
     expect(find.text('Nombre de postes'), findsNothing);
-    expect(find.text('Postuler maintenant'), findsNothing);
+    expect(find.text('Postuler / Candidater'), findsNothing);
     await tester.tap(find.text('Voir l’avis d’origine'));
     await tester.pumpAndSettle();
     expect(opened, [Uri.parse('https://exemple.test/avis/0')]);
@@ -302,9 +338,9 @@ void main() {
   testWidgets('postuler, partager, télécharger et contacter', (tester) async {
     await pumpApp(tester);
     await tap(tester, find.text('Avis numéro 2'));
-    await tap(tester, find.text('Postuler maintenant'));
+    await tap(tester, find.text('Postuler / Candidater'));
     expect('${opened.last}', 'https://exemple.test/postuler');
-    await tap(tester, find.byTooltip('Partager'));
+    await tap(tester, find.text('Partager'));
     expect(shared.single, contains('Avis numéro 2'));
     expect(shared.single, contains('https://exemple.test/avis/2'));
     await tap(tester, find.text('Télécharger l’avis (1 Ko)'));
@@ -403,7 +439,9 @@ void main() {
     // Le rendu lui-même relève de pdfrx.
     final viewer = tester.widget<PdfViewer>(find.byType(PdfViewer));
     expect((viewer.documentRef as PdfDocumentRefData).data, api.document);
-    await tester.tap(find.byTooltip('Télécharger'));
+    await tester.tap(find.byTooltip('Partager').first);
+    expect(shared.single, endsWith('/notices/1/documents/doc-1'));
+    await tester.tap(find.text('Télécharger'));
     expect(opened, [
       Uri.parse(
         'https://api.exemple.test/api/v1/public/notices/1/documents/doc-1',
@@ -504,10 +542,11 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pumpApp(tester);
     await openList(tester);
-    await tap(tester, find.byTooltip('Filtres de recherche'));
+    await tap(tester, find.byTooltip('Filtres'));
+    await tap(tester, find.text('Autres critères'));
     await tap(tester, find.text('Tous les secteurs'));
     await tap(tester, find.text('Valider'));
-    await tap(tester, find.text('Appliquer les filtres'));
+    await tap(tester, find.textContaining('Appliquer'));
     await tester.scrollUntilVisible(
       find.text('Avis numéro 1'),
       200,

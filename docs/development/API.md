@@ -343,7 +343,7 @@ communique pas.
 
 - Exigés avant la vérification : `description`, `language` (`FR`, `EN`), `organizationId`, `countryId`, `categoryId`,
   `sourceId`, `sourceUrl`, `publicationDate`. Ceux qui manquent sont listés dans `missingFields`.
-- Facultatifs : `type` (`CDI`, `CDD`, `STAGE`, `CONCOURS`, `CONSULTANCE`), `deadline`, `positionCount`,
+- Facultatifs : `type` (`CDI`, `CDD`, `STAGE`, `CONCOURS`, `CONSULTANCE`, `BOURSE`, `FORMATION`), `deadline`, `positionCount`,
   `educationLevel`, `locality`, `applicationUrl`.
 - `description` est du texte brut : le client doit l'échapper à l'affichage.
 
@@ -400,7 +400,7 @@ Filtres combinables de `GET /api/v1/public/notices`, également acceptés par `/
 |---|---|
 | `q` | Mots-clés, tous exigés : titre, description, localité, traduction publique, nom ou sigle de l'organisme |
 | `country`, `category` | Codes, répétables : `country=BF&country=ML`. Sans pays : tous |
-| `type` | Type d'avis, répétable : `CDI`, `CDD`, `STAGE`, `CONCOURS`, `CONSULTANCE`, `BOURSE` |
+| `type` | Type d'avis, répétable : `CDI`, `CDD`, `STAGE`, `CONCOURS`, `CONSULTANCE`, `BOURSE`, `FORMATION` |
 | `sector` | Secteur de l'organisme, répétable : `ADMINISTRATION`, `ENTREPRISE_PUBLIQUE`, `ENTREPRISE_PRIVEE`, `ONG`, `ORGANISATION_INTERNATIONALE` |
 | `organizationId` | Identifiant, à chercher avec `/api/v1/public/organizations?q=` |
 | `educationLevel` | Niveau (`CEP`, `BEPC`, `CAP_BEP`, `BAC`, `BAC2`, `LICENCE`, `MASTER`, `DOCTORAT`), reconnu sous ses écritures courantes, ou fragment de texte |

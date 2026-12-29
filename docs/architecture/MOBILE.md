@@ -39,11 +39,15 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
 
 ## Règles
 
-- **Onglets** : Accueil, Offres, Favoris, Alertes, Profil. Le retour d'Android mène à l'accueil avant de quitter.
+- **Onglets** : Accueil, Offres, Favoris, Profil, sans menu latéral. Le retour d'Android mène à l'accueil avant de quitter.
 - **Bienvenue** : montrée une seule fois. La page de démarrage dure moins de deux secondes, pendant que les offres se chargent.
-- **Offres vérifiées uniquement** : toujours actif, car JobKibar ne publie rien sans vérification. Le toucher l'explique.
-- **Notifications** : l'onglet Alertes montre la liste calculée par le serveur, sans rien envoyer au téléphone. La pastille de la
-  cloche compte celles arrivées depuis la dernière ouverture de l'onglet. La roue dentée mène aux recherches et aux réglages.
+- **Accueil** : « Emplois » réunit CDI et CDD, « Autres » les consultances. Le bandeau Premium mène à la page de l'application,
+  et disparaît pour un abonné ou si l'offre est fermée.
+- **Bâtiments des listes** : décor choisi d'après l'identifiant de l'organisme (`ui/brand/building.dart`), sans le représenter.
+- **Filtres** : le nombre d'offres du bouton vient de l'API, après une courte pause. Sans réponse, le bouton sert encore. Le tri
+  et les critères absents de la maquette sont sous « Autres critères ».
+- **Notifications** : la cloche de l'accueil ouvre la liste calculée par le serveur, sans rien envoyer au téléphone. Le point rouge de la
+  cloche signale celles arrivées depuis la dernière ouverture ; leur nombre est lu par le lecteur d'écran. La roue dentée mène aux recherches et aux réglages.
 
 - **Pays** : tous à chaque ouverture ; ils se choisissent dans les filtres. La liste vient de l'API.
 - **Langue** : français au premier lancement, quelle que soit la langue du téléphone, puis le dernier choix.
@@ -83,8 +87,8 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
   mettre de prix, de bouton ni de lien d'achat : Google Play impose alors sa propre facturation.
   La formule et le paiement des maquettes sont donc sur la page web `/premium/`. N'annoncer que des avantages qui existent.
 - **Publicité** : fond doré et étiquette « Pub », lue « Publicité », avec le nom de l'annonceur, pour ne jamais passer pour un avis. Dans la
-  liste, après le 2e avis puis tous les 12 ; sur une fiche, une seule, en bas. L'accueil montre celles de la liste, sans
-  défilement automatique. Jamais sur une liste vide, jamais deux fois la même.
+  liste, après le 2e avis puis tous les 12 ; sur une fiche, une seule, en bas. L'accueil montre celles de la liste, sous la
+  2e offre récente et sans défilement automatique. Jamais sur une liste vide, jamais deux fois la même.
   Aucune pour un abonné Premium. Un échec est silencieux : il manque une publicité, jamais un avis.
 - **Comptage publicitaire** : un affichage compte quand la moitié de la publicité est visible, une fois par chargement de la
   liste ; un clic, quand le lien s'est ouvert.

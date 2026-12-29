@@ -248,10 +248,10 @@ void main() {
     api.campaigns['FICHE'] = [FakeApi.campaign('ad-2')];
     await pumpApp(tester);
     for (final target in [
-      find.byTooltip('Filtres de recherche'),
-      find.text('BF'),
-      find.text('NE'),
-      find.text('Appliquer les filtres'),
+      find.byTooltip('Filtres'),
+      find.text('Burkina Faso (BF)'),
+      find.text('Niger (NE)'),
+      find.textContaining('Appliquer'),
     ]) {
       await tester.tap(target);
       await tester.pumpAndSettle();

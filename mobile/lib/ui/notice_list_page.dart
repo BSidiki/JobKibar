@@ -7,7 +7,6 @@ import '../data/campaign.dart';
 import '../data/campaign_feed.dart';
 import '../data/models.dart';
 import '../data/notice_list_controller.dart';
-import '../data/notice_query.dart';
 import '../l10n/app_localizations.dart';
 import 'brand/icons.dart';
 import 'campaign_card.dart';
@@ -18,7 +17,7 @@ import 'message_view.dart';
 import 'notice_card.dart';
 import 'theme.dart';
 
-/// Offres publiées, avec leur tri et leurs filtres.
+/// Offres publiées et leur nombre ; les filtres et le tri ont leur page.
 class NoticeListPage extends StatelessWidget {
   const NoticeListPage({
     super.key,
@@ -27,7 +26,6 @@ class NoticeListPage extends StatelessWidget {
     required this.controller,
     required this.campaigns,
     required this.openLink,
-    required this.onBack,
     required this.onNotice,
     required this.onCreateAlert,
     required this.onRefresh,
@@ -38,7 +36,6 @@ class NoticeListPage extends StatelessWidget {
   final NoticeListController controller;
   final CampaignFeed campaigns;
   final OpenLink openLink;
-  final VoidCallback onBack;
   final ValueChanged<NoticeSummary> onNotice;
   final VoidCallback onCreateAlert;
   final Future<void> Function() onRefresh;
@@ -50,7 +47,7 @@ class NoticeListPage extends StatelessWidget {
       ),
     );
     if (choice != null) {
-      controller.applyFilters(choice.countries, choice.filters);
+      controller.applyFilters(choice.countries, choice.filters, choice.sort);
     }
   }
 
@@ -71,8 +68,20 @@ class NoticeListPage extends StatelessWidget {
       listenable: Listenable.merge([controller, campaigns]),
       builder: (context, _) => Scaffold(
         appBar: AppBar(
-          leading: BackButton(onPressed: onBack),
-          title: Text(l10n.noticesTitle),
+          centerTitle: false,
+          titleSpacing: 20,
+          title: Text(
+            controller.notices.isEmpty
+                ? l10n.noticesTitle
+                : l10n.noticesTitleCount(
+                    NumberFormat.decimalPattern(l10n.localeName)
+                        .format(controller.total),
+                  ),
+          ),
+          bottom: const PreferredSize(
+            preferredSize: Size.fromHeight(1),
+            child: Divider(),
+          ),
           actions: [
             IconButton(
               tooltip: l10n.filters,
@@ -93,7 +102,8 @@ class NoticeListPage extends StatelessWidget {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                SliverToBoxAdapter(child: _buildCriteria(l10n)),
+                if (!controller.query.withoutDates().isDefault)
+                  SliverToBoxAdapter(child: _buildCriteria(l10n)),
                 ..._buildResults(l10n),
               ],
             ),
@@ -106,55 +116,30 @@ class NoticeListPage extends StatelessWidget {
   Widget _buildCriteria(AppLocalizations l10n) {
     final query = controller.query;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(22, 8, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 16, 2),
+      child: Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            children: [
-              if (controller.notices.isEmpty)
-                const SizedBox.shrink()
-              else
-                Text(
-                  l10n.resultCount(
-                    controller.total,
-                    NumberFormat.decimalPattern(l10n.localeName)
-                        .format(controller.total),
-                  ),
-                  style: const TextStyle(fontSize: 15.5),
-                ),
-              _SortMenu(controller: controller),
-            ],
-          ),
-          if (!query.withoutDates().isDefault)
-            Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (query.keywords.isNotEmpty)
-                  InputChip(
-                    label: Text(query.keywords),
-                    onDeleted: () => controller.search(''),
-                    deleteIcon: const JkIcon(JkIcons.close, size: 18),
-                    deleteButtonTooltipMessage: l10n.clearSearch,
-                    backgroundColor: JobKibarColors.chip,
-                    side: BorderSide.none,
-                    shape: const StadiumBorder(),
-                  ),
-                TextButton.icon(
-                  onPressed: onCreateAlert,
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    minimumSize: const Size(48, 48),
-                  ),
-                  icon: const JkIcon(JkIcons.bell, size: 20),
-                  label: Text(l10n.alertCreate),
-                ),
-              ],
+          if (query.keywords.isNotEmpty)
+            InputChip(
+              label: Text(query.keywords),
+              onDeleted: () => controller.search(''),
+              deleteIcon: const JkIcon(JkIcons.close, size: 18),
+              deleteButtonTooltipMessage: l10n.clearSearch,
+              backgroundColor: JobKibarColors.chip,
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
             ),
+          TextButton.icon(
+            onPressed: onCreateAlert,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              minimumSize: const Size(48, 48),
+            ),
+            icon: const JkIcon(JkIcons.bell, size: 20),
+            label: Text(l10n.alertCreate),
+          ),
         ],
       ),
     );
@@ -206,7 +191,7 @@ class NoticeListPage extends StatelessWidget {
           NoticeEntry(:final notice) => NoticeCard(
             key: ValueKey(notice.id),
             notice: notice,
-            action: FavoriteButton(account: account, noticeId: notice.id),
+            action: SaveButton(account: account, noticeId: notice.id),
             onTap: () => onNotice(notice),
           ),
         },
@@ -224,56 +209,6 @@ class NoticeListPage extends StatelessWidget {
       child: controller.loadingMore
           ? const Center(child: CircularProgressIndicator())
           : null,
-    );
-  }
-}
-
-class _SortMenu extends StatelessWidget {
-  const _SortMenu({required this.controller});
-
-  final NoticeListController controller;
-
-  static String _label(AppLocalizations l10n, NoticeSort sort) =>
-      switch (sort) {
-        NoticeSort.recent => l10n.sortRecent,
-        NoticeSort.deadline => l10n.sortDeadline,
-        NoticeSort.relevance => l10n.sortRelevance,
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return MenuAnchor(
-      menuChildren: [
-        for (final sort in NoticeSort.values)
-          if (sort != NoticeSort.relevance ||
-              controller.query.keywords.isNotEmpty)
-            MenuItemButton(
-              onPressed: () => controller.sortBy(sort),
-              child: Text(_label(l10n, sort)),
-            ),
-      ],
-      builder: (context, menu, _) => OutlinedButton(
-        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: JobKibarColors.ink,
-          minimumSize: const Size(48, 42),
-          padding: const EdgeInsets.symmetric(horizontal: 15),
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(17)),
-          ),
-          side: const BorderSide(color: JobKibarColors.border),
-          textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 15),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(child: Text(_label(l10n, controller.query.sort))),
-            const SizedBox(width: 9),
-            const JkIcon(JkIcons.chevronDown, size: 20, strokeWidth: 2.2),
-          ],
-        ),
-      ),
     );
   }
 }

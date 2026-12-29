@@ -197,7 +197,7 @@ void main() {
       final list = NoticeListController(api.client);
       list
         ..search('infirmier')
-        ..sortBy(NoticeSort.relevance);
+        ..applyFilters(null, const NoticeFilters(), NoticeSort.relevance);
       await pumpEventQueue();
       expect(api.lastSearch['sort'], ['relevance']);
       list.search('');

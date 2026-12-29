@@ -31,6 +31,7 @@ class AccountController extends ChangeNotifier {
   /// Faux si la personne a refusé que ce téléphone garde sa session.
   bool _remember = true;
   int _unseen = 0;
+  PremiumStatus? _premium;
   String? _refreshToken;
   String? _accessToken;
   DateTime? _accessExpiry;
@@ -60,6 +61,14 @@ class AccountController extends ChangeNotifier {
   /// Notifications arrivées depuis leur dernière ouverture.
   int get unseenNotifications => _unseen;
 
+  /// Faux pour un abonné, si l'offre est fermée, ou tant que le serveur n'a pas répondu.
+  bool get premiumProposed =>
+      !signedIn ||
+      switch (_premium) {
+        final status? => status.until == null && status.onSale,
+        null => false,
+      };
+
   /// Vrai une fois l'adresse confirmée par un code.
   bool get emailVerified => _emailVerified;
 
@@ -73,7 +82,7 @@ class AccountController extends ChangeNotifier {
     if (!_restored.isCompleted) _restored.complete();
     if (!resumed) return;
     _notify();
-    await Future.wait([loadFavorites(), countNotifications()]);
+    await Future.wait([loadFavorites(), countNotifications(), loadPremium()]);
   }
 
   Future<bool> _restore() async {
@@ -184,7 +193,7 @@ class AccountController extends ChangeNotifier {
     _revision++;
     await _accept(tokens);
     _notify();
-    await Future.wait([loadFavorites(), countNotifications()]);
+    await Future.wait([loadFavorites(), countNotifications(), loadPremium()]);
   }
 
   /// Ferme la session sur ce téléphone, même hors ligne.
@@ -292,7 +301,24 @@ class AccountController extends ChangeNotifier {
         : _api.campaigns(placement, countries);
   }
 
-  Future<PremiumStatus> premium() => _authorized(_api.premium);
+  Future<PremiumStatus> premium() async {
+    final status = await _authorized(_api.premium);
+    if (signedIn) {
+      _premium = status;
+      _notify();
+    }
+    return status;
+  }
+
+  /// Pour savoir s'il faut encore présenter Premium. Un échec est sans conséquence.
+  Future<void> loadPremium() async {
+    if (!signedIn) return;
+    try {
+      await premium();
+    } on ApiException {
+      return;
+    }
+  }
 
   Future<Candidacies> candidacies() => _authorized(_api.candidacies);
 
@@ -450,6 +476,7 @@ class AccountController extends ChangeNotifier {
     _name = null;
     _phone = null;
     _unseen = 0;
+    _premium = null;
     _emailVerified = false;
     _refreshToken = null;
     _accessToken = null;

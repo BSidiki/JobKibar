@@ -2,18 +2,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
+import 'brand/building.dart';
 import 'brand/flag.dart';
-import 'brand/icons.dart';
 import 'formats.dart';
 import 'theme.dart';
 
-/// Avis dans une liste : drapeau, titre, organisme, date limite et pays.
+/// Avis dans une liste : bâtiment, titre, organisme, pays et date limite.
 class NoticeCard extends StatelessWidget {
   const NoticeCard({
     super.key,
     required this.notice,
     this.action,
-    this.compact = false,
     this.expired = false,
     this.onTap,
   });
@@ -22,9 +21,6 @@ class NoticeCard extends StatelessWidget {
 
   /// Bouton en haut à droite.
   final Widget? action;
-
-  /// Sans date ni pays, pour l'accueil.
-  final bool compact;
 
   /// Remplace la date limite par la mention « Offre expirée ».
   final bool expired;
@@ -40,22 +36,22 @@ class NoticeCard extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(20, compact ? 9 : 16, 8, 13),
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 15, 8, 14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: CountryFlag.round(notice.country.code, size: 46),
+              padding: const EdgeInsets.only(top: 5),
+              child: BuildingIcon(organizationId: notice.organization.id),
             ),
-            const SizedBox(width: 18),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     translated?.title ?? notice.title,
-                    maxLines: compact ? 2 : 3,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleMedium,
                   ),
@@ -74,10 +70,8 @@ class NoticeCard extends StatelessWidget {
                       color: JobKibarColors.text,
                     ),
                   ),
-                  if (!compact) ...[
-                    const SizedBox(height: 9),
-                    _buildFooter(l10n),
-                  ],
+                  const SizedBox(height: 9),
+                  _buildFooter(l10n),
                 ],
               ),
             ),
@@ -89,22 +83,29 @@ class NoticeCard extends StatelessWidget {
   }
 
   Widget _buildFooter(AppLocalizations l10n) => Wrap(
-    spacing: 34,
+    spacing: 14,
     runSpacing: 6,
+    crossAxisAlignment: WrapCrossAlignment.center,
     children: [
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CountryFlag(notice.country.code, width: 25, height: 17),
+          const SizedBox(width: 9),
+          Text(
+            notice.country.code,
+            semanticsLabel: notice.country.name(l10n.localeName),
+            style: const TextStyle(fontSize: 15),
+          ),
+        ],
+      ),
       if (expired)
-        _Mark(
-          icon: JkIcons.calendar,
-          text: l10n.favoriteExpired,
-          color: JobKibarColors.muted,
+        Text(
+          l10n.favoriteExpired,
+          style: const TextStyle(fontSize: 15, color: JobKibarColors.muted),
         )
       else
         DeadlineMark(notice.deadline),
-      _Mark(
-        icon: JkIcons.mapPin,
-        text: notice.country.code,
-        label: notice.country.name(l10n.localeName),
-      ),
     ],
   );
 }
@@ -120,47 +121,15 @@ class DeadlineMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final deadline = this.deadline;
-    return _Mark(
-      icon: JkIcons.calendar,
-      text: deadline == null ? l10n.deadlineNone : formatDate(l10n, deadline),
-      label: deadlineSentence(l10n, deadline, now),
-      color: isUrgent(deadline, now) ? JobKibarColors.red : JobKibarColors.ink,
+    final urgent = isUrgent(deadline, now);
+    return Text(
+      deadline == null ? l10n.deadlineNone : formatDate(l10n, deadline),
+      semanticsLabel: deadlineSentence(l10n, deadline, now),
+      style: TextStyle(
+        fontSize: 15,
+        color: urgent ? JobKibarColors.red : JobKibarColors.ink,
+        fontWeight: urgent ? FontWeight.w600 : null,
+      ),
     );
   }
-}
-
-class _Mark extends StatelessWidget {
-  const _Mark({
-    required this.icon,
-    required this.text,
-    this.label,
-    this.color = JobKibarColors.ink,
-  });
-
-  final JkIconData icon;
-  final String text;
-
-  /// Ce qu'annonce un lecteur d'écran.
-  final String? label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      JkIcon(icon, size: 21, color: color),
-      const SizedBox(width: 9),
-      Flexible(
-        child: Text(
-          text,
-          semanticsLabel: label,
-          style: TextStyle(
-            fontSize: 15,
-            color: color,
-            fontWeight: color == JobKibarColors.red ? FontWeight.w600 : null,
-          ),
-        ),
-      ),
-    ],
-  );
 }

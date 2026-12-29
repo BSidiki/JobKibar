@@ -1,12 +1,11 @@
 {
   "@@locale": "en",
-  "searchHint": "Search for a job, an exam…",
+  "searchHint": "Search for a notice…",
   "clearSearch": "Clear search",
   "changeLanguage": "Français",
-  "filters": "Search filters",
+  "filters": "Filters",
   "sortRecent": "Most recent",
   "sortDeadline": "Closing soon",
-  "resultCount": "{count, plural, =0{No offers} =1{1 offer found} other{{formatted} offers found}}",
   "emptyTitle": "No matching notices",
   "emptyFiltered": "Try other keywords or remove some filters.",
   "emptyAll": "No notices are published at the moment. Check back soon.",
@@ -41,7 +40,7 @@
   "showOriginal": "Show the original text",
   "readFrenchTranslation": "Read the French translation",
   "readEnglishTranslation": "Read the English translation",
-  "apply": "Apply now",
+  "apply": "Apply",
   "openSource": "View the original notice",
   "linkFailed": "This link can’t be opened on this phone.",
   "documentOriginal": "Original notice (PDF)",
@@ -109,7 +108,6 @@
   "registerTitle": "Create an account",
   "registerAction": "Create my account",
   "emailTaken": "An account already exists with this address. Please sign in.",
-  "signInTitle": "Sign in",
   "signInAction": "Sign in",
   "signInInstead": "I already have an account",
   "signInRefused": "Incorrect email address or password.",
@@ -165,19 +163,8 @@
   "tabHome": "Home",
   "tabNotices": "Jobs",
   "tabFavorites": "Favourites",
-  "tabAlerts": "Alerts",
   "tabProfile": "Profile",
   "menu": "Menu",
-  "greeting": "Hello! 👋",
-  "greetingName": "Hello {name}! 👋",
-  "@greetingName": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "homeIntro": "Explore job offers and recruitment notices across the AES.",
   "searchAction": "Search",
   "tileJobs": "Jobs",
   "tileContests": "Exams",
@@ -188,11 +175,9 @@
   "noticesTitle": "Job offers",
   "sortRelevance": "Most relevant",
   "filtersReset": "Reset",
-  "filtersApply": "Apply filters",
-  "filterAll": "All",
+  "filtersApply": "Apply",
   "filterSector": "Sector",
   "anySector": "All sectors",
-  "anyType": "All types",
   "anyLevel": "All levels",
   "filterDomain": "Field",
   "anyDomain": "All fields",
@@ -228,8 +213,6 @@
       }
     }
   },
-  "verifiedOnly": "Verified offers only",
-  "verifiedAlways": "JobKibar checks every offer against its source before publishing it, so this filter is always on.",
   "moreCriteria": "More criteria",
   "validate": "Done",
   "levelCep": "Primary certificate (CEP)",
@@ -246,18 +229,9 @@
   "sectorNgo": "NGOs and associations",
   "sectorInternational": "International organisation",
   "typeBourse": "Scholarship",
-  "tagRecruitment": "Recruitment",
   "deadlineNone": "Not given",
   "noticeVerified": "Verified offer",
   "share": "Share",
-  "publishedOn": "Published: {date}",
-  "@publishedOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "tabDescription": "Description",
   "tabDocuments": "Files ({count})",
   "@tabDocuments": {
@@ -530,5 +504,25 @@
   "signInOr": "or",
   "signInGuest": "Continue without an account",
   "registerPrompt": "No account yet?",
-  "registerLink": "Create an account"
+  "registerLink": "Create an account",
+  "homeHello": "Hello,",
+  "homeGuest": "Welcome",
+  "tileTrainings": "Training",
+  "tileOthers": "Others",
+  "typeFormation": "Training",
+  "typeJob": "Job",
+  "homePremium": "Go Premium",
+  "homePremiumText": "Track your applications and browse without ads.",
+  "noticesTitleCount": "Job notices ({count})",
+  "filtersApplyCount": "Apply ({count})",
+  "filterSort": "Sort by",
+  "countryWithCode": "{name} ({code})",
+  "detailPlace": "Location: {value}",
+  "detailLevel": "Level: {value}",
+  "actionPdf": "PDF",
+  "actionFavorite": "Favourites",
+  "documentPage": "{page}/{count}",
+  "documentPageLabel": "Page {page} of {count}",
+  "documentZoom": "Zoom in",
+  "noticePdfNone": "This notice has no PDF."
 }

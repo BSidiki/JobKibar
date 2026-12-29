@@ -1,22 +1,11 @@
 {
   "@@locale": "fr",
-  "searchHint": "Rechercher un emploi, un concours…",
+  "searchHint": "Rechercher une offre…",
   "clearSearch": "Effacer la recherche",
   "changeLanguage": "English",
-  "filters": "Filtres de recherche",
+  "filters": "Filtres",
   "sortRecent": "Plus récentes",
   "sortDeadline": "Date limite proche",
-  "resultCount": "{count, plural, =0{Aucune offre} =1{1 offre trouvée} other{{formatted} offres trouvées}}",
-  "@resultCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "formatted": {
-        "type": "String"
-      }
-    }
-  },
   "emptyTitle": "Aucun avis ne correspond",
   "emptyFiltered": "Essayez d’autres mots-clés ou retirez des filtres.",
   "emptyAll": "Aucun avis n’est publié pour le moment. Revenez bientôt.",
@@ -68,7 +57,7 @@
   "showOriginal": "Voir le texte d’origine",
   "readFrenchTranslation": "Lire la traduction en français",
   "readEnglishTranslation": "Lire la traduction en anglais",
-  "apply": "Postuler maintenant",
+  "apply": "Postuler / Candidater",
   "openSource": "Voir l’avis d’origine",
   "linkFailed": "Impossible d’ouvrir ce lien sur ce téléphone.",
   "documentOriginal": "Avis d’origine (PDF)",
@@ -150,7 +139,6 @@
   "registerTitle": "Créer un compte",
   "registerAction": "Créer mon compte",
   "emailTaken": "Un compte existe déjà avec cette adresse. Connectez-vous.",
-  "signInTitle": "Se connecter",
   "signInAction": "Se connecter",
   "signInInstead": "J’ai déjà un compte",
   "signInRefused": "Adresse e-mail ou mot de passe incorrect.",
@@ -234,34 +222,21 @@
   "tabHome": "Accueil",
   "tabNotices": "Offres",
   "tabFavorites": "Favoris",
-  "tabAlerts": "Alertes",
   "tabProfile": "Profil",
   "menu": "Menu",
-  "greeting": "Bonjour ! 👋",
-  "greetingName": "Bonjour {name} ! 👋",
-  "@greetingName": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "homeIntro": "Explorez les offres d’emploi et de recrutement dans l’espace AES.",
   "searchAction": "Rechercher",
   "tileJobs": "Emplois",
   "tileContests": "Concours",
   "tileInternships": "Stages",
   "tileScholarships": "Bourses",
   "recentNotices": "Offres récentes",
-  "seeAll": "Voir tout",
+  "seeAll": "Tout voir",
   "noticesTitle": "Offres d’emploi",
   "sortRelevance": "Plus pertinentes",
   "filtersReset": "Réinitialiser",
-  "filtersApply": "Appliquer les filtres",
-  "filterAll": "Tous",
+  "filtersApply": "Appliquer",
   "filterSector": "Secteur d’activité",
   "anySector": "Tous les secteurs",
-  "anyType": "Tous les types",
   "anyLevel": "Tous les niveaux",
   "filterDomain": "Domaine",
   "anyDomain": "Tous les domaines",
@@ -297,8 +272,6 @@
       }
     }
   },
-  "verifiedOnly": "Offres vérifiées uniquement",
-  "verifiedAlways": "JobKibar vérifie chaque offre auprès de sa source avant de la publier. Ce filtre reste donc toujours actif.",
   "moreCriteria": "Autres critères",
   "validate": "Valider",
   "levelCep": "CEP",
@@ -315,18 +288,9 @@
   "sectorNgo": "ONG et associations",
   "sectorInternational": "Organisation internationale",
   "typeBourse": "Bourse",
-  "tagRecruitment": "Recrutement",
   "deadlineNone": "Non communiquée",
   "noticeVerified": "Offre vérifiée",
   "share": "Partager",
-  "publishedOn": "Publié le : {date}",
-  "@publishedOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "tabDescription": "Description",
   "tabDocuments": "Pièces ({count})",
   "@tabDocuments": {
@@ -651,5 +615,83 @@
   "signInOr": "ou",
   "signInGuest": "Continuer sans compte",
   "registerPrompt": "Pas encore de compte ?",
-  "registerLink": "Créer un compte"
+  "registerLink": "Créer un compte",
+  "homeHello": "Bonjour,",
+  "homeGuest": "Bienvenue",
+  "tileTrainings": "Formations",
+  "tileOthers": "Autres",
+  "typeFormation": "Formation",
+  "typeJob": "Emploi",
+  "homePremium": "Passez en Premium",
+  "homePremiumText": "Suivez vos candidatures et naviguez sans publicité.",
+  "noticesTitleCount": "Offres d’emploi ({count})",
+  "filtersApplyCount": "Appliquer ({count})",
+  "filterSort": "Trier par",
+  "countryWithCode": "{name} ({code})",
+  "detailPlace": "Lieu : {value}",
+  "detailLevel": "Niveau : {value}",
+  "actionPdf": "PDF",
+  "actionFavorite": "Favoris",
+  "documentPage": "{page}/{count}",
+  "documentPageLabel": "Page {page} sur {count}",
+  "documentZoom": "Agrandir",
+  "noticePdfNone": "Cette offre n’a pas de PDF.",
+  "@noticesTitleCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@filtersApplyCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@countryWithCode": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailPlace": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailLevel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@documentPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@documentPageLabel": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

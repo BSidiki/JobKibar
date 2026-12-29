@@ -92,6 +92,17 @@ class ApiClient {
         (json) => PageOf.fromJson(json, NoticeSummary.fromJson),
       );
 
+  /// Nombre d'avis qui répondent à cette recherche.
+  Future<int> countNotices(NoticeQuery query) => _get(
+    ['notices'],
+    {
+      ...query.toParameters(),
+      'page': ['0'],
+      'size': ['1'],
+    },
+    (json) => json['totalElements'] as int,
+  );
+
   Future<NoticeDetail> notice(String id) =>
       _get(['notices', id], const {}, NoticeDetail.fromJson);
 

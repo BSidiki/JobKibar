@@ -24,6 +24,7 @@ export const TYPE_LABELS: Record<NoticeType, string> = {
   CONCOURS: 'Concours',
   CONSULTANCE: 'Consultance',
   BOURSE: 'Bourse',
+  FORMATION: 'Formation',
 };
 
 export const LANGUAGE_LABELS: Record<NoticeLanguage, string> = { FR: 'Français', EN: 'Anglais' };

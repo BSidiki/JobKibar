@@ -18,6 +18,7 @@ class AccountPage extends StatelessWidget {
     required this.onToggleLanguage,
     required this.onPremium,
     required this.onCandidacies,
+    required this.onSearches,
     required this.serverAddress,
     this.onServer,
   });
@@ -27,6 +28,7 @@ class AccountPage extends StatelessWidget {
   final VoidCallback onToggleLanguage;
   final VoidCallback onPremium;
   final VoidCallback onCandidacies;
+  final VoidCallback onSearches;
   final String serverAddress;
 
   /// Change l'adresse de l'API ; `null` en version de production.
@@ -119,6 +121,7 @@ class AccountPage extends StatelessWidget {
         title: l10n.candidacies,
         onTap: onCandidacies,
       ),
+      _Item(icon: JkIcons.bell, title: l10n.searches, onTap: onSearches),
       _Item(
         icon: JkIcons.crown,
         color: JobKibarColors.gold,
