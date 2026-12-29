@@ -50,6 +50,10 @@ class FakeApi {
   /// Recherches enregistrées, telles que le serveur les renvoie.
   final List<Map<String, Object?>> searches = [];
 
+  /// Abonnement Premium renvoyé par le serveur.
+  String? premiumUntil;
+  bool premiumOnSale = true;
+
   /// Langue reçue avec chaque réglage d'alerte.
   final List<Object?> alertLanguages = [];
 
@@ -218,6 +222,12 @@ class FakeApi {
         if (body!['password'] != accounts[email]) return _wrongPassword;
         accounts.clear();
         return http.Response('', 204);
+      case ['candidate', 'premium']:
+        return _json({
+          'active': premiumUntil != null,
+          'until': premiumUntil,
+          'onSale': premiumOnSale,
+        });
       case ['candidate', 'saved-searches']:
         if (request.method == 'GET') return _page(request.url, searches);
         if (searches.length == 10) return http.Response('{}', 409);

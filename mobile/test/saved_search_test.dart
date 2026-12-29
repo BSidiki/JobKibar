@@ -211,7 +211,10 @@ void main() {
       await search(tester, 'chauffeur');
       await tap(tester, find.text('Enregistrer la recherche'));
       await tap(tester, find.widgetWithText(FilledButton, 'Enregistrer'));
-      expect(find.textContaining('atteint 10 recherches'), findsOneWidget);
+      expect(
+        find.textContaining('nombre maximal de recherches'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('petit écran et grands caractères : rien ne déborde', (

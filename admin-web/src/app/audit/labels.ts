@@ -10,6 +10,7 @@ export const SUBJECT_LABELS: Record<AuditSubject, string> = {
   CATEGORY: 'Catégorie',
   COUNTRY: 'Pays',
   ACCOUNT: 'Compte',
+  PLAN: 'Formule Premium',
 };
 
 const OTHER_LABELS: Record<string, string> = {

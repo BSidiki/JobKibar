@@ -41,6 +41,10 @@ public class AlertRecipient {
         return language;
     }
 
+    public Instant getLastCheckedAt() {
+        return lastCheckedAt;
+    }
+
     public UUID getUnsubscribeKey() {
         return unsubscribeKey;
     }

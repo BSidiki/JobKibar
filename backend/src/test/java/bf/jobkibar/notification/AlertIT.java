@@ -175,6 +175,28 @@ class AlertIT extends IntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("Un abonné Premium est prévenu plus souvent, et chacun de ses e-mails compte dans la limite")
+    void announcesSoonerToSubscribers() throws Exception {
+        save(bearer, "Compta", "comptable", "fr");
+        String free = UUID.randomUUID() + "@test.jobkibar";
+        save(verifiedCandidate(free), "Compta", "comptable", "fr");
+        makePremium(email);
+        insertNotice("Comptable", "PUBLIE", "null");
+        assertThat(alerts.sendDue()).isEqualTo(2);
+
+        insertNotice("Comptable", "PUBLIE", "null");
+        assertThat(alerts.sendDue()).isZero();
+        jdbc.update("update alert_recipient set last_checked_at = last_checked_at - interval '5 hours'");
+        assertThat(alerts.sendDue()).isEqualTo(1);
+        assertThat(mailbox.textsFor(email)).hasSize(2);
+        assertThat(mailbox.textsFor(free)).hasSize(1);
+
+        insertNotice("Comptable", "PUBLIE", "null");
+        jdbc.update("update alert_recipient set last_checked_at = last_checked_at - interval '5 hours'");
+        assertThat(alerts.sendDue()).as("limite de trois e-mails atteinte").isZero();
+    }
+
     private String save(String owner, String name, String keywords, String language) throws Exception {
         return read(call(json(post(SEARCHES), """
                 {"name": "%s", "alertEnabled": true, "q": "%s", "language": "%s"}""".formatted(name, keywords, language)),
@@ -202,11 +224,13 @@ class AlertIT extends IntegrationTest {
     private void nextDay() {
         jdbc.update("update alert_recipient set last_checked_at = last_checked_at - interval '1 day', "
                 + "last_sent_at = last_sent_at - interval '1 day'");
+        jdbc.update("update alerted_notice set sent_at = sent_at - interval '1 day'");
     }
 
     /** Les alertes des autres classes compteraient dans la limite d'envoi. */
     private void forgetAlerts() {
         jdbc.update("delete from saved_search");
         jdbc.update("delete from alert_recipient");
+        jdbc.update("delete from alerted_notice");
     }
 }

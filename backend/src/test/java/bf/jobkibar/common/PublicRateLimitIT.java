@@ -1,6 +1,7 @@
 package bf.jobkibar.common;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -31,6 +32,11 @@ class PublicRateLimitIT extends IntegrationTest {
         assertRefused(from("203.0.113.50", "/api/v1/public/notices"));
 
         from("203.0.113.51", COUNTRIES).andExpect(status().isOk());
+        // Un prestataire de paiement n'est jamais refusé pour ses notifications.
+        mvc.perform(post("/api/v1/public/payments/notifications/inconnu").content("JK-A").with(request -> {
+            request.setRemoteAddr("203.0.113.50");
+            return request;
+        })).andExpect(status().isNotFound());
         from("203.0.113.50", "/api/v1/health").andExpect(status().isOk());
         assertUnauthenticated(from("203.0.113.50", "/api/v1/admin/notices"));
     }

@@ -16,3 +16,7 @@ jobkibar:
     public-url: ${JOBKIBAR_PUBLIC_URL:http://localhost:${server.port}}
     cron: "0 * * * * *"
     interval: PT0S
+    premium-interval: PT0S
+  payment:
+    # Faux prestataire : aucun argent ne circule. Il n'existe pas hors de ce profil.
+    provider: ${JOBKIBAR_PAYMENT_PROVIDER:simulateur}

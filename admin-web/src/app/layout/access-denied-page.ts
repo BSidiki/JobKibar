@@ -5,8 +5,8 @@ import { Component } from '@angular/core';
   template: `
     <h1>Accès refusé</h1>
     <p>
-      Votre rôle ne permet pas de gérer les avis de recrutement. Adressez-vous à un super
-      administrateur si vous devez y accéder.
+      Votre rôle ne permet pas d'ouvrir cette page. Adressez-vous à un super administrateur si vous
+      devez y accéder.
     </p>
   `,
 })

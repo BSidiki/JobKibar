@@ -267,6 +267,20 @@ export interface ReportHandling {
   comment: string | null;
 }
 
+export interface PremiumPlanRequest {
+  nameFr: string;
+  nameEn: string;
+  durationDays: number;
+  /** Francs CFA, sans centimes. */
+  price: number;
+  active: boolean;
+}
+
+export interface PremiumPlan extends PremiumPlanRequest {
+  id: string;
+  currency: string;
+}
+
 export const AUDIT_SUBJECTS = [
   'NOTICE',
   'REPORT',
@@ -275,6 +289,7 @@ export const AUDIT_SUBJECTS = [
   'CATEGORY',
   'COUNTRY',
   'ACCOUNT',
+  'PLAN',
 ] as const;
 export type AuditSubject = (typeof AUDIT_SUBJECTS)[number];
 

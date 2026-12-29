@@ -243,6 +243,8 @@ Ne **jamais** lancer `docker compose down --volumes` : cette option efface la ba
 
 ## Pas encore en place
 
+- Vente de Premium : la page `https://DOMAINE/premium/` existe, mais annonce que l'achat n'est pas ouvert. Laisser
+  `JOBKIBAR_PAYMENT_PROVIDER` vide tant qu'aucun prestataire réel n'est intégré.
 - Seconde copie des PDF, si le fournisseur de leur bucket venait à les perdre.
 - Alerte automatique en cas d'échec de sauvegarde : seul l'état `unhealthy` le signale.
 - Protection des sauvegardes contre un serveur piraté : la clé S3 du serveur permet aussi de les effacer.

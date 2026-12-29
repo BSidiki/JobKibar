@@ -35,7 +35,8 @@ class AccessControlIT extends IntegrationTest {
     private JwtProperties jwtProperties;
 
     @ParameterizedTest
-    @ValueSource(strings = {"countries", "categories", "organizations", "sources", "notices", "reports", "users", "inconnu"})
+    @ValueSource(strings = {"countries", "categories", "organizations", "sources", "notices", "reports", "users", "premium/plans",
+        "inconnu"})
     void anonymousCannotReadAdministration(String resource) throws Exception {
         assertUnauthenticated(mvc.perform(get("/api/v1/admin/" + resource)));
         assertUnauthenticated(mvc.perform(json(post("/api/v1/admin/" + resource), "{}")));

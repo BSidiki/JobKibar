@@ -91,6 +91,12 @@ jobkibar:
     # Passages de 7 h 05 à 20 h 05 UTC ; un candidat déjà traité depuis moins de 20 heures attend le lendemain.
     cron: "0 5 7-20 * * *"
     interval: PT20H
+    # Un abonné Premium est prévenu plusieurs fois par jour.
+    premium-interval: PT4H
+  payment:
+    # Vide : rien n'est en vente. Aucun prestataire réel n'est branché à ce jour.
+    provider: ${JOBKIBAR_PAYMENT_PROVIDER:}
+    cron: "30 */2 * * * *"
   public-limits:
     # Consultation sans compte, par adresse IP. Beaucoup d'abonnés mobiles partagent une même adresse.
     requests-per-minute: ${JOBKIBAR_PUBLIC_REQUESTS_PER_MINUTE:600}

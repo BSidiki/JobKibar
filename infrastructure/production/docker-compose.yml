@@ -68,6 +68,8 @@ services:
       # Adresse du lien d'arrêt des alertes.
       JOBKIBAR_PUBLIC_URL: https://${JOBKIBAR_DOMAIN}
       JOBKIBAR_ALERTS_DAILY_LIMIT: ${JOBKIBAR_ALERTS_DAILY_LIMIT:-200}
+      # Prestataire Mobile Money. Vide : l'achat de Premium est fermé.
+      JOBKIBAR_PAYMENT_PROVIDER: ${JOBKIBAR_PAYMENT_PROVIDER:-}
       # L'adresse du visiteur est lue dans X-Forwarded-For, que Caddy réécrit. À n'activer que derrière un proxy.
       SERVER_FORWARD_HEADERS_STRATEGY: native
     networks: [front, data]

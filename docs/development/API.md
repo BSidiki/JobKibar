@@ -19,6 +19,11 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | PUT, DELETE | `/api/v1/candidate/favorites/{noticeId}` | Candidat |
 | GET, POST | `/api/v1/candidate/saved-searches` | Candidat |
 | PUT, DELETE | `/api/v1/candidate/saved-searches/{id}` | Candidat |
+| GET | `/api/v1/candidate/premium` | Candidat |
+| POST | `/api/v1/candidate/premium/payments` | Candidat |
+| GET | `/api/v1/candidate/premium/payments/{reference}` | Candidat : ses paiements |
+| GET | `/api/v1/public/premium/plans` | Public : formules en vente |
+| POST | `/api/v1/public/payments/notifications/{provider}` | Prestataire de paiement |
 | GET, POST | `/api/v1/public/alerts/unsubscribe` | Public : lien d'arrêt reçu par e-mail |
 | POST | `/api/v1/account/password` | Toute personne connectée |
 | GET | `/api/v1/public/countries` | Public |
@@ -44,6 +49,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET, POST, PUT | `/api/v1/admin/users`, `/{id}` | SUPER_ADMIN |
 | POST | `/api/v1/admin/users/{id}/deactivate`, `/reactivate`, `/reset-password` | SUPER_ADMIN |
 | GET | `/api/v1/admin/users/{id}/history` | SUPER_ADMIN |
+| GET, POST, PUT | `/api/v1/admin/premium/plans`, `/{id}` | SUPER_ADMIN, ADMIN_COMMERCIAL |
 | GET | `/api/v1/admin/audit-log` | SUPER_ADMIN |
 | GET | `/api/v1/collection/sources` | Clé du collecteur seulement |
 | POST | `/api/v1/collection/notices` | Clé du collecteur seulement |
@@ -164,16 +170,36 @@ Seul un avis publié et ouvert peut être ajouté (404 sinon), dans la limite de
 
 - `name` (80 caractères au plus) et `alertEnabled` sont obligatoires, ainsi qu'au moins un critère (sinon 400, code
   `NoCriteria`). Les critères ont le sens de la [recherche publique](#avis-de-recrutement). Les dates n'en font pas partie.
-- 10 recherches au plus par candidat (409). La réponse 201 et la liste paginée portent `id`, `createdAt` et, à la place de
+- 10 recherches au plus par candidat, 30 pour un abonné Premium (409). Celles déjà enregistrées restent à la fin de l'abonnement. La réponse 201 et la liste paginée portent `id`, `createdAt` et, à la place de
   `organizationId`, l'organisme entier dans `organization`.
 - `PUT .../{id}` reçoit `name`, `alertEnabled` et `language`, et ne change pas les critères. `DELETE` répond toujours 204.
 - `language` (`fr` par défaut, ou `en`) est la langue de tous les e-mails d'alerte du candidat : le dernier envoi l'emporte.
 
-Une alerte annonce les avis mis en ligne après son activation, en un seul e-mail par jour pour toutes les recherches, et
-seulement si l'adresse est vérifiée. L'e-mail cite 10 avis au plus par recherche et compte les autres.
+Une alerte annonce les avis mis en ligne après son activation, en un seul e-mail pour toutes les recherches, une fois par jour (toutes les
+4 heures au plus pour un abonné Premium), et seulement si l'adresse est vérifiée. L'e-mail cite 10 avis au plus par recherche et compte les autres.
 
 `GET /api/v1/public/alerts/unsubscribe?key=...&lang=fr` affiche une page de confirmation ; le `POST` à la même adresse coupe toutes
 les alertes de la personne, sans supprimer ses recherches. Les deux renvoient du HTML.
+
+## Premium
+
+`GET /api/v1/candidate/premium` répond `{"active": true, "until": "2027-01-28T15:00:00Z", "onSale": true}`. `onSale` vaut `false` si
+aucune formule ne peut être achetée. Le client ne calcule jamais lui-même l'accès à partir de `until`.
+
+`POST /api/v1/candidate/premium/payments` avec `{"planId": "...", "price": 1000}`, où `price` est le prix affiché. Réponse 201 :
+
+```json
+{"reference": "JK-7Q4MZK2XW9RT5HCA", "checkoutUrl": "https://..."}
+```
+
+Envoyer la personne à `checkoutUrl`, puis suivre `GET .../payments/{reference}` : `status` vaut `EN_ATTENTE`, `CONFIRME`, `ECHOUE` ou
+`EXPIRE`. Le retour sur le site ne prouve rien ; Premium s'ouvre quand le statut devient `CONFIRME`.
+
+- 404 si la formule n'est plus en vente, 409 si son prix a changé, 429 après 10 achats commencés en une heure.
+- 503 si aucun prestataire n'est configuré, ou s'il ne répond pas : rien n'est débité.
+
+`POST /api/v1/admin/premium/plans` et `PUT .../{id}` reçoivent `nameFr`, `nameEn`, `durationDays` (1 à 730), `price` (100 à 1 000 000 FCFA,
+sans décimale) et `active`. Une formule ne se supprime pas : `"active": false` la retire de la vente.
 
 ## Comptes administrateurs
 
@@ -346,12 +372,12 @@ la réponse est 409 et aucun n'est changé.
 
 ## Journal des actions
 
-`GET /api/v1/admin/audit-log` réunit les actions sur les avis, les signalements traités, les référentiels et les comptes, ainsi
-que les connexions des administrateurs, de la plus récente à la plus ancienne.
+`GET /api/v1/admin/audit-log` réunit les actions sur les avis, les signalements traités, les référentiels, les formules Premium et les comptes,
+ainsi que les connexions des administrateurs, de la plus récente à la plus ancienne.
 
 | Paramètre | Rôle |
 |---|---|
-| `type` | `NOTICE`, `REPORT`, `ORGANIZATION`, `SOURCE`, `CATEGORY`, `COUNTRY`, `ACCOUNT` ; plusieurs valeurs possibles |
+| `type` | `NOTICE`, `REPORT`, `ORGANIZATION`, `SOURCE`, `CATEGORY`, `COUNTRY`, `ACCOUNT`, `PLAN` ; plusieurs valeurs possibles |
 | `actorId` | Auteur de l'action |
 | `from`, `to` | Premier et dernier jours inclus, en UTC (`AAAA-MM-JJ`) |
 
@@ -410,7 +436,7 @@ sur `code`, qui est stable.
 | 404 | `NOT_FOUND` | Ressource ou route introuvable |
 | 405, 406, 415 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | Requête incompatible |
 | 413 | `PAYLOAD_TOO_LARGE` | Fichier de plus de 10 Mo |
-| 409 | `CONFLICT` | Doublon, contrainte d'intégrité, version périmée, action impossible au statut actuel, avis déjà très signalé, 200 favoris ou 10 recherches enregistrées atteints |
-| 429 | `TOO_MANY_REQUESTS` | Trop de requêtes publiques, d'échecs de connexion, d'inscriptions ou de signalements, ou limite quotidienne de la collecte atteinte ; voir `Retry-After` |
+| 409 | `CONFLICT` | Doublon, contrainte d'intégrité, version périmée, action impossible au statut actuel, avis déjà très signalé, 200 favoris ou limite de recherches enregistrées atteints, prix d'une formule changé |
+| 429 | `TOO_MANY_REQUESTS` | Trop de requêtes publiques, d'échecs de connexion, d'inscriptions, de signalements ou d'achats commencés, ou limite quotidienne de la collecte atteinte ; voir `Retry-After` |
 | 500 | `INTERNAL_ERROR` | Erreur interne, détaillée uniquement dans les journaux |
-| 503 | `SERVICE_UNAVAILABLE` | Stockage des PDF injoignable ou non configuré |
+| 503 | `SERVICE_UNAVAILABLE` | Stockage des PDF ou service de paiement injoignable ou non configuré |

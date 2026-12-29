@@ -2,8 +2,10 @@ import { Routes } from '@angular/router';
 import {
   canManageAccounts,
   canManageNotices,
+  canManagePremium,
   confirmUnsavedChanges,
   hasOwnPassword,
+  homePage,
   isSignedIn,
 } from './core/guards';
 
@@ -19,7 +21,7 @@ export const routes: Routes = [
     canActivateChild: [hasOwnPassword],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'avis' },
+      { path: '', pathMatch: 'full', redirectTo: homePage },
       {
         path: 'avis',
         canActivate: [canManageNotices],
@@ -74,6 +76,12 @@ export const routes: Routes = [
         title: 'Sources',
         canActivate: [canManageNotices],
         loadComponent: () => import('./references/source-list-page').then((m) => m.SourceListPage),
+      },
+      {
+        path: 'formules',
+        title: 'Premium',
+        canActivate: [canManagePremium],
+        loadComponent: () => import('./premium/plan-list-page').then((m) => m.PlanListPage),
       },
       {
         path: 'comptes',

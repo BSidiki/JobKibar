@@ -30,6 +30,12 @@
 		reverse_proxy api:8080
 	}
 
+	# Page d'achat de Premium, servie par l'API.
+	redir /premium /premium/
+	handle /premium/* {
+		reverse_proxy api:8080
+	}
+
 	handle /api/* {
 		request_body {
 			max_size 1MB

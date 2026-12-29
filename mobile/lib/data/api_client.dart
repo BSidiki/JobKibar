@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'models.dart';
 import 'notice_query.dart';
+import 'premium_status.dart';
 import 'saved_search.dart';
 
 enum ApiFailure {
@@ -221,6 +222,11 @@ class ApiClient {
         'favorites',
         noticeId,
       ], token: token);
+
+  Future<PremiumStatus> premium(String token) async => _parse(
+    await _call('GET', ['candidate', 'premium'], token: token),
+    PremiumStatus.fromJson,
+  );
 
   /// Le serveur en accepte bien moins qu'une page.
   Future<List<SavedSearch>> savedSearches(String token) async => _parse(

@@ -87,9 +87,15 @@ class SavedSearchIT extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("Dix recherches au plus")
+    @DisplayName("Dix recherches au plus, trente avec Premium")
     void capsSearches() throws Exception {
         for (int i = 0; i < 10; i++) {
+            create(search("Recherche " + i)).andExpect(status().isCreated());
+        }
+        create(search("De trop")).andExpect(status().isConflict());
+        makePremium(jdbc.queryForObject("select email from app_user where id = (select user_id from saved_search "
+                + "order by created_at desc limit 1)", String.class));
+        for (int i = 10; i < 30; i++) {
             create(search("Recherche " + i)).andExpect(status().isCreated());
         }
         create(search("De trop")).andExpect(status().isConflict());

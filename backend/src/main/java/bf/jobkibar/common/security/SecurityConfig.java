@@ -36,7 +36,7 @@ public class SecurityConfig {
     @Order(1)
     public SecurityFilterChain publicChain(HttpSecurity http) throws Exception {
         return stateless(http)
-                .securityMatcher("/api/v1/health", "/api/v1/auth/**", "/api/v1/public/**",
+                .securityMatcher("/api/v1/health", "/api/v1/auth/**", "/api/v1/public/**", "/premium", "/premium/**",
                         "/actuator/health", "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
                 .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
                 .build();

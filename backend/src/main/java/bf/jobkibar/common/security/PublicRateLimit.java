@@ -35,7 +35,9 @@ class PublicRateLimit implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(limitedBy(requests)).addPathPatterns("/api/v1/public/**");
+        // Un prestataire de paiement notifie tous les achats depuis les mêmes adresses.
+        registry.addInterceptor(limitedBy(requests)).addPathPatterns("/api/v1/public/**")
+                .excludePathPatterns("/api/v1/public/payments/notifications/**");
         registry.addInterceptor(limitedBy(downloads)).addPathPatterns("/api/v1/public/notices/*/documents/*");
     }
 

@@ -10,9 +10,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param publicUrl  adresse publique de l'API, pour le lien d'arrêt des alertes ; vide : aucune alerte ne part
  * @param dailyLimit e-mails d'alerte par période, pour laisser aux codes une part du quota du fournisseur
  * @param interval   délai minimal entre deux e-mails au même candidat
+ * @param premiumInterval le même délai pour un abonné Premium, plus court
  */
 @ConfigurationProperties("jobkibar.alerts")
-public record AlertProperties(String publicUrl, int dailyLimit, Duration interval) {
+public record AlertProperties(String publicUrl, int dailyLimit, Duration interval, Duration premiumInterval) {
 
     public AlertProperties {
         publicUrl = publicUrl == null ? "" : publicUrl.strip().replaceAll("/+$", "");

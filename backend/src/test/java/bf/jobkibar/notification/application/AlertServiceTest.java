@@ -24,6 +24,7 @@ import bf.jobkibar.recruitment.application.PublicNoticeService;
 import bf.jobkibar.recruitment.application.PublicNoticeSummary;
 import bf.jobkibar.reference.application.PublicOrganizationResponse;
 import bf.jobkibar.reference.application.PublicReferenceResponse;
+import bf.jobkibar.subscription.application.PremiumAccess;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -49,6 +50,7 @@ class AlertServiceTest {
     private final AlertRecipientRepository recipients = mock();
     private final PublicNoticeService notices = mock();
     private final UserDirectory users = mock();
+    private final PremiumAccess premium = mock();
     private final Mailer mailer = mock();
 
     @BeforeEach
@@ -105,7 +107,7 @@ class AlertServiceTest {
             when(users.verifiedCandidateEmail(id)).thenReturn(Optional.of(emailOf(id)));
             return recipient;
         }).toList();
-        when(recipients.findDue(NOW.minus(Duration.ofHours(20)))).thenReturn(due);
+        when(recipients.findDue(NOW.minus(Duration.ofHours(4)))).thenReturn(due);
         return ids;
     }
 
@@ -114,8 +116,8 @@ class AlertServiceTest {
     }
 
     private AlertService service(String publicUrl) {
-        return new AlertService(searches, recipients, notices, users, mailer,
-                new AlertProperties(publicUrl, 200, Duration.ofHours(20)),
+        return new AlertService(searches, recipients, notices, users, premium, mailer,
+                new AlertProperties(publicUrl, 200, Duration.ofHours(20), Duration.ofHours(4)),
                 new TransactionTemplate(mock(PlatformTransactionManager.class)), Clock.fixed(NOW, ZoneOffset.UTC));
     }
 }
