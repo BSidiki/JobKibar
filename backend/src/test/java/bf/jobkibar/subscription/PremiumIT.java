@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -273,6 +274,26 @@ class PremiumIT extends IntegrationTest {
         Purchase purchase = buy();
         assertThat(jdbc.queryForObject("select method from payment where reference = ?", String.class,
                 purchase.reference)).isEqualTo("MOOV_MONEY");
+    }
+
+    @Test
+    @DisplayName("L'acheteur revoit ses paiements, avec la formule et la période ; ceux d'un autre restent cachés")
+    void listsPurchases() throws Exception {
+        Purchase first = buy();
+        mvc.perform(post(first.url).param("issue", "PAID"));
+        Purchase second = buy();
+        assertThat(second.reference).matches("JK-PAY-\\d{8}-[2-9A-HJ-NP-Z]{8}");
+        call(get(PREMIUM + "/payments?sort=amount"), bearer).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].reference", contains(second.reference, first.reference)))
+                .andExpect(jsonPath("$.content[0].status").value("EN_ATTENTE"))
+                .andExpect(jsonPath("$.content[0].endsAt").value(nullValue()))
+                .andExpect(jsonPath("$.content[1].planFr").value("Mensuel"))
+                .andExpect(jsonPath("$.content[1].method").value("MOOV_MONEY"))
+                .andExpect(jsonPath("$.content[1].endsAt").value(endOfPremium().toString()));
+        call(get(PREMIUM + "/payments/" + first.reference), bearer).andExpect(jsonPath("$.amount").value(1000))
+                .andExpect(jsonPath("$.startsAt").isNotEmpty());
+        call(get(PREMIUM + "/payments"), candidateBearer()).andExpect(jsonPath("$.content").isEmpty());
+        assertUnauthenticated(mvc.perform(get(PREMIUM + "/payments")));
     }
 
     private ResultActions notifyPayment(Purchase purchase) throws Exception {

@@ -57,6 +57,15 @@ public class PremiumSubscription extends AuditableEntity {
         return paymentId;
     }
 
+    public UUID getPlanId() {
+        return planId;
+    }
+
+    /** {@code null} tant que le paiement n'est pas confirmé. */
+    public Instant getStartsAt() {
+        return startsAt;
+    }
+
     /** {@code null} tant que le paiement n'est pas confirmé. */
     public Instant getEndsAt() {
         return endsAt;

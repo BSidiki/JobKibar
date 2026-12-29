@@ -7,35 +7,51 @@ const TEXTS = {
   fr: {
     other: 'English',
     back: 'Retour',
-    tagline: 'Plus d’opportunités, plus d’avantages !',
     alerts: 'Alertes prioritaires et personnalisées',
     searches: '30 recherches enregistrées, contre 10',
-    applications: 'Suivi complet de vos candidatures',
+    applications: 'Suivi de vos candidatures',
     noAds: 'Aucune publicité',
-    free: 'Alertes par e-mail jusqu’à six fois par jour au lieu d’une. La consultation des avis, la recherche et les documents restent gratuits pour tous. Réductions calculées par rapport à la formule la plus courte.',
+    free: 'Alertes par e-mail jusqu’à six fois par jour au lieu d’une. La consultation des avis, la recherche et les documents restent gratuits pour tous.',
+    offer: 'Passez à Premium',
+    popular: 'Populaire',
+    next: 'Continuer',
     choosePlan: 'Choisissez votre formule',
-    pay: 'Payer avec Mobile Money',
-    secureInstant: 'Paiement sécurisé et instantané',
     closed: 'Premium n’est pas encore en vente.',
     active: (date) => `Vous êtes Premium jusqu’au ${date}. Un achat prolonge votre abonnement.`,
-    stepPlan: 'Formule',
-    stepPayment: 'Paiement',
-    stepConfirmation: 'Confirmation',
     signIn: 'Se connecter',
     signInInfo: 'Connectez-vous avec le compte créé dans l’application JobKibar : Premium s’ouvrira sur ce compte.',
-    email: 'Adresse e-mail',
+    identifier: 'Adresse e-mail ou téléphone',
     password: 'Mot de passe',
     signOut: 'Se déconnecter',
-    paymentTitle: 'Paiement – Premium',
-    chooseMethod: 'Choisissez votre moyen de paiement',
-    details: 'Détails du paiement',
-    plan: 'Formule :',
+    payment: 'Paiement',
+    chooseMethod: 'Choisissez votre opérateur',
+    plan: (name) => `(Formule : Premium – ${name})`,
     amount: 'Montant :',
     payNow: 'Payer maintenant',
-    secure: 'Transaction sécurisée',
     terms: 'Paiement unique, sans renouvellement automatique. Un achat fait pendant un abonnement le prolonge.',
     again: 'Revenir aux formules',
-    refused: 'Adresse e-mail ou mot de passe incorrect.',
+    seeSubscription: 'Voir mon abonnement',
+    seeHistory: 'Voir l’historique',
+    mySubscription: 'Mon abonnement',
+    subscription: 'Mon abonnement',
+    history: 'Historique',
+    opened: (name) => `Votre abonnement Premium (${name}) est activé.`,
+    extended: (name) => `Votre abonnement Premium est prolongé (${name}).`,
+    isPremium: 'Vous êtes Premium',
+    notPremium: 'Vous n’êtes pas Premium',
+    validUntil: (date) => `Votre abonnement est valable jusqu’au ${date}. Il n’est pas renouvelé automatiquement.`,
+    noSubscription: 'Aucun abonnement en cours sur ce compte.',
+    extend: 'Prolonger mon abonnement',
+    noPurchase: 'Aucun paiement sur ce compte.',
+    more: 'Voir plus',
+    reference: 'Référence',
+    price: 'Montant',
+    method: 'Opérateur',
+    date: 'Date',
+    period: 'Validité',
+    statuses: { EN_ATTENTE: 'En attente', CONFIRME: 'Confirmé', ECHOUE: 'Échoué', EXPIRE: 'Abandonné' },
+    invalidIdentifier: 'Indiquez une adresse e-mail ou un numéro de téléphone valide.',
+    refused: 'Identifiant ou mot de passe incorrect.',
     expired: 'Votre session a expiré. Reconnectez-vous.',
     busy: 'Trop de tentatives. Réessayez plus tard.',
     changed: 'Cette formule vient de changer. Vérifiez son prix avant de continuer.',
@@ -45,44 +61,59 @@ const TEXTS = {
     outcomes: {
       EN_ATTENTE: ['Paiement en attente', 'Cette page se met à jour toute seule dès la confirmation.'],
       LONG: ['Paiement toujours en attente', 'Premium s’ouvrira dès sa confirmation : ne payez pas une seconde fois.'],
-      CONFIRME: ['Paiement confirmé. Merci !', ''],
+      CONFIRME: ['Félicitations !', ''],
       ECHOUE: ['Le paiement n’a pas abouti', 'Votre abonnement n’a pas changé.'],
       EXPIRE: ['Paiement abandonné', 'Il n’a jamais été confirmé.'],
     },
-    until: (date) => `Vous êtes Premium jusqu’au ${date}.`,
   },
   en: {
     other: 'Français',
     back: 'Back',
-    tagline: 'More opportunities, more benefits!',
     alerts: 'Priority, personalised alerts',
     searches: '30 saved searches instead of 10',
     applications: 'Full tracking of your applications',
     noAds: 'No advertising',
-    free: 'Email alerts up to six times a day instead of once. Reading notices, searching and documents stay free for everyone. Discounts are worked out against the shortest plan.',
+    free: 'Email alerts up to six times a day instead of once. Reading notices, searching and documents stay free for everyone.',
+    offer: 'Go Premium',
+    popular: 'Popular',
+    next: 'Continue',
     choosePlan: 'Choose your plan',
-    pay: 'Pay with Mobile Money',
-    secureInstant: 'Secure, instant payment',
     closed: 'Premium is not on sale yet.',
     active: (date) => `You are Premium until ${date}. A purchase extends your subscription.`,
-    stepPlan: 'Plan',
-    stepPayment: 'Payment',
-    stepConfirmation: 'Confirmation',
     signIn: 'Sign in',
     signInInfo: 'Sign in with the account you created in the JobKibar app: Premium will open on that account.',
-    email: 'E-mail address',
+    identifier: 'E-mail address or phone number',
     password: 'Password',
     signOut: 'Sign out',
-    paymentTitle: 'Payment – Premium',
-    chooseMethod: 'Choose how to pay',
-    details: 'Payment details',
-    plan: 'Plan:',
+    payment: 'Payment',
+    chooseMethod: 'Choose your operator',
+    plan: (name) => `(Plan: Premium – ${name})`,
     amount: 'Amount:',
     payNow: 'Pay now',
-    secure: 'Secure transaction',
     terms: 'One-time payment, no automatic renewal. Buying during a subscription extends it.',
     again: 'Back to plans',
-    refused: 'Incorrect e-mail address or password.',
+    seeSubscription: 'See my subscription',
+    seeHistory: 'See history',
+    mySubscription: 'My subscription',
+    subscription: 'My subscription',
+    history: 'History',
+    opened: (name) => `Your Premium subscription (${name}) is active.`,
+    extended: (name) => `Your Premium subscription is extended (${name}).`,
+    isPremium: 'You are Premium',
+    notPremium: 'You are not Premium',
+    validUntil: (date) => `Your subscription is valid until ${date}. It does not renew automatically.`,
+    noSubscription: 'No current subscription on this account.',
+    extend: 'Extend my subscription',
+    noPurchase: 'No payment on this account.',
+    more: 'See more',
+    reference: 'Reference',
+    price: 'Amount',
+    method: 'Operator',
+    date: 'Date',
+    period: 'Validity',
+    statuses: { EN_ATTENTE: 'Pending', CONFIRME: 'Confirmed', ECHOUE: 'Failed', EXPIRE: 'Abandoned' },
+    invalidIdentifier: 'Enter a valid e-mail address or phone number.',
+    refused: 'Incorrect sign-in details or password.',
     expired: 'Your session has expired. Sign in again.',
     busy: 'Too many attempts. Try again later.',
     changed: 'This plan has just changed. Check its price before continuing.',
@@ -92,11 +123,10 @@ const TEXTS = {
     outcomes: {
       EN_ATTENTE: ['Payment pending', 'This page updates by itself once it is confirmed.'],
       LONG: ['Payment still pending', 'Premium will open once it is confirmed: do not pay a second time.'],
-      CONFIRME: ['Payment confirmed. Thank you!', ''],
+      CONFIRME: ['Congratulations!', ''],
       ECHOUE: ['The payment did not go through', 'Your subscription has not changed.'],
       EXPIRE: ['Payment abandoned', 'It was never confirmed.'],
     },
-    until: (date) => `You are Premium until ${date}.`,
   },
 };
 
@@ -105,7 +135,12 @@ const SESSION = 'jobkibar.premium.session';
 const LANGUAGE = 'jobkibar.premium.language';
 const POLL_DELAY = 3000;
 const POLL_COUNT = 40;
-const SCREENS = ['offer', 'sign-in', 'payment', 'confirmation'];
+/** Titre de chaque écran. La confirmation n'en a pas : son résultat en tient lieu. */
+const TITLES = {
+  offer: 'offer', 'sign-in': 'signIn', payment: 'payment', confirmation: null, subscription: 'subscription', history: 'history',
+};
+/** Formule que la maquette met en avant : trois mois. */
+const POPULAR_DAYS = 90;
 
 const element = (id) => document.getElementById(id);
 
@@ -119,13 +154,21 @@ let chosenMethod = null;
 let premium = null;
 let message = null;
 let outcome = null;
+/** Achat confirmé, montré au retour du prestataire. */
+let receipt = null;
+let purchases = [];
+let nextPage = null;
+/** Écran voulu, à ouvrir une fois connecté. */
+let wanted = null;
 /** Paiement à suivre au retour du prestataire. */
 let paid = new URLSearchParams(location.search).get('paiement');
 
 const text = () => TEXTS[language];
-const nameOf = (plan) => (language === 'en' ? plan.nameEn : plan.nameFr);
+const unbroken = (value) => value.replace(/\s/g, '\u00a0');
+const nameOf = (plan) => unbroken(language === 'en' ? plan.nameEn : plan.nameFr);
+const boughtName = (purchase) => unbroken(language === 'en' ? purchase.planEn : purchase.planFr);
 /** L'espace fine des milliers se voit à peine dans Montserrat : espace insécable ordinaire. */
-const money = (amount) => `${amount.toLocaleString(language).replace(/\s/g, '\u00a0')}\u00a0FCFA`;
+const money = (amount) => unbroken(`${amount.toLocaleString(language)} FCFA`);
 
 class ApiError extends Error {
   constructor(status) {
@@ -156,6 +199,9 @@ function setSession(value) {
   } else {
     sessionStorage.removeItem(SESSION);
     premium = null;
+    receipt = null;
+    purchases = [];
+    nextPage = null;
   }
 }
 
@@ -174,6 +220,7 @@ function complain(key) {
 
 function explain(error, notFound = 'changed') {
   if (error.status === 401) {
+    wanted = ['payment', 'subscription', 'history'].includes(screen) ? screen : null;
     setSession(null);
     show('sign-in');
     complain('expired');
@@ -188,32 +235,23 @@ function render() {
   document.querySelectorAll('[data-text]').forEach((node) => (node.textContent = words[node.dataset.text]));
   element('language').textContent = words.other;
   element('back').setAttribute('aria-label', words.back);
-  SCREENS.forEach((id) => (element(id).hidden = id !== screen));
+  Object.keys(TITLES).forEach((id) => (element(id).hidden = id !== screen));
   element('message').hidden = !message;
   element('message').className = 'error';
   element('message').textContent = message ? words[message] : '';
-  const offer = screen === 'offer' || !screen;
-  element('back').hidden = offer;
-  element('title').hidden = offer;
-  element('title').textContent = screen === 'sign-in' ? words.signIn : words.paymentTitle;
-  renderSteps(offer);
-  element('account').hidden = !session;
+  element('back').hidden = !screen || screen === 'offer' || screen === 'confirmation';
+  element('title').textContent = words[TITLES[screen ?? 'offer']] ?? '';
+  element('email').hidden = !session;
   element('email').textContent = session?.email ?? '';
+  element('sign-out').hidden = !session;
+  element('mine').hidden = !['offer', 'payment'].includes(screen);
   if (plans) {
     renderOffer(words);
     renderPayment();
   }
   renderOutcome(words);
-}
-
-function renderSteps(offer) {
-  element('steps').hidden = offer;
-  const current = screen === 'confirmation' ? 2 : 1;
-  const over = outcome === 'CONFIRME' && screen === 'confirmation';
-  [...element('steps').children].forEach((step, index) => {
-    step.classList.toggle('done', index < current || over);
-    step.toggleAttribute('aria-current', index === current && !over);
-  });
+  renderSubscription(words);
+  renderHistory(words);
 }
 
 function longDate(date) {
@@ -227,21 +265,12 @@ function renderOffer(words) {
   element('choose').hidden = !plans.length;
   element('plans').replaceChildren(
     ...plans.map((plan) => {
-      const parts = [part('price', money(plan.price))];
-      const discount = discountOf(plan);
-      if (discount > 0) {
-        parts.push(part('discount', `-${discount} %`));
-      }
-      return option('plan', plan === chosenPlan, () => (chosenPlan = plan), part('name', nameOf(plan)), ...parts);
+      const name = part('name', `${nameOf(plan)} – `);
+      name.append(part('price', money(plan.price)));
+      const tag = plan.durationDays === POPULAR_DAYS ? [part('tag', words.popular)] : [];
+      return option('plan', plan === chosenPlan, () => (chosenPlan = plan), name, ...tag);
     }),
   );
-}
-
-/** Réduction par rapport à la formule la plus courte, achetée autant de fois. Arrondie en dessous. */
-function discountOf(plan) {
-  const [shortest] = plans;
-  const full = (shortest.price * plan.durationDays) / shortest.durationDays;
-  return Math.floor(100 * (1 - plan.price / full) + 1e-9);
 }
 
 function renderPayment() {
@@ -253,7 +282,7 @@ function renderPayment() {
         part('name', METHOD_NAMES[method] ?? method));
     }),
   );
-  element('plan').textContent = chosenPlan ? `JobKibar Premium (${nameOf(chosenPlan)})` : '';
+  element('plan').textContent = chosenPlan ? text().plan(nameOf(chosenPlan)) : '';
   element('amount').textContent = chosenPlan ? money(chosenPlan.price) : '';
 }
 
@@ -267,8 +296,76 @@ function renderOutcome(words) {
   element('outcome').className = pending ? 'pending' : confirmed ? '' : 'failed';
   element('outcome').querySelector('use').setAttribute('href', confirmed ? '#i-check' : '#i-close');
   element('outcome-title').textContent = title;
-  element('outcome-text').textContent = confirmed && premium?.active ? words.until(longDate(premium.until)) : details;
-  element('again').hidden = pending;
+  element('outcome-text').textContent = receipt
+    ? words[new Date(receipt.startsAt) > new Date() ? 'extended' : 'opened'](boughtName(receipt))
+    : details;
+  element('receipt').hidden = !receipt;
+  element('receipt').replaceChildren(...(receipt ? [
+    ...line(words.reference, receipt.reference),
+    ...line(words.price, money(receipt.amount)),
+    ...line(words.period, periodOf(receipt)),
+  ] : []));
+  element('done').hidden = !confirmed;
+  element('again').hidden = pending || confirmed;
+}
+
+function renderSubscription(words) {
+  const active = premium?.active;
+  element('premium-title').textContent = active ? words.isPremium : words.notPremium;
+  element('premium-text').textContent = active ? words.validUntil(longDate(premium.until)) : words.noSubscription;
+  element('buy').textContent = active ? words.extend : words.offer;
+}
+
+function renderHistory(words) {
+  element('no-purchase').hidden = purchases.length > 0;
+  element('more').hidden = nextPage === null;
+  element('purchases').replaceChildren(
+    ...purchases.map((purchase) => {
+      const item = document.createElement('li');
+      const heading = document.createElement('h2');
+      heading.textContent = `Premium – ${boughtName(purchase)}`;
+      const lines = document.createElement('dl');
+      lines.append(
+        ...line(words.reference, purchase.reference),
+        ...line(words.date, shortDate(purchase.createdAt)),
+        ...line(words.price, money(purchase.amount)),
+        ...(purchase.method ? line(words.method, METHOD_NAMES[purchase.method] ?? purchase.method) : []),
+        ...(purchase.endsAt ? line(words.period, periodOf(purchase)) : []),
+      );
+      item.append(heading, part(`state ${purchase.status}`, words.statuses[purchase.status]), lines);
+      return item;
+    }),
+  );
+}
+
+function shortDate(date) {
+  return new Date(date).toLocaleDateString(language, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function periodOf(purchase) {
+  return `${shortDate(purchase.startsAt)} – ${shortDate(purchase.endsAt)}`;
+}
+
+function line(label, value) {
+  const term = document.createElement('dt');
+  term.textContent = label;
+  const detail = document.createElement('dd');
+  detail.textContent = value;
+  return [term, detail];
+}
+
+/**
+ * E-mail ou numéro international, comme l'application (mobile/lib/data/phone.dart). Sans indicatif, un numéro est du
+ * Burkina Faso.
+ */
+function accountOf(typed) {
+  const value = typed.trim();
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) {
+    return { email: value };
+  }
+  const digits = value.replace(/[\s.\-()]/g, '').replace(/^00/, '+');
+  const phone = /^\d{8}$/.test(digits) ? `+226${digits}` : digits;
+  return /^\+(22[367]\d{8}|(?!22[367])[1-9]\d{7,14})$/.test(phone) ? { phone } : null;
 }
 
 function part(className, content) {
@@ -285,6 +382,7 @@ function option(group, checked, onChoose, ...parts) {
   input.type = 'radio';
   input.name = group;
   input.checked = checked;
+  input.required = true;
   input.addEventListener('change', onChoose);
   label.append(input, ...parts);
   return label;
@@ -297,7 +395,7 @@ async function loadOffer() {
   ]);
   plans = page.content;
   methods = accepted;
-  chosenPlan = plans.find((plan) => plan.id === chosenPlan?.id) ?? plans[0] ?? null;
+  chosenPlan = plans.find((plan) => plan.id === chosenPlan?.id) ?? null;
   chosenMethod = methods.includes(chosenMethod) ? chosenMethod : methods[0];
 }
 
@@ -310,11 +408,12 @@ async function follow() {
   outcome = 'EN_ATTENTE';
   show('confirmation');
   for (let count = 0; count < POLL_COUNT && session && paid; count++) {
-    const { status } = await call(`candidate/premium/payments/${encodeURIComponent(paid)}`, null, session.token);
-    if (status !== 'EN_ATTENTE') {
+    const purchase = await call(`candidate/premium/payments/${encodeURIComponent(paid)}`, null, session.token);
+    if (purchase.status !== 'EN_ATTENTE') {
       forgetPayment();
       await loadPremium();
-      outcome = status;
+      outcome = purchase.status;
+      receipt = outcome === 'CONFIRME' ? purchase : null;
       render();
       return;
     }
@@ -358,7 +457,7 @@ async function open() {
 element('offer').addEventListener('submit', (event) => {
   event.preventDefault();
   if (chosenPlan) {
-    show(session ? 'payment' : 'sign-in');
+    go('payment');
   }
 });
 
@@ -366,10 +465,15 @@ element('sign-in').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const button = form.querySelector('.primary');
-  const { email, password } = Object.fromEntries(new FormData(form));
+  const { identifier, password } = Object.fromEntries(new FormData(form));
+  const account = accountOf(identifier);
+  if (!account) {
+    complain('invalidIdentifier');
+    return;
+  }
   button.disabled = true;
   try {
-    const opened = await call('auth/candidate/login', { email, password });
+    const opened = await call('auth/candidate/login', { ...account, password });
     setSession({ token: opened.accessToken, email: opened.user.email });
     form.reset();
     await loadPremium();
@@ -380,7 +484,7 @@ element('sign-in').addEventListener('submit', async (event) => {
         explain(error, 'unknown');
       });
     } else {
-      show(chosenPlan ? 'payment' : 'offer');
+      await go(wanted ?? 'offer');
     }
   } catch (error) {
     if (error.status === 401) {
@@ -416,11 +520,61 @@ element('payment').addEventListener('submit', async (event) => {
 function backToOffer() {
   forgetPayment();
   outcome = null;
+  receipt = null;
   show('offer');
 }
 
-element('back').addEventListener('click', backToOffer);
-element('again').addEventListener('click', backToOffer);
+/** Ouvre un écran du compte, après la connexion si elle manque. */
+async function go(next) {
+  if (next === 'offer') {
+    backToOffer();
+    return;
+  }
+  if (!session) {
+    wanted = next;
+    show('sign-in');
+    return;
+  }
+  wanted = null;
+  try {
+    if (next === 'subscription') {
+      await loadPremium();
+    } else if (next === 'history') {
+      purchases = [];
+      await loadPurchases(0);
+    }
+    show(next);
+  } catch (error) {
+    explain(error);
+    if (!session) {
+      wanted = next;
+    }
+  }
+}
+
+async function loadPurchases(page) {
+  const { content, totalPages } = await call(`candidate/premium/payments?size=20&page=${page}`, null, session.token);
+  purchases = [...purchases, ...content];
+  nextPage = page + 1 < totalPages ? page + 1 : null;
+}
+
+document.querySelectorAll('[data-open]').forEach((button) =>
+  button.addEventListener('click', () => go(button.dataset.open)));
+
+element('more').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    await loadPurchases(nextPage);
+    render();
+  } catch (error) {
+    explain(error);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+element('back').addEventListener('click', () => go(screen === 'history' ? 'subscription' : 'offer'));
 
 element('sign-out').addEventListener('click', () => {
   setSession(null);
