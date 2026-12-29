@@ -28,6 +28,8 @@ abstract final class JobKibarColors {
   static const briefcase = Color(0xFF0B8A2B);
   static const trophy = Color(0xFF1F7AD6);
   static const coins = Color(0xFFF7A511);
+  static const link = Color(0xFF0B63D1);
+  static const placeholder = Color(0xFF3E4A5E);
 }
 
 /// Titres en Montserrat, boutons et menus en Poppins, texte en Roboto.
@@ -127,6 +129,12 @@ ThemeData jobKibarTheme() {
     ),
     menuButtonTheme: const MenuButtonThemeData(
       style: ButtonStyle(textStyle: WidgetStatePropertyAll(menu)),
+    ),
+    checkboxTheme: const CheckboxThemeData(
+      side: BorderSide(color: JobKibarColors.ink, width: 1.8),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(5)),
+      ),
     ),
     listTileTheme: const ListTileThemeData(iconColor: JobKibarColors.ink),
     snackBarTheme: const SnackBarThemeData(

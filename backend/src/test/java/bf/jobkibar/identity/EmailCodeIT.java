@@ -37,7 +37,7 @@ class EmailCodeIT extends IntegrationTest {
 
     @BeforeEach
     void signUp() throws Exception {
-        session = perform(AUTH + "/register", "{\"email\": \"" + email + "\", \"password\": \"" + PASSWORD + "\"}")
+        session = perform(AUTH + "/register", "{\"email\": \"" + email + "\", \"password\": \"" + PASSWORD + "\", " + TERMS + "}")
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.user.emailVerified").value(false));
         bearer = "Bearer " + read(session, "$.accessToken");
     }

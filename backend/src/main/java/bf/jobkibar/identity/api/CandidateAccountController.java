@@ -4,7 +4,7 @@ import bf.jobkibar.common.config.OpenApiConfig;
 import bf.jobkibar.common.security.Roles;
 import bf.jobkibar.identity.application.AccountDeletionRequest;
 import bf.jobkibar.identity.application.CandidateAccountService;
-import bf.jobkibar.identity.application.CandidateNameRequest;
+import bf.jobkibar.identity.application.CandidateProfileRequest;
 import bf.jobkibar.identity.application.EmailCodeService;
 import bf.jobkibar.identity.application.VerificationCodeRequest;
 import bf.jobkibar.identity.application.VerificationRequest;
@@ -41,12 +41,12 @@ public class CandidateAccountController {
         this.codes = codes;
     }
 
-    @PutMapping("/name")
+    @PutMapping("/profile")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Donner, changer ou effacer son prénom")
-    public void rename(@Valid @RequestBody CandidateNameRequest request,
+    @Operation(summary = "Donner, changer ou effacer son nom et son téléphone")
+    public void updateProfile(@Valid @RequestBody CandidateProfileRequest request,
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
-        service.rename(UUID.fromString(token.getSubject()), request);
+        service.updateProfile(UUID.fromString(token.getSubject()), request);
     }
 
     @PostMapping("/email-verification/request")

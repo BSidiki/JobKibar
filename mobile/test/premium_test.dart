@@ -16,7 +16,11 @@ void main() {
     String language = 'fr',
   }) async {
     final account = AccountController(api.client, MemorySessionStore());
-    await account.register('awa@exemple.test', 'motdepas');
+    await account.register(
+      'awa@exemple.test',
+      'motdepas',
+      termsVersion: 'essai',
+    );
     await tester.pumpWidget(
       MaterialApp(
         locale: Locale(language),

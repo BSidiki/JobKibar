@@ -11,46 +11,27 @@ class SplashPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: JobKibarColors.ivory,
+    color: JobKibarColors.white,
     child: LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final sceneWidth = width.clamp(0.0, constraints.maxHeight * .62);
+        final height = constraints.maxHeight;
+        final sceneWidth = width.clamp(0.0, height * .62);
         return Stack(
-          alignment: Alignment.bottomCenter,
+          alignment: Alignment.topCenter,
           children: [
-            Positioned(
-              bottom: sceneWidth * .14,
-              width: width,
-              height: sceneWidth * 1124 / 1298,
-              // Le ciel de l'illustration se fond dans la page.
-              child: ShaderMask(
-                shaderCallback: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment(0, -.6),
-                  colors: [Colors.transparent, Colors.black],
-                ).createShader,
-                blendMode: BlendMode.dstIn,
-                child: Image.asset(
-                  'assets/images/sahel.webp',
-                  fit: BoxFit.cover,
-                  alignment: Alignment.bottomCenter,
-                  excludeFromSemantics: true,
-                ),
-              ),
-            ),
             Positioned(
               bottom: 0,
               width: width,
-              height: sceneWidth * 150 / 330,
+              height: sceneWidth * .27,
               child: const CustomPaint(painter: WavesPainter()),
             ),
             Positioned(
-              top: constraints.maxHeight * .15,
+              top: height * .235,
               width: sceneWidth * .86,
               child: Column(
                 children: [
-                  JobKibarLogo(width: sceneWidth * .72),
+                  JobKibarLogo(width: sceneWidth * .69),
                   SizedBox(height: sceneWidth * .045),
                   MediaQuery.withClampedTextScaling(
                     maxScaleFactor: 1.2,
@@ -58,7 +39,7 @@ class SplashPage extends StatelessWidget {
                       AppLocalizations.of(context).tagline,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: sceneWidth * .056,
+                        fontSize: sceneWidth * .058,
                         height: 1.5,
                         fontWeight: FontWeight.w600,
                         color: JobKibarColors.ink,
@@ -68,9 +49,35 @@ class SplashPage extends StatelessWidget {
                 ],
               ),
             ),
+            Positioned(top: height * .775, child: const _Dashes()),
           ],
         );
       },
     ),
+  );
+}
+
+/// Trois tirets, du plus long au plus court : l'application se prépare.
+class _Dashes extends StatelessWidget {
+  const _Dashes();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final (width, color) in const [
+        (58.0, JobKibarColors.primary),
+        (25.0, Color(0xFF9FD3B4)),
+        (15.0, Color(0xFFB9E0C9)),
+      ])
+        Container(
+          width: width,
+          height: 8,
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+    ],
   );
 }

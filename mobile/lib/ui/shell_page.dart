@@ -215,7 +215,8 @@ class _ShellPageState extends State<ShellPage> {
           onCandidacies: _openCandidacies,
           onPremium: _openPremium,
           onToggleLanguage: widget.onToggleLanguage,
-          onSignIn: _signedIn,
+          onSignIn: () =>
+              askToSignIn(context, widget.account, registering: false),
         ),
         // Le menu s'ouvre par son bouton : le bord gauche reste au geste de retour d'Android.
         drawerEnableOpenDragGesture: false,

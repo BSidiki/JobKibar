@@ -30,63 +30,52 @@ class HillPainter extends CustomPainter {
   bool shouldRepaint(HillPainter old) => false;
 }
 
-/// Formes vertes de la page de bienvenue, avec leur bord inférieur en vague. Repère de 332 × 310.
-class WelcomeBlobPainter extends CustomPainter {
-  const WelcomeBlobPainter();
+/// Trait doré sous le slogan. Repère de 210 × 10.
+class SwooshPainter extends CustomPainter {
+  const SwooshPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 332, size.height / 310);
+    canvas.scale(size.width / 210, size.height / 10);
     canvas.drawPath(
       Path()
-        ..moveTo(0, 140)
-        ..cubicTo(28, 128, 38, 108, 38, 78)
-        ..cubicTo(38, 30, 70, 4, 112, 3)
-        ..cubicTo(150, 2, 168, 18, 190, 38)
-        ..cubicTo(225, 40, 250, 24, 275, 16)
-        ..cubicTo(300, 9, 318, 10, 332, 14)
-        ..lineTo(332, 300)
-        ..lineTo(0, 310)
+        ..moveTo(0, 10)
+        ..cubicTo(60, -1, 150, -2, 210, 8)
+        ..cubicTo(150, 2, 60, 3, 0, 10)
         ..close(),
-      Paint()..color = JobKibarColors.primary,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(95, 310)
-        ..cubicTo(80, 230, 90, 100, 175, 97)
-        ..cubicTo(240, 95, 260, 150, 332, 130)
-        ..lineTo(332, 310)
-        ..close(),
-      Paint()..color = const Color(0x1FFFFFFF),
+      Paint()..color = JobKibarColors.gold,
     );
   }
 
   @override
-  bool shouldRepaint(WelcomeBlobPainter old) => false;
+  bool shouldRepaint(SwooshPainter old) => false;
 }
 
-/// Vague blanche qui coupe le bas de l'illustration de bienvenue. Repère de 332 × 40.
-class WelcomeWavePainter extends CustomPainter {
-  const WelcomeWavePainter();
+/// Bandes de la marque au bas de la connexion, creusées au milieu. Repère de 427 × 68.
+class ValleyPainter extends CustomPainter {
+  const ValleyPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 332, size.height / 40);
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, 32)
-        ..cubicTo(14, 14, 40, 4, 74, 7)
-        ..cubicTo(130, 11, 190, 32, 260, 30)
-        ..cubicTo(295, 29, 316, 24, 332, 20)
-        ..lineTo(332, 41)
-        ..lineTo(0, 41)
-        ..close(),
-      Paint()..color = JobKibarColors.white,
-    );
+    canvas.scale(size.width / 427, size.height / 68);
+    void wave(double left, double middle, double right, Color color) =>
+        canvas.drawPath(
+          Path()
+            ..moveTo(0, left)
+            ..cubicTo(60, middle, 130, middle + 5, 200, middle)
+            ..cubicTo(280, middle - 8, 340, right, 427, right)
+            ..lineTo(427, 68)
+            ..lineTo(0, 68)
+            ..close(),
+          Paint()..color = color,
+        );
+    wave(18, 36, 0, JobKibarColors.red);
+    wave(14, 36, 11, JobKibarColors.gold);
+    wave(28, 48, 26, JobKibarColors.primary);
   }
 
   @override
-  bool shouldRepaint(WelcomeWavePainter old) => false;
+  bool shouldRepaint(ValleyPainter old) => false;
 }
 
 /// Bandes rouge, or et verte de la page de démarrage. Repère de 330 × 150.

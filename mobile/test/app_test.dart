@@ -73,17 +73,34 @@ void main() {
     var welcomed = 0;
     await pumpApp(tester, welcome: true, onWelcomed: () => welcomed++);
     expect(find.text('Offres récentes'), findsNothing);
+    expect(find.text('Trouvez des opportunités'), findsOneWidget);
+    await tap(tester, find.text('Suivant'));
+    expect(find.text('Restez informé'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Trouvez des opportunités'), findsOneWidget);
+    await tap(tester, find.text('Suivant'));
+    await tap(tester, find.text('Suivant'));
     await tap(tester, find.text('Commencer'));
+    expect(find.text('Connexion'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(welcomed, 0);
+    await tap(tester, find.text('Commencer'));
+    await tap(tester, find.text('Continuer sans compte'));
     expect(welcomed, 1);
     expect(find.text('Offres récentes'), findsOneWidget);
   });
 
-  testWidgets('la bienvenue mène à la connexion', (tester) async {
+  testWidgets('« Passer » mène à la connexion, puis à l’inscription', (
+    tester,
+  ) async {
     await pumpApp(tester, welcome: true);
-    await tap(tester, find.text('Se connecter'));
-    expect(find.text('Prénom (facultatif)'), findsNothing);
-    await tap(tester, find.byType(CloseButton));
-    expect(find.text('Commencer'), findsOneWidget);
+    await tap(tester, find.text('Passer'));
+    expect(find.text('Connexion'), findsOneWidget);
+    expect(find.text('Nom et Prénoms'), findsNothing);
+    await tap(tester, find.text('Créer un compte'));
+    expect(find.text('Nom et Prénoms'), findsOneWidget);
   });
 
   testWidgets('l’accueil montre les offres récentes ; la liste, le détail', (

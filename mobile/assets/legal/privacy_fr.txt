@@ -1,0 +1,21 @@
+# Sans compte
+
+Vous pouvez consulter les offres sans donner d’information sur vous. Votre adresse IP sert un court moment à limiter le nombre de requêtes. Un signalement ne vous demande ni nom ni adresse. Les affichages et les clics des publicités sont comptés par jour, sans dire qui les a vues.
+
+# Avec un compte
+
+JobKibar conserve votre adresse e-mail, une empreinte de votre mot de passe qui ne permet pas de le lire, votre nom et, si vous le donnez, votre numéro de téléphone. La version des conditions acceptées et la date de votre accord sont gardées avec le compte.
+
+Il conserve aussi ce que vous enregistrez : offres favorites, organismes suivis, recherches et alertes, réglages de notification, suivi de vos candidatures et abonnement Premium.
+
+# À quoi servent ces informations
+
+Elles servent à ouvrir votre compte, à vous montrer vos listes et à vous envoyer les codes et les alertes que vous demandez. Le numéro de téléphone vous permet de vous connecter. Aucun recruteur ni annonceur n’y a accès.
+
+# Suppression
+
+Supprimer votre compte depuis votre profil efface aussitôt ces informations. Un paiement reste enregistré pour la comptabilité, sans lien avec vous. Des sauvegardes peuvent garder une copie pendant une durée limitée.
+
+# À compléter avant la mise en ligne
+
+Responsable du traitement et contact, lieu d’hébergement, prestataires d’e-mail et de paiement, durée des sauvegardes, droits des personnes et autorité de contrôle.

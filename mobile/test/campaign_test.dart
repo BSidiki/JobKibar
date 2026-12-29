@@ -56,7 +56,7 @@ void main() {
     await AccountController(
       api.client,
       store,
-    ).register('awa@exemple.test', 'motdepas');
+    ).register('awa@exemple.test', 'motdepas', termsVersion: 'essai');
     if (premium) api.premiumUntil = '2099-01-01T00:00:00Z';
   }
 

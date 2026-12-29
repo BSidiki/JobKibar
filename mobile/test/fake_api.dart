@@ -69,6 +69,10 @@ class FakeApi {
   bool emailVerified = false;
 
   String? name;
+  String? phone;
+
+  /// Conditions acceptées à la dernière inscription.
+  String? termsVersion;
 
   /// Notifications telles que le serveur les renvoie, et réglages enregistrés.
   final List<Map<String, Object?>> notifications = [];
@@ -198,11 +202,17 @@ class FakeApi {
       case 'candidate/register':
         if (accounts.containsKey(email)) return http.Response('{}', 409);
         accounts[email!] = password!;
-        name = body['fullName'] as String?;
+        _setProfile(body);
+        termsVersion = body['termsVersion'] as String?;
         return _session(email, 201);
       case 'candidate/login':
-        if (accounts[email] != password) return http.Response('{}', 401);
-        return _session(email!);
+        final address = body['phone'] == null
+            ? email
+            : body['phone'] == phone
+            ? accounts.keys.single
+            : null;
+        if (accounts[address] != password) return http.Response('{}', 401);
+        return _session(address!);
       case 'candidate/password-reset/request':
         if (accounts.containsKey(email)) {
           emails.add('$email ${body['language']}');
@@ -227,6 +237,16 @@ class FakeApi {
     return http.Response('{}', 404);
   }
 
+  /// Comme l'API, une valeur vide efface la précédente.
+  void _setProfile(Map<Object?, Object?> body) {
+    String? read(String key) => switch (body[key] as String? ?? '') {
+      '' => null,
+      final value => value,
+    };
+    name = read('fullName');
+    phone = read('phone');
+  }
+
   http.Response _session(String email, [int status = 200]) {
     _tokens++;
     accessToken = 'acces-$_tokens';
@@ -238,6 +258,7 @@ class FakeApi {
       'user': {
         'email': email,
         'fullName': name,
+        'phone': phone,
         'emailVerified': emailVerified,
       },
     }, status);
@@ -277,8 +298,8 @@ class FakeApi {
         if (body!['currentPassword'] != accounts[email]) return _wrongPassword;
         accounts[email] = body['newPassword'] as String;
         return _session(email);
-      case ['candidate', 'account', 'name']:
-        name = body!['fullName'] as String?;
+      case ['candidate', 'account', 'profile']:
+        _setProfile(body!);
         return http.Response('', 204);
       case ['candidate', 'notifications']:
         return _json({

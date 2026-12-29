@@ -32,6 +32,7 @@ flutter:
   generate: true
   assets:
     - assets/images/
+    - assets/legal/
     - assets/fonts/Montserrat-OFL.txt
     - assets/fonts/Poppins-OFL.txt
     - assets/fonts/Roboto-OFL.txt

@@ -22,7 +22,7 @@ void main() {
 
   Future<AccountController> signIn() async {
     final account = AccountController(api.client, store);
-    await account.register(_email, _password);
+    await account.register(_email, _password, termsVersion: 'essai');
     return account;
   }
 
@@ -116,7 +116,8 @@ void main() {
         await tap(tester, find.text('ML'));
         await tap(tester, find.text('Appliquer les filtres'));
         await tap(tester, find.text('Créer une alerte'));
-        await fill(tester, ['', _email, _password]);
+        await fill(tester, ['Awa', _email, '', _password, _password]);
+        await tap(tester, find.byType(Checkbox));
         await tap(tester, find.text('Créer mon compte'));
 
         const criteria = 'infirmier · Burkina Faso · Mali';

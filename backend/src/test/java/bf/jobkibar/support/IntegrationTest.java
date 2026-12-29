@@ -127,17 +127,20 @@ public abstract class IntegrationTest {
         insertedNotices.clear();
     }
 
+    /** Conditions acceptées, exigées à l'inscription d'un candidat. */
+    protected static final String TERMS = "\"termsVersion\": \"essai\"";
+
     /** Crée un compte candidat à usage unique et renvoie la réponse, jetons compris. */
     protected ResultActions register(String email, String password) throws Exception {
         return mvc.perform(json(post("/api/v1/auth/candidate/register"),
-                "{\"email\": \"" + email + "\", \"password\": \"" + password + "\"}"));
+                "{\"email\": \"" + email + "\", \"password\": \"" + password + "\", " + TERMS + "}"));
     }
 
     /** Chaque inscription vient d'une adresse IP différente : leur nombre par adresse est limité. */
     protected String candidateBearer() throws Exception {
         String address = "10." + (candidates >> 16 & 255) + "." + (candidates >> 8 & 255) + "." + (candidates++ & 255);
         return "Bearer " + read(mvc.perform(json(post("/api/v1/auth/candidate/register"),
-                "{\"email\": \"" + UUID.randomUUID() + "@test.jobkibar\", \"password\": \"" + ADMIN_PASSWORD + "\"}")
+                "{\"email\": \"" + UUID.randomUUID() + "@test.jobkibar\", \"password\": \"" + ADMIN_PASSWORD + "\", " + TERMS + "}")
                 .with(request -> {
                     request.setRemoteAddr(address);
                     return request;

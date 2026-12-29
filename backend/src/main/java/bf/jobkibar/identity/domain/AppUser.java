@@ -31,9 +31,18 @@ public class AppUser extends AuditableEntity {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
-    /** Pour un candidat, prénom facultatif. */
+    /** Pour un candidat, nom et prénoms, facultatifs. */
     @Column(name = "full_name")
     private String fullName;
+
+    /** Numéro international d'un candidat, facultatif. */
+    private String phone;
+
+    @Column(name = "terms_version")
+    private String termsVersion;
+
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
 
     @Column(nullable = false)
     private boolean enabled = true;
@@ -69,18 +78,28 @@ public class AppUser extends AuditableEntity {
         this.roles.addAll(roles);
     }
 
-    public static AppUser candidate(String email, String passwordHash, String firstName) {
+    public static AppUser candidate(String email, String passwordHash) {
         AppUser user = new AppUser();
         user.type = AccountType.CANDIDATE;
         user.email = normalizeEmail(email);
         user.passwordHash = passwordHash;
-        user.introduce(firstName);
         return user;
     }
 
-    /** Prénom qu'un candidat choisit de donner ; vide, il l'efface. */
-    public void introduce(String firstName) {
-        this.fullName = firstName == null || firstName.isBlank() ? null : firstName.strip();
+    /** Nom et téléphone qu'un candidat choisit de donner ; une valeur vide efface la précédente. */
+    public void introduce(String fullName, String phone) {
+        this.fullName = blankToNull(fullName);
+        this.phone = blankToNull(phone);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
+    }
+
+    /** Garde la preuve des conditions acceptées à l'inscription. */
+    public void acceptTerms(String version, Instant at) {
+        this.termsVersion = version.strip();
+        this.termsAcceptedAt = at;
     }
 
     /** Forme unique sous laquelle un e-mail est enregistré et recherché. */
@@ -169,6 +188,10 @@ public class AppUser extends AuditableEntity {
 
     public String getFullName() {
         return fullName;
+    }
+
+    public String getPhone() {
+        return phone;
     }
 
     public boolean isEnabled() {
