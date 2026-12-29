@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
 import 'campaign.dart';
+import 'candidacy.dart';
 import 'models.dart';
 import 'notice_query.dart';
 import 'notifications.dart';
@@ -251,6 +252,21 @@ class AccountController extends ChangeNotifier {
   }
 
   Future<PremiumStatus> premium() => _authorized(_api.premium);
+
+  Future<Candidacies> candidacies() => _authorized(_api.candidacies);
+
+  Future<void> saveCandidacy(
+    String noticeId,
+    CandidacyStatus status, {
+    required DateTime? date,
+    required String note,
+  }) => _authorized(
+    (token) =>
+        _api.saveCandidacy(token, noticeId, status, date: date, note: note),
+  );
+
+  Future<void> removeCandidacy(String noticeId) =>
+      _authorized((token) => _api.removeCandidacy(token, noticeId));
 
   Future<List<SavedSearch>> savedSearches() => _authorized(_api.savedSearches);
 

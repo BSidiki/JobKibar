@@ -17,12 +17,14 @@ class AccountPage extends StatelessWidget {
     required this.onBack,
     required this.onToggleLanguage,
     required this.onPremium,
+    required this.onCandidacies,
   });
 
   final AccountController account;
   final VoidCallback onBack;
   final VoidCallback onToggleLanguage;
   final VoidCallback onPremium;
+  final VoidCallback onCandidacies;
 
   Future<void> _open(BuildContext context, Widget page, String done) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -93,6 +95,11 @@ class AccountPage extends StatelessWidget {
         title: l10n.nameEdit,
         subtitle: account.name,
         onTap: () => _open(context, NamePage(account: account), l10n.nameSaved),
+      ),
+      _Item(
+        icon: JkIcons.clipboardCheck,
+        title: l10n.candidacies,
+        onTap: onCandidacies,
       ),
       _Item(
         icon: JkIcons.crown,

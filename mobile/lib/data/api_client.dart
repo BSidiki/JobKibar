@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import 'campaign.dart';
+import 'candidacy.dart';
 import 'models.dart';
 import 'notice_query.dart';
 import 'notifications.dart';
@@ -19,6 +20,9 @@ enum ApiFailure {
 
   /// Identifiants refusés, ou session terminée.
   unauthorized,
+
+  /// Fonction réservée aux abonnés Premium.
+  premium,
   notFound,
   conflict,
   busy,
@@ -312,6 +316,39 @@ class ApiClient {
     PremiumStatus.fromJson,
   );
 
+  Future<Candidacies> candidacies(String token) async => _parse(
+    await _call('GET', ['candidate', 'applications'], token: token),
+    Candidacies.fromJson,
+  );
+
+  Future<void> saveCandidacy(
+    String token,
+    String noticeId,
+    CandidacyStatus status, {
+    required DateTime? date,
+    required String note,
+  }) => _call(
+    'PUT',
+    ['candidate', 'applications', noticeId],
+    token: token,
+    body: {
+      'status': status.code,
+      // Un jour du calendrier, sans heure ni fuseau.
+      'date': switch (date) {
+        final day? => DateTime.utc(
+          day.year,
+          day.month,
+          day.day,
+        ).toIso8601String().substring(0, 10),
+        null => null,
+      },
+      'note': note,
+    },
+  );
+
+  Future<void> removeCandidacy(String token, String noticeId) =>
+      _call('DELETE', ['candidate', 'applications', noticeId], token: token);
+
   /// Le serveur en accepte bien moins qu'une page.
   Future<List<SavedSearch>> savedSearches(String token) async => _parse(
     await _call(
@@ -484,6 +521,7 @@ class ApiClient {
   static ApiFailure _failureOf(int statusCode) => switch (statusCode) {
     400 => ApiFailure.invalid,
     401 => ApiFailure.unauthorized,
+    403 => ApiFailure.premium,
     404 => ApiFailure.notFound,
     409 => ApiFailure.conflict,
     429 => ApiFailure.busy,

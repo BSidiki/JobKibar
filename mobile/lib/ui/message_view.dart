@@ -124,6 +124,7 @@ String failureText(AppLocalizations l10n, ApiFailure failure) =>
       ApiFailure.notFound => l10n.errorNotFound,
       ApiFailure.busy => l10n.errorBusy,
       ApiFailure.unauthorized => l10n.sessionExpired,
+      ApiFailure.premium => l10n.candidacyReadOnly,
       // Les pages qui peuvent recevoir ces refus les expliquent elles-mêmes.
       ApiFailure.invalid ||
       ApiFailure.conflict ||

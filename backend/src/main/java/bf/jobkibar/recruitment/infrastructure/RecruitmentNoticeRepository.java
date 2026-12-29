@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -84,4 +85,12 @@ public interface RecruitmentNoticeRepository
             group by n.organization.id
             """)
     List<OrganizationCount> countPublishedByOrganization(Collection<UUID> organizationIds, LocalDate today);
+
+    @Query("""
+            select n.id from RecruitmentNotice n
+            where n.id in :ids
+              and n.status = bf.jobkibar.recruitment.domain.NoticeStatus.PUBLIE
+              and (n.deadline is null or n.deadline >= :today)
+            """)
+    Set<UUID> findVisible(Collection<UUID> ids, LocalDate today);
 }

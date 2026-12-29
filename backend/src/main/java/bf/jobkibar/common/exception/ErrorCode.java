@@ -11,6 +11,7 @@ public enum ErrorCode {
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "La session a expiré. Veuillez vous reconnecter."),
     UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Authentification requise, ou jeton invalide ou expiré."),
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "Vous n'avez pas les droits nécessaires pour cette action."),
+    PREMIUM_REQUIRED(HttpStatus.FORBIDDEN, "Cette fonction est réservée aux abonnés Premium."),
     NOT_FOUND(HttpStatus.NOT_FOUND, "La ressource demandée est introuvable."),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Cette méthode HTTP n'est pas autorisée ici."),
     NOT_ACCEPTABLE(HttpStatus.NOT_ACCEPTABLE, "Le format de réponse demandé n'est pas disponible."),
