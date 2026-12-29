@@ -41,13 +41,17 @@ const GAP = 1.6;
         {{ shown()?.name ?? unit() }}
       </p>
     </div>
-    <ul>
+    <ul [class.counts]="legend() === 'count'">
       @for (part of shares(); track part.label) {
         <li (pointerenter)="active.set(part.label)" (pointerleave)="active.set(null)">
           <span class="dot" [style.background]="part.color"></span>
           <span aria-hidden="true">{{ part.label }}</span>
           <span class="visually-hidden">{{ part.name }}, {{ part.value }} :</span>
-          <strong>{{ part.share }} %</strong>
+          @if (legend() === 'count') {
+            <span aria-hidden="true">({{ part.value }})</span>
+          } @else {
+            <strong>{{ part.share }} %</strong>
+          }
         </li>
       }
     </ul>
@@ -62,7 +66,7 @@ const GAP = 1.6;
     }
     .ring {
       position: relative;
-      width: 12rem;
+      width: var(--ring, 12rem);
     }
     svg {
       display: block;
@@ -99,6 +103,12 @@ const GAP = 1.6;
       align-items: center;
       gap: 0.6rem;
     }
+    .counts {
+      gap: 0.6rem;
+    }
+    .counts li {
+      display: flex;
+    }
     li strong {
       text-align: right;
       font-variant-numeric: tabular-nums;
@@ -114,6 +124,7 @@ export class DonutChart {
   readonly parts = input.required<DonutPart[]>();
   /** Ce qui est compté, au pluriel. */
   readonly unit = input.required<string>();
+  readonly legend = input<'share' | 'count'>('share');
 
   protected readonly active = signal<string | null>(null);
   protected readonly total = computed(() =>

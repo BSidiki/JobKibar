@@ -2,6 +2,7 @@ package bf.jobkibar.recruitment.application;
 
 import static bf.jobkibar.recruitment.infrastructure.NoticeSpecifications.hasValueIn;
 import static bf.jobkibar.recruitment.infrastructure.NoticeSpecifications.isCollected;
+import static bf.jobkibar.recruitment.infrastructure.NoticeSpecifications.isComplete;
 
 import bf.jobkibar.common.api.SortRules;
 import bf.jobkibar.common.audit.AuditableEntity;
@@ -18,6 +19,7 @@ import bf.jobkibar.recruitment.domain.NoticeContent;
 import bf.jobkibar.recruitment.domain.NoticeEvent;
 import bf.jobkibar.recruitment.domain.NoticeStatus;
 import bf.jobkibar.recruitment.domain.RecruitmentNotice;
+import bf.jobkibar.recruitment.infrastructure.DuplicatePairs;
 import bf.jobkibar.recruitment.infrastructure.NoticeEventRepository;
 import bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository;
 import bf.jobkibar.reference.application.ReferenceLookup;
@@ -32,7 +34,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -53,22 +58,27 @@ public class NoticeAdministrationService {
     private final ReferenceLookup references;
     private final UserDirectory users;
     private final DocumentService documents;
+    private final DuplicatePairs duplicates;
     private final Clock clock;
 
     NoticeAdministrationService(RecruitmentNoticeRepository notices, NoticeEventRepository events,
-            ReferenceLookup references, UserDirectory users, DocumentService documents, Clock clock) {
+            ReferenceLookup references, UserDirectory users, DocumentService documents,
+            DuplicatePairs duplicates, Clock clock) {
         this.notices = notices;
         this.events = events;
         this.references = references;
         this.users = users;
         this.documents = documents;
+        this.duplicates = duplicates;
         this.clock = clock;
     }
 
     public Page<NoticeResponse> search(
-            NoticeSearchCriteria criteria, List<NoticeStatus> statuses, Boolean collected, Pageable pageable) {
+            NoticeSearchCriteria criteria, List<NoticeStatus> statuses, Boolean collected, Boolean complete,
+            Pageable pageable) {
         Page<RecruitmentNotice> page = notices.findAll(
-                hasValueIn("status", statuses).and(isCollected(collected)).and(criteria.toSpecification()),
+                hasValueIn("status", statuses).and(isCollected(collected)).and(isComplete(complete))
+                        .and(criteria.toSpecification()),
                 SortRules.restrict(pageable, SORTABLE));
         Map<UUID, String> names = namesOf(page.map(RecruitmentNotice::getValidatedBy).getContent());
         return page.map(notice -> NoticeResponse.of(notice, nameOf(names, notice.getValidatedBy())));
@@ -98,6 +108,34 @@ public class NoticeAdministrationService {
     public List<NoticeDuplicateResponse> possibleDuplicates(UUID id) {
         find(id);
         return notices.findPossibleDuplicates(id).stream().map(NoticeDuplicateResponse::of).toList();
+    }
+
+    /** Toutes les paires d'avis à comparer, les plus ressemblantes d'abord. Le tri demandé est ignoré. */
+    public Page<DuplicatePairResponse> duplicatePairs(Pageable pageable) {
+        List<DuplicatePairs.Pair> pairs = duplicates.find(pageable.getPageSize(), pageable.getOffset());
+        Map<UUID, NoticeResponse> found = notices
+                .findAllById(pairs.stream().flatMap(pair -> Stream.of(pair.firstId(), pair.secondId())).distinct().toList())
+                .stream().collect(Collectors.toMap(RecruitmentNotice::getId, this::toResponse));
+        List<DuplicatePairResponse> content = pairs.stream()
+                .map(pair -> new DuplicatePairResponse(pair.samePage(), (int) Math.round(pair.likeness() * 100),
+                        found.get(pair.firstId()), found.get(pair.secondId())))
+                .toList();
+        return new PageImpl<>(content, pageable, duplicates.count());
+    }
+
+    public long countDuplicatePairs() {
+        return duplicates.count();
+    }
+
+    /** Deux avis comparés et jugés différents : la paire n'est plus proposée. Les avis ne changent pas. */
+    @Transactional
+    public void markDistinct(DistinctNoticesRequest request, UUID actorId) {
+        if (request.firstId().equals(request.secondId())) {
+            throw invalid("secondId", "SameNotice", "Choisissez deux avis différents.");
+        }
+        find(request.firstId());
+        find(request.secondId());
+        duplicates.markDistinct(request.firstId(), request.secondId(), actorId);
     }
 
     @Transactional

@@ -40,9 +40,14 @@ export function menuFor(session: Session): MenuGroup[] {
       label: 'Collecte & Référentiels',
       icon: 'database',
       links: [
-        { label: 'Avis collectés', path: '/avis', params: { origine: 'collecte' } },
+        { label: 'Vue d’ensemble', path: '/collecte' },
+        { label: 'Avis détectés', path: '/collecte/avis' },
+        { label: 'Vérification', path: '/collecte/verification' },
         { label: 'Sources officielles', path: '/sources' },
         { label: 'Organismes', path: '/organismes' },
+        { label: 'Catégories', path: '/categories' },
+        { label: 'Secteurs d’activité', path: '/secteurs' },
+        { label: 'Détection des doublons', path: '/doublons' },
       ],
     },
     session.canManagePremium() && {

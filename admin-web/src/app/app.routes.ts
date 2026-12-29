@@ -83,6 +83,45 @@ export const routes: Routes = [
         loadComponent: () => import('./references/source-list-page').then((m) => m.SourceListPage),
       },
       {
+        path: 'collecte',
+        title: 'Collecte & Référentiels',
+        canActivate: [canManageNotices],
+        loadComponent: () => import('./collection/collection-page').then((m) => m.CollectionPage),
+      },
+      {
+        path: 'collecte/avis',
+        title: 'Avis détectés',
+        canActivate: [canManageNotices],
+        loadComponent: () =>
+          import('./collection/collected-notices-page').then((m) => m.CollectedNoticesPage),
+      },
+      {
+        path: 'collecte/verification',
+        title: 'Vérification',
+        canActivate: [canManageNotices],
+        loadComponent: () =>
+          import('./collection/verification-page').then((m) => m.VerificationPage),
+      },
+      {
+        path: 'doublons',
+        title: 'Détection des doublons',
+        canActivate: [canManageNotices],
+        loadComponent: () => import('./collection/duplicates-page').then((m) => m.DuplicatesPage),
+      },
+      {
+        path: 'categories',
+        title: 'Catégories',
+        canActivate: [canManageNotices],
+        loadComponent: () =>
+          import('./references/category-list-page').then((m) => m.CategoryListPage),
+      },
+      {
+        path: 'secteurs',
+        title: 'Secteurs d’activité',
+        canActivate: [canManageNotices],
+        loadComponent: () => import('./references/sector-list-page').then((m) => m.SectorListPage),
+      },
+      {
         path: 'campagnes',
         canActivate: [canManageAdvertising],
         children: [

@@ -3,6 +3,8 @@ package bf.jobkibar.recruitment.api;
 import bf.jobkibar.common.api.PageResponse;
 import bf.jobkibar.common.config.OpenApiConfig;
 import bf.jobkibar.common.security.Roles;
+import bf.jobkibar.recruitment.application.DistinctNoticesRequest;
+import bf.jobkibar.recruitment.application.DuplicatePairResponse;
 import bf.jobkibar.recruitment.application.NoticeAdministrationService;
 import bf.jobkibar.recruitment.application.NoticeDuplicateResponse;
 import bf.jobkibar.recruitment.application.NoticeEventResponse;
@@ -57,15 +59,34 @@ public class AdminNoticeController {
             @RequestParam(required = false) List<NoticeStatus> status,
             @Parameter(description = "Vrai : déposés par la collecte ; faux : saisis à la main")
             @RequestParam(required = false) Boolean collected,
+            @Parameter(description = "Faux : il manque une information obligatoire avant la validation")
+            @RequestParam(required = false) Boolean complete,
             @ParameterObject @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return PageResponse.of(service.search(criteria, status, collected, pageable));
+        return PageResponse.of(service.search(criteria, status, collected, complete, pageable));
     }
 
     @GetMapping("/counts")
     @Operation(summary = "Compter par statut", description = "Tous les statuts sont présents, à zéro s'il le faut.")
     public Map<NoticeStatus, Long> counts() {
         return service.countByStatus();
+    }
+
+    @GetMapping("/duplicates")
+    @Operation(summary = "Lister les paires d'avis à comparer",
+            description = "Avis ni expirés, ni archivés, ni rejetés. Les plus ressemblants d'abord.")
+    public PageResponse<DuplicatePairResponse> duplicatePairs(
+            @ParameterObject @PageableDefault(size = 10) Pageable pageable) {
+        return PageResponse.of(service.duplicatePairs(pageable));
+    }
+
+    @PostMapping("/duplicates/distinct")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Déclarer que deux avis sont différents",
+            description = "La paire n'est plus proposée. Les avis ne changent pas.")
+    public void markDistinct(@Valid @RequestBody DistinctNoticesRequest request,
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
+        service.markDistinct(request, actor(token));
     }
 
     @GetMapping("/{id}")

@@ -12,6 +12,7 @@ import {
 import { Session } from './session';
 
 export const NOTICES_URL = '/api/v1/admin/notices';
+export const DUPLICATES_URL = `${NOTICES_URL}/duplicates`;
 export const translationUrl = (noticeId: string) => `${NOTICES_URL}/${noticeId}/translation`;
 
 @Service()
@@ -33,6 +34,11 @@ export class Notices {
     comment: string | null = null,
   ): Observable<Notice> {
     return this.http.post<Notice>(`${NOTICES_URL}/${id}/transitions`, { action, version, comment });
+  }
+
+  /** Deux avis comparés et jugés différents : la paire n'est plus proposée. */
+  markDistinct(firstId: string, secondId: string): Observable<void> {
+    return this.http.post<void>(`${DUPLICATES_URL}/distinct`, { firstId, secondId });
   }
 
   saveTranslation(noticeId: string, request: TranslationRequest): Observable<Translation> {

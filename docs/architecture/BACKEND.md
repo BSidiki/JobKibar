@@ -81,6 +81,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V21__add_training_type` | Type `FORMATION` |
 | `V22__add_notification_preferences` | `alert_recipient.muted_types`, `alert_recipient.alert_frequency` |
 | `V23__lowercase_plan_names` | « 3 mois » au lieu de « 3 Mois », si le nom de départ n'a pas été changé |
+| `V24__review_duplicates` | Paires d'avis déclarées différentes, et index de ressemblance des titres |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.

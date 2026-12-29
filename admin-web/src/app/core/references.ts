@@ -3,6 +3,7 @@ import { Service, computed, inject } from '@angular/core';
 import { Observable, map, switchMap } from 'rxjs';
 import { Option } from '../shared/search-select';
 import {
+  CategoryRequest,
   Organization,
   OrganizationRequest,
   Page,
@@ -13,6 +14,7 @@ import {
 
 export const ORGANIZATIONS_URL = '/api/v1/admin/organizations';
 export const SOURCES_URL = '/api/v1/admin/sources';
+export const CATEGORIES_URL = '/api/v1/admin/categories';
 
 const ALL = { size: 100, sort: 'nameFr' };
 const SUGGESTIONS = { size: 10, sort: 'name', active: true };
@@ -26,7 +28,7 @@ export class References {
     params: ALL,
   }));
   private readonly categoryPage = httpResource<Page<Reference>>(() => ({
-    url: '/api/v1/admin/categories',
+    url: CATEGORIES_URL,
     params: ALL,
   }));
 
@@ -76,6 +78,26 @@ export class References {
   /** Crée la source, ou la modifie si `id` est donné. */
   saveSource(request: SourceRequest, id?: string): Observable<Source> {
     return this.save(SOURCES_URL, request, id);
+  }
+
+  /** Crée la catégorie, ou la modifie si `id` est donné. Le code ne change plus après la création. */
+  saveCategory({ code, ...names }: CategoryRequest, id?: string): Observable<Reference> {
+    return this.save(CATEGORIES_URL, id ? names : { code, ...names }, id);
+  }
+
+  /** Relit la catégorie avant l'envoi : l'API remplace tous les champs, et la liste affichée peut dater. */
+  setCategoryActive(id: string, active: boolean): Observable<Reference> {
+    return this.http
+      .get<Reference>(`${CATEGORIES_URL}/${id}`)
+      .pipe(
+        switchMap(({ code, nameFr, nameEn }) =>
+          this.saveCategory({ code, nameFr, nameEn, active }, id),
+        ),
+      );
+  }
+
+  reloadCategories(): void {
+    this.categoryPage.reload();
   }
 
   /** Relit l'organisme avant l'envoi : l'API remplace tous les champs, et la liste affichée peut dater. */
