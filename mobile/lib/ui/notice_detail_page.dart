@@ -6,14 +6,16 @@ import '../data/campaign.dart';
 import '../data/campaign_feed.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
+import 'brand/flag.dart';
+import 'brand/icons.dart';
 import 'campaign_card.dart';
-import 'deadline_text.dart';
 import 'document_page.dart';
 import 'favorite_button.dart';
 import 'formats.dart';
 import 'links.dart';
 import 'message_view.dart';
 import 'report_page.dart';
+import 'theme.dart';
 
 class NoticeDetailPage extends StatefulWidget {
   const NoticeDetailPage({
@@ -22,12 +24,14 @@ class NoticeDetailPage extends StatefulWidget {
     required this.account,
     required this.noticeId,
     required this.openLink,
+    required this.share,
   });
 
   final ApiClient api;
   final AccountController account;
   final String noticeId;
   final OpenLink openLink;
+  final ShareText share;
 
   @override
   State<NoticeDetailPage> createState() => _NoticeDetailPageState();
@@ -80,7 +84,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
     }
   }
 
-  void _openDocument(NoticeDocument document) => Navigator.of(context).push(
+  void _read(NoticeDocument document) => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => DocumentPage(
         api: widget.api,
@@ -91,34 +95,114 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
     ),
   );
 
+  /// Le navigateur du téléphone enregistre le fichier dans « Téléchargements », sans autorisation à demander.
+  void _download(NoticeDocument document) => openNoticeLink(
+    context,
+    widget.openLink,
+    '${widget.api.documentUri(widget.noticeId, document.id)}',
+  );
+
+  /// Le lien partagé est celui de la source officielle.
+  void _share(NoticeDetail notice) => widget.share(
+    [
+      notice.title,
+      notice.organization.label,
+      deadlineSentence(AppLocalizations.of(context), notice.deadline),
+      notice.sourceUrl,
+    ].join('\n'),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final notice = _notice;
     final failure = _failure;
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppLocalizations.of(context).noticeTitle),
+        title: Text(l10n.noticeTitle),
         actions: [
-          if (notice != null)
+          if (notice != null) ...[
+            IconButton(
+              tooltip: l10n.share,
+              onPressed: () => _share(notice),
+              icon: const JkIcon(JkIcons.share, size: 27),
+            ),
             FavoriteButton(account: widget.account, noticeId: notice.id),
+            const SizedBox(width: 6),
+          ],
         ],
       ),
-      body: SafeArea(
-        child: notice != null
-            ? _NoticeBody(
-                notice: notice,
-                campaigns: _campaigns,
-                openLink: widget.openLink,
-                onReport: _report,
-                onDocument: _openDocument,
-              )
-            : failure != null
-            ? FailureView(failure: failure, onRetry: _load)
-            : const Center(child: CircularProgressIndicator()),
-      ),
+      body: notice != null
+          ? _NoticeBody(
+              notice: notice,
+              campaigns: _campaigns,
+              openLink: widget.openLink,
+              onReport: _report,
+              onRead: _read,
+              onDownload: _download,
+            )
+          : failure != null
+          ? FailureView(failure: failure, onRetry: _load)
+          : const Center(child: CircularProgressIndicator()),
+      bottomNavigationBar: notice == null
+          ? null
+          : _ApplyBar(
+              label: notice.applicationUrl == null
+                  ? l10n.openSource
+                  : l10n.apply,
+              onPressed: () => openNoticeLink(
+                context,
+                widget.openLink,
+                notice.applicationUrl ?? notice.sourceUrl,
+              ),
+            ),
     );
   }
 }
+
+/// « Postuler maintenant », toujours à portée du pouce.
+class _ApplyBar extends StatelessWidget {
+  const _ApplyBar({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: JobKibarColors.white,
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+        child: FilledButton(
+          onPressed: onPressed,
+          style: FilledButton.styleFrom(
+            backgroundColor: JobKibarColors.red,
+            minimumSize: const Size(64, 62),
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(16)),
+            ),
+            textStyle: const TextStyle(
+              fontFamily: 'Poppins',
+              fontWeight: FontWeight.w600,
+              fontSize: 18,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
+              const SizedBox(width: 14),
+              const JkIcon(JkIcons.arrowUpRight, size: 28, strokeWidth: 2.4),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+enum _Section { description, documents, contact }
 
 class _NoticeBody extends StatefulWidget {
   const _NoticeBody({
@@ -126,14 +210,16 @@ class _NoticeBody extends StatefulWidget {
     required this.campaigns,
     required this.openLink,
     required this.onReport,
-    required this.onDocument,
+    required this.onRead,
+    required this.onDownload,
   });
 
   final NoticeDetail notice;
   final CampaignFeed campaigns;
   final OpenLink openLink;
   final VoidCallback onReport;
-  final ValueChanged<NoticeDocument> onDocument;
+  final ValueChanged<NoticeDocument> onRead;
+  final ValueChanged<NoticeDocument> onDownload;
 
   @override
   State<_NoticeBody> createState() => _NoticeBodyState();
@@ -142,141 +228,81 @@ class _NoticeBody extends StatefulWidget {
 class _NoticeBodyState extends State<_NoticeBody> {
   /// Choix du lecteur ; sans choix, la traduction s'affiche si elle est dans la langue de l'application.
   bool? _translated;
+  _Section _section = _Section.description;
 
   @override
   Widget build(BuildContext context) {
-    final _NoticeBody(:notice, :openLink, :onReport, :onDocument) = widget;
+    final notice = widget.notice;
     final l10n = AppLocalizations.of(context);
     final translation =
         (_translated ?? notice.isTranslatedInto(l10n.localeName))
         ? notice.translation
         : null;
-    final theme = Theme.of(context);
-    final language = l10n.localeName;
-    // Seules les informations communiquées par la source sont affichées.
-    final facts = <(String, String)>[
-      (l10n.fieldCountry, notice.country.name(language)),
-      if (notice.locality case final value?) (l10n.fieldLocality, value),
-      (l10n.fieldCategory, notice.category.name(language)),
-      if (notice.type case final value?)
-        (l10n.fieldType, noticeTypeLabel(l10n, value)),
-      if (notice.educationLevel case final value?) (l10n.fieldLevel, value),
-      if (notice.positionCount case final value?)
-        (l10n.fieldPositions, '$value'),
-      (l10n.fieldPublished, formatDate(l10n, notice.publicationDate)),
-      (l10n.fieldSource, notice.sourceName),
-    ];
-    final applicationUrl = notice.applicationUrl;
-    void openSource() => openNoticeLink(context, openLink, notice.sourceUrl);
     return ListView(
-      padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          translation?.title ?? notice.title,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            height: 1.25,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(notice.organization.label, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 12),
-        if (notice.translation case final available?) ...[
-          _LanguageNote(
-            text: translation == null
-                ? originalLabel(l10n, notice.language)
-                : translatedLabel(l10n, notice.language),
-            action: translation != null
-                ? l10n.showOriginal
-                : available.language == 'EN'
-                ? l10n.readEnglishTranslation
-                : l10n.readFrenchTranslation,
-            onPressed: () => setState(() => _translated = translation == null),
-          ),
-          const SizedBox(height: 12),
-        ],
-        DeadlineText(notice.deadline),
-        const SizedBox(height: 20),
-        if (applicationUrl != null) ...[
-          FilledButton.icon(
-            onPressed: () => openNoticeLink(context, openLink, applicationUrl),
-            icon: const Icon(Icons.open_in_new),
-            label: Text(l10n.apply),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: openSource,
-            icon: const Icon(Icons.article_outlined),
-            label: Text(l10n.openSource),
-          ),
-        ] else
-          FilledButton.icon(
-            onPressed: openSource,
-            icon: const Icon(Icons.open_in_new),
-            label: Text(l10n.openSource),
-          ),
-        if (notice.documents.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          for (final document in notice.documents)
-            _DocumentTile(
-              document: document,
-              onTap: () => onDocument(document),
+        ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+          child: AspectRatio(
+            aspectRatio: 700 / 270,
+            // Illustration générale : elle ne représente pas l'organisme.
+            child: Image.asset(
+              'assets/images/building.webp',
+              fit: BoxFit.cover,
+              excludeFromSemantics: true,
             ),
-        ],
-        const SizedBox(height: 24),
-        for (final (label, value) in facts) _Fact(label: label, value: value),
-        const SizedBox(height: 8),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            onPressed: onReport,
-            // Aligné sur le texte de la page.
-            style: TextButton.styleFrom(
-              padding: const EdgeInsetsDirectional.only(end: 12),
+          ),
+        ),
+        _Heading(notice: notice, title: translation?.title ?? notice.title),
+        _SectionTabs(
+          labels: [
+            l10n.tabDescription,
+            l10n.tabDocuments(notice.documents.length),
+            l10n.tabContact,
+          ],
+          selected: _section.index,
+          onSelect: (index) =>
+              setState(() => _section = _Section.values[index]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: switch (_section) {
+              _Section.description => _buildDescription(l10n, translation),
+              _Section.documents => _buildDocuments(l10n),
+              _Section.contact => _buildContact(l10n),
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: widget.onReport,
+              // Aligné sur le texte de la page.
+              style: TextButton.styleFrom(
+                foregroundColor: JobKibarColors.muted,
+                padding: const EdgeInsetsDirectional.only(end: 12),
+                minimumSize: const Size(48, 48),
+              ),
+              icon: const JkIcon(JkIcons.flag, size: 20),
+              label: Text(l10n.reportAction),
             ),
-            icon: const Icon(Icons.flag_outlined),
-            label: Text(l10n.reportAction),
           ),
         ),
-        const SizedBox(height: 24),
-        Text(
-          l10n.descriptionTitle,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          translation != null
-              ? translatedLabel(l10n, notice.language)
-              : [
-                  originalLabel(l10n, notice.language),
-                  if (notice.translation == null &&
-                      notice.language.toLowerCase() != l10n.localeName)
-                    l10n.noTranslation,
-                ].join(' '),
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 12),
-        SelectableText(
-          translation?.description ?? notice.description,
-          style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
-        ),
-        const SizedBox(height: 24),
         // Après tout le contenu officiel, dont elle reste ainsi séparée.
         ListenableBuilder(
           listenable: widget.campaigns,
           builder: (context, _) =>
               switch (widget.campaigns.campaigns.firstOrNull) {
                 final campaign? => Padding(
-                  padding: const EdgeInsets.only(bottom: 24),
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
                   child: CampaignCard(
                     key: ValueKey(campaign.id),
                     campaign: campaign,
                     feed: widget.campaigns,
-                    openLink: openLink,
+                    openLink: widget.openLink,
                   ),
                 ),
                 null => const SizedBox.shrink(),
@@ -285,33 +311,438 @@ class _NoticeBodyState extends State<_NoticeBody> {
       ],
     );
   }
+
+  List<Widget> _buildDescription(
+    AppLocalizations l10n,
+    NoticeTranslation? translation,
+  ) {
+    final notice = widget.notice;
+    final theme = Theme.of(context);
+    final language = l10n.localeName;
+    // Seules les informations communiquées par la source sont affichées.
+    final facts = <(String, String)>[
+      if (notice.type case final value?)
+        (l10n.fieldType, noticeTypeLabel(l10n, value)),
+      (l10n.filterDomain, notice.category.name(language)),
+      if (notice.locality case final value?) (l10n.fieldLocality, value),
+      if (notice.educationLevel case final value?) (l10n.fieldLevel, value),
+      if (notice.positionCount case final value?)
+        (l10n.fieldPositions, '$value'),
+      (l10n.fieldSource, notice.sourceName),
+    ];
+    return [
+      if (notice.translation case final available?) ...[
+        _LanguageNote(
+          text: translation == null
+              ? originalLabel(l10n, notice.language)
+              : translatedLabel(l10n, notice.language),
+          action: translation != null
+              ? l10n.showOriginal
+              : available.language == 'EN'
+              ? l10n.readEnglishTranslation
+              : l10n.readFrenchTranslation,
+          onPressed: () => setState(() => _translated = translation == null),
+        ),
+        const SizedBox(height: 14),
+      ] else if (notice.language.toLowerCase() != language) ...[
+        Text(
+          '${originalLabel(l10n, notice.language)} ${l10n.noTranslation}',
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 10),
+      ],
+      SelectableText(
+        translation?.description ?? notice.description,
+        style: theme.textTheme.bodyLarge?.copyWith(height: 1.55),
+      ),
+      if (_mainDocument case final document?) ...[
+        const SizedBox(height: 22),
+        _DownloadButton(
+          label: l10n.downloadNotice(formatFileSize(l10n, document.size)),
+          onPressed: () => widget.onDownload(document),
+        ),
+      ],
+      const SizedBox(height: 26),
+      Semantics(
+        header: true,
+        child: Text(l10n.factsTitle, style: theme.textTheme.titleLarge),
+      ),
+      const SizedBox(height: 6),
+      for (final (label, value) in facts) _Fact(label: label, value: value),
+    ];
+  }
+
+  /// L'avis d'origine ; une simple pièce jointe se télécharge depuis son onglet.
+  NoticeDocument? get _mainDocument => widget.notice.documents
+      .where((document) => document.kind == DocumentKind.original)
+      .firstOrNull;
+
+  List<Widget> _buildDocuments(AppLocalizations l10n) {
+    final documents = widget.notice.documents;
+    return [
+      if (documents.isEmpty) Text(l10n.documentsNone),
+      for (final document in documents)
+        _DocumentTile(
+          document: document,
+          onRead: () => widget.onRead(document),
+          onDownload: () => widget.onDownload(document),
+        ),
+    ];
+  }
+
+  List<Widget> _buildContact(AppLocalizations l10n) {
+    final notice = widget.notice;
+    final applicationUrl = notice.applicationUrl;
+    return [
+      _Fact(label: l10n.filterOrganization, value: notice.organization.label),
+      _Fact(
+        label: l10n.fieldLocality,
+        value: [
+          ?notice.locality,
+          notice.country.name(l10n.localeName),
+        ].join(', '),
+      ),
+      if (applicationUrl != null)
+        _LinkTile(
+          icon: JkIcons.externalLink,
+          title: l10n.applyWebsite,
+          address: applicationUrl,
+          onTap: () => openNoticeLink(context, widget.openLink, applicationUrl),
+        ),
+      _LinkTile(
+        icon: JkIcons.fileText,
+        title: applicationUrl == null ? l10n.fieldSource : l10n.openSource,
+        address: notice.sourceUrl,
+        onTap: () => openNoticeLink(context, widget.openLink, notice.sourceUrl),
+      ),
+      const SizedBox(height: 14),
+      Text(l10n.contactHint, style: Theme.of(context).textTheme.bodySmall),
+    ];
+  }
+}
+
+/// Étiquette, titre et informations principales.
+class _Heading extends StatelessWidget {
+  const _Heading({required this.notice, required this.title});
+
+  final NoticeDetail notice;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final country = notice.country;
+    final (tag, background, foreground) = switch (notice.type) {
+      NoticeType.concours => (
+        l10n.typeConcours,
+        JobKibarColors.contest,
+        JobKibarColors.white,
+      ),
+      NoticeType.stage => (
+        l10n.typeStage,
+        JobKibarColors.gold,
+        JobKibarColors.ink,
+      ),
+      NoticeType.bourse => (
+        l10n.typeBourse,
+        JobKibarColors.primary,
+        JobKibarColors.white,
+      ),
+      _ => (l10n.tagRecruitment, JobKibarColors.red, JobKibarColors.white),
+    };
+    final urgent = isUrgent(notice.deadline);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 17, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  tag,
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: foreground,
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const JkIcon(
+                    JkIcons.check,
+                    filled: true,
+                    size: 25,
+                    color: Color(0xFF0E9A2E),
+                  ),
+                  const SizedBox(width: 9),
+                  Flexible(
+                    child: Text(
+                      l10n.noticeVerified,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        color: JobKibarColors.verified,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 13),
+          Semantics(
+            header: true,
+            child: Text(title, style: theme.textTheme.headlineSmall),
+          ),
+          const SizedBox(height: 10),
+          _InfoRow(
+            leading: const JkIcon(JkIcons.bank, size: 24),
+            text: notice.organization.label,
+          ),
+          _InfoRow(
+            leading: CountryFlag(country.code),
+            text: country.name(l10n.localeName),
+          ),
+          _InfoRow(
+            leading: CountryFlag(country.code),
+            text: l10n.publishedOn(formatDate(l10n, notice.publicationDate)),
+          ),
+          _InfoRow(
+            leading: JkIcon(
+              JkIcons.calendar,
+              size: 24,
+              color: urgent ? JobKibarColors.red : JobKibarColors.ink,
+            ),
+            text: deadlineSentence(l10n, notice.deadline),
+            color: urgent ? JobKibarColors.red : JobKibarColors.ink,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.leading,
+    required this.text,
+    this.color = JobKibarColors.ink,
+  });
+
+  final Widget leading;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        const SizedBox(width: 6),
+        SizedBox(width: 26, child: Center(child: leading)),
+        const SizedBox(width: 17),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: 15.5, height: 1.3, color: color),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _SectionTabs extends StatelessWidget {
+  const _SectionTabs({
+    required this.labels,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: const Color(0xFFFAFAFA),
+    child: DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border.symmetric(
+          horizontal: BorderSide(color: JobKibarColors.line),
+        ),
+      ),
+      child: Row(
+        children: [
+          for (final (index, label) in labels.indexed)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: index == selected,
+                child: InkWell(
+                  onTap: () => onSelect(index),
+                  child: Container(
+                    height: 64,
+                    alignment: Alignment.center,
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          width: 5,
+                          color: index == selected
+                              ? JobKibarColors.red
+                              : Colors.transparent,
+                        ),
+                      ),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 16,
+                          fontWeight: index == selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: index == selected
+                              ? JobKibarColors.red
+                              : JobKibarColors.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _DownloadButton extends StatelessWidget {
+  const _DownloadButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: onPressed,
+    style: OutlinedButton.styleFrom(
+      foregroundColor: JobKibarColors.ink,
+      minimumSize: const Size(64, 66),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+      ),
+      side: const BorderSide(color: Color(0xFF14853F), width: 1.3),
+    ),
+    child: Row(
+      children: [
+        const _PdfBadge(),
+        const SizedBox(width: 20),
+        Expanded(child: Text(label)),
+      ],
+    ),
+  );
+}
+
+class _PdfBadge extends StatelessWidget {
+  const _PdfBadge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 34,
+    height: 38,
+    alignment: Alignment.center,
+    decoration: const BoxDecoration(
+      color: Color(0xFFEE1C1F),
+      borderRadius: BorderRadius.all(Radius.circular(7)),
+    ),
+    child: const JkIcon(JkIcons.filePdf, size: 28, color: JobKibarColors.white),
+  );
 }
 
 class _DocumentTile extends StatelessWidget {
-  const _DocumentTile({required this.document, required this.onTap});
+  const _DocumentTile({
+    required this.document,
+    required this.onRead,
+    required this.onDownload,
+  });
 
   final NoticeDocument document;
-  final VoidCallback onTap;
+  final VoidCallback onRead;
+  final VoidCallback onDownload;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Card.outlined(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
-        onTap: onTap,
-        leading: const Icon(Icons.picture_as_pdf_outlined),
+        onTap: onRead,
+        contentPadding: const EdgeInsetsDirectional.only(start: 14, end: 4),
+        leading: const _PdfBadge(),
         title: Text(documentKindLabel(l10n, document.kind)),
         subtitle: Text(
           '${document.fileName} · ${formatFileSize(l10n, document.size)}',
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: IconButton(
+          tooltip: l10n.documentDownload,
+          onPressed: onDownload,
+          icon: const JkIcon(JkIcons.download),
+        ),
       ),
     );
   }
+}
+
+class _LinkTile extends StatelessWidget {
+  const _LinkTile({
+    required this.icon,
+    required this.title,
+    required this.address,
+    required this.onTap,
+  });
+
+  final JkIconData icon;
+  final String title;
+  final String address;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: JkIcon(icon, color: JobKibarColors.primary),
+    title: Text(title),
+    // Le nom du site dit où mène le lien.
+    subtitle: Text(Uri.tryParse(address)?.host ?? address),
+    trailing: const JkIcon(JkIcons.chevronRight),
+    onTap: onTap,
+  );
 }
 
 /// Dit si le texte affiché est l'original ou sa traduction, et permet de passer de l'un à l'autre.
@@ -327,30 +758,28 @@ class _LanguageNote extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
-      decoration: BoxDecoration(
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(text, style: theme.textTheme.bodyMedium),
-          TextButton.icon(
-            onPressed: onPressed,
-            style: TextButton.styleFrom(
-              padding: const EdgeInsetsDirectional.only(end: 12),
-            ),
-            icon: const Icon(Icons.translate),
-            label: Text(action),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
+    decoration: BoxDecoration(
+      color: JobKibarColors.primarySoft,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(text, style: Theme.of(context).textTheme.bodyMedium),
+        TextButton.icon(
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            padding: const EdgeInsetsDirectional.only(end: 12),
+            minimumSize: const Size(48, 48),
           ),
-        ],
-      ),
-    );
-  }
+          icon: const JkIcon(JkIcons.language, size: 20),
+          label: Text(action),
+        ),
+      ],
+    ),
+  );
 }
 
 class _Fact extends StatelessWidget {
@@ -364,11 +793,9 @@ class _Fact extends StatelessWidget {
     final theme = Theme.of(context);
     return MergeSemantics(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: theme.colorScheme.outlineVariant),
-          ),
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: JobKibarColors.line)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -378,7 +805,7 @@ class _Fact extends StatelessWidget {
               child: Text(
                 label,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: JobKibarColors.muted,
                 ),
               ),
             ),

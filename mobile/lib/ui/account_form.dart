@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/api_client.dart';
 import '../l10n/app_localizations.dart';
+import 'brand/icons.dart';
 import 'message_view.dart';
 
 /// Formulaire de compte : explication, champs, erreur et bouton d'envoi.
@@ -117,6 +118,33 @@ class AccountFormState extends State<AccountForm> {
   }
 }
 
+/// Prénom facultatif.
+class NameField extends StatelessWidget {
+  const NameField({super.key, required this.controller, this.onSubmitted});
+
+  final TextEditingController controller;
+  final VoidCallback? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final onSubmitted = this.onSubmitted;
+    return TextFormField(
+      controller: controller,
+      maxLength: 60,
+      textCapitalization: TextCapitalization.words,
+      textInputAction: onSubmitted == null
+          ? TextInputAction.next
+          : TextInputAction.done,
+      onFieldSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
+      autofillHints: const [AutofillHints.givenName],
+      decoration: InputDecoration(
+        labelText: AppLocalizations.of(context).nameLabel,
+        counterText: '',
+      ),
+    );
+  }
+}
+
 class EmailField extends StatelessWidget {
   const EmailField({super.key, required this.controller, this.onSubmitted});
 
@@ -224,11 +252,7 @@ class _PasswordFieldState extends State<PasswordField> {
         errorMaxLines: 4,
         suffixIcon: IconButton(
           tooltip: _visible ? l10n.passwordHide : l10n.passwordShow,
-          icon: Icon(
-            _visible
-                ? Icons.visibility_off_outlined
-                : Icons.visibility_outlined,
-          ),
+          icon: JkIcon(_visible ? JkIcons.eyeOff : JkIcons.eye),
           onPressed: () => setState(() => _visible = !_visible),
         ),
       ),

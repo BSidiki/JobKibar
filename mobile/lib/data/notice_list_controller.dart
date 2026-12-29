@@ -33,10 +33,10 @@ class NoticeListController extends ChangeNotifier {
 
   bool get hasNext => _hasNext;
 
-  Set<String> get selectedCountries =>
-      query.countries ?? {for (final country in countries) country.code};
+  /// Vrai une fois la première recherche lancée.
+  bool get started => _request > 0;
 
-  Future<void> start() => Future.wait([loadReferences(), refresh()]);
+  Future<void> start() => refresh();
 
   Future<void> loadReferences() => Future.wait([
     if (countries.isEmpty)
@@ -63,24 +63,15 @@ class NoticeListController extends ChangeNotifier {
     _change(keywords: trimmed);
   }
 
-  /// Renvoie `false` si le pays est le dernier choisi : la liste serait vide sans raison visible.
-  bool toggleCountry(String code) {
-    final selected = {...selectedCountries};
-    if (!selected.remove(code)) selected.add(code);
-    if (selected.isEmpty) return false;
-    final all = countries.every((country) => selected.contains(country.code));
-    _start(
-      NoticeQuery(
-        keywords: query.keywords,
-        countries: all ? null : selected,
-        filters: query.filters,
-        sort: query.sort,
-      ),
-    );
-    return true;
-  }
-
-  void applyFilters(NoticeFilters filters) => _change(filters: filters);
+  /// [countries] : `null`, tous les pays.
+  void applyFilters(Set<String>? countries, NoticeFilters filters) => _start(
+    NoticeQuery(
+      keywords: query.keywords,
+      countries: countries,
+      filters: filters,
+      sort: query.sort,
+    ),
+  );
 
   void sortBy(NoticeSort sort) {
     if (sort != query.sort) _change(sort: sort);
@@ -98,18 +89,24 @@ class NoticeListController extends ChangeNotifier {
 
   void reset() => _start(NoticeQuery(sort: query.sort));
 
-  void _change({String? keywords, NoticeFilters? filters, NoticeSort? sort}) =>
-      _start(
-        NoticeQuery(
-          keywords: keywords ?? query.keywords,
-          countries: query.countries,
-          filters: filters ?? query.filters,
-          sort: sort ?? query.sort,
-        ),
-      );
+  void _change({String? keywords, NoticeSort? sort}) => _start(
+    NoticeQuery(
+      keywords: keywords ?? query.keywords,
+      countries: query.countries,
+      filters: query.filters,
+      sort: sort ?? query.sort,
+    ),
+  );
 
   void _start(NoticeQuery next) {
-    query = next;
+    // Sans mots-clés, la pertinence n'a plus de sens.
+    query = next.sort == NoticeSort.relevance && next.keywords.isEmpty
+        ? NoticeQuery(
+            keywords: next.keywords,
+            countries: next.countries,
+            filters: next.filters,
+          )
+        : next;
     notices = const [];
     total = 0;
     _hasNext = false;
@@ -125,7 +122,7 @@ class NoticeListController extends ChangeNotifier {
     moreFailure = null;
     _notify();
     if (countries.isEmpty || categories.isEmpty) {
-      if (request > 1) loadReferences();
+      loadReferences();
     }
     try {
       final result = await _api.notices(query);

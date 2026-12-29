@@ -6,6 +6,7 @@ import 'package:jobkibar/data/notice_query.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_api.dart';
+import 'screen.dart';
 
 const _email = 'awa@exemple.test';
 const _password = 'motdepas';
@@ -33,6 +34,7 @@ void main() {
       filters: NoticeFilters(
         categories: const {'SANTE_SOCIAL'},
         types: const {NoticeType.cdd},
+        sectors: const {OrganizationSector.ngo},
         organization: const Organization(id: 'org-1', name: 'Clinique'),
         educationLevel: 'Licence',
         locality: 'Bamako',
@@ -63,11 +65,13 @@ void main() {
 
   group('écrans', () {
     Future<void> pumpApp(WidgetTester tester, {String language = 'fr'}) async {
+      usePhone(tester);
       await tester.pumpWidget(
         JobKibarApp(
           api: api.client,
           sessionStore: store,
           initialLanguage: language,
+          share: (_) async {},
           openLink: (_) async => true,
         ),
       );
@@ -89,26 +93,58 @@ void main() {
     }
 
     Future<void> search(WidgetTester tester, String keywords) async {
+      await tap(tester, find.text('Accueil'));
       await tester.enterText(find.byType(TextField).first, keywords);
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
     }
 
+    testWidgets('la cloche compte les nouveautés jusqu’à leur ouverture', (
+      tester,
+    ) async {
+      await signIn();
+      api
+        ..unseenNews = 3
+        ..newsCount = 7;
+      await pumpApp(tester);
+      expect(find.byTooltip('Alertes : 3 nouvelles offres'), findsOneWidget);
+      await tap(tester, find.byTooltip('Alertes : 3 nouvelles offres'));
+      expect(find.text('Nouvelles offres pour vous'), findsOneWidget);
+      expect(find.text('Avis numéro 0'), findsOneWidget);
+      expect(api.unseenNews, 0);
+      await tester.scrollUntilVisible(
+        find.text('Voir tout'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tap(tester, find.text('Voir tout'));
+      await tester.scrollUntilVisible(
+        find.text('Avis numéro 6'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tap(tester, find.text('Accueil'));
+      expect(find.byTooltip('Alertes'), findsOneWidget);
+    });
+
     testWidgets('sans critère, rien n’est à enregistrer', (tester) async {
       await pumpApp(tester);
-      expect(find.text('Enregistrer la recherche'), findsNothing);
+      expect(find.text('Créer une alerte'), findsNothing);
       await search(tester, 'infirmier');
-      expect(find.text('Enregistrer la recherche'), findsOneWidget);
+      expect(find.text('Créer une alerte'), findsOneWidget);
     });
 
     testWidgets(
       'créer un compte, enregistrer, vérifier l’adresse, puis relancer',
       (tester) async {
         await pumpApp(tester);
-        await tap(tester, find.text('Niger'));
         await search(tester, 'infirmier');
-        await tap(tester, find.text('Enregistrer la recherche'));
-        await fill(tester, [_email, _password]);
+        await tap(tester, find.byTooltip('Filtres de recherche'));
+        await tap(tester, find.text('BF'));
+        await tap(tester, find.text('ML'));
+        await tap(tester, find.text('Appliquer les filtres'));
+        await tap(tester, find.text('Créer une alerte'));
+        await fill(tester, ['', _email, _password]);
         await tap(tester, find.text('Créer mon compte'));
 
         const criteria = 'infirmier · Burkina Faso · Mali';
@@ -132,13 +168,13 @@ void main() {
         );
         expect(find.textContaining('pour recevoir vos alertes'), findsNothing);
 
-        await tap(tester, find.byType(BackButton));
-        await tap(tester, find.byTooltip('Effacer la recherche'));
-        await tap(tester, find.text('Niger'));
+        await tap(tester, find.text('Accueil'));
+        await tap(tester, find.text('Voir tout'));
         expect(api.lastSearch, isNot(contains('q')));
         expect(api.lastSearch, isNot(contains('country')));
-        await tap(tester, find.text('Mes recherches'));
+        await tap(tester, find.text('Alertes'));
         await tap(tester, find.text('Soins'));
+        expect(find.text('3 offres trouvées'), findsOneWidget);
         expect(api.lastSearch['q'], ['infirmier']);
         expect(api.lastSearch['country'], ['BF', 'ML']);
         expect(find.text('infirmier'), findsOneWidget);
@@ -156,7 +192,7 @@ void main() {
         language: 'fr',
       );
       await pumpApp(tester, language: 'en');
-      await tap(tester, find.text('My searches'));
+      await tap(tester, find.text('Alerts'));
       final alert = find.byType(Switch);
       await tap(tester, alert);
       expect(api.searches.single['alertEnabled'], isFalse);
@@ -189,7 +225,7 @@ void main() {
         language: 'fr',
       );
       await pumpApp(tester);
-      await tap(tester, find.text('Mes recherches'));
+      await tap(tester, find.text('Alertes'));
       api.searches.clear();
       await tap(tester, find.byType(Switch));
       expect(find.text('Aucune recherche enregistrée'), findsOneWidget);
@@ -209,7 +245,7 @@ void main() {
       }
       await pumpApp(tester);
       await search(tester, 'chauffeur');
-      await tap(tester, find.text('Enregistrer la recherche'));
+      await tap(tester, find.text('Créer une alerte'));
       await tap(tester, find.widgetWithText(FilledButton, 'Enregistrer'));
       expect(
         find.textContaining('nombre maximal de recherches'),
@@ -228,9 +264,14 @@ void main() {
       await signIn();
       await pumpApp(tester);
       await search(tester, 'infirmier diplômé d’État expérimenté');
-      await tap(tester, find.text('Enregistrer la recherche'));
+      await tap(tester, find.text('Créer une alerte'));
       await tap(tester, find.widgetWithText(FilledButton, 'Enregistrer'));
       expect(find.text('Vérifier mon adresse'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byTooltip('Supprimer'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tap(tester, find.byTooltip('Supprimer'));
       expect(find.byType(AlertDialog), findsOneWidget);
     });

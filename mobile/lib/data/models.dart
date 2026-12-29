@@ -40,15 +40,55 @@ enum NoticeType {
   cdd('CDD'),
   stage('STAGE'),
   concours('CONCOURS'),
-  consultance('CONSULTANCE');
+  consultance('CONSULTANCE'),
+  bourse('BOURSE');
 
   const NoticeType(this.code);
 
   final String code;
 
+  /// Types réunis sous « Emplois ».
+  static const jobs = {cdi, cdd, consultance};
+
   /// Un type ajouté plus tard au serveur est ignoré par une ancienne version de l'application.
   static NoticeType? fromCode(Object? code) =>
       values.where((type) => type.code == code).firstOrNull;
+}
+
+/// Secteur d'activité de l'organisme.
+enum OrganizationSector {
+  administration('ADMINISTRATION'),
+  publicCompany('ENTREPRISE_PUBLIQUE'),
+  privateCompany('ENTREPRISE_PRIVEE'),
+  ngo('ONG'),
+  international('ORGANISATION_INTERNATIONALE');
+
+  const OrganizationSector(this.code);
+
+  final String code;
+
+  static OrganizationSector? fromCode(Object? code) =>
+      values.where((sector) => sector.code == code).firstOrNull;
+}
+
+/// Niveaux proposés pour filtrer. Le serveur les reconnaît sous leurs écritures courantes ; le niveau d'un avis reste
+/// le texte de sa source.
+enum EducationLevel {
+  cep('CEP'),
+  bepc('BEPC'),
+  capBep('CAP_BEP'),
+  bac('BAC'),
+  bac2('BAC2'),
+  licence('LICENCE'),
+  master('MASTER'),
+  doctorat('DOCTORAT');
+
+  const EducationLevel(this.code);
+
+  final String code;
+
+  static EducationLevel? fromCode(String code) =>
+      values.where((level) => level.code == code).firstOrNull;
 }
 
 /// Ce qui est incorrect dans un avis, selon le visiteur.
@@ -202,6 +242,20 @@ class Favorite {
   final NoticeSummary? notice;
 }
 
+/// Nouveaux avis qui répondent aux alertes d'un candidat.
+class CandidateNews {
+  CandidateNews.fromJson(Json json)
+    : unseen = json['unseen'] as int,
+      notices = [
+        for (final item in json['notices'] as List)
+          NoticeSummary.fromJson(item as Json),
+      ];
+
+  /// Parus depuis la dernière ouverture des alertes.
+  final int unseen;
+  final List<NoticeSummary> notices;
+}
+
 /// Jetons remis à la connexion et à chaque renouvellement.
 class SessionTokens {
   SessionTokens.fromJson(Json json)
@@ -209,6 +263,7 @@ class SessionTokens {
       refreshToken = json['refreshToken'] as String,
       lifetime = Duration(seconds: json['expiresIn'] as int),
       email = (json['user'] as Json)['email'] as String,
+      name = (json['user'] as Json)['fullName'] as String?,
       emailVerified = (json['user'] as Json)['emailVerified'] as bool? ?? false;
 
   final String accessToken;
@@ -217,6 +272,9 @@ class SessionTokens {
   /// Durée du jeton d'accès.
   final Duration lifetime;
   final String email;
+
+  /// Prénom, si la personne l'a donné.
+  final String? name;
   final bool emailVerified;
 }
 

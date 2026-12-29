@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/api_client.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
+import 'brand/icons.dart';
 import 'message_view.dart';
 
 /// Choix d'un organisme par recherche sur le serveur : la liste peut devenir longue.
@@ -75,7 +76,11 @@ class _OrganizationPickerPageState extends State<OrganizationPickerPage> {
                 decoration: InputDecoration(
                   hintText: l10n.organizationSearch,
                   counterText: '',
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: JkIcon(JkIcons.search),
+                  ),
                 ),
               ),
             ),
@@ -95,7 +100,7 @@ class _OrganizationPickerPageState extends State<OrganizationPickerPage> {
       return const Center(child: CircularProgressIndicator());
     }
     if (result.content.isEmpty) {
-      return MessageView(icon: Icons.search_off, text: l10n.organizationNone);
+      return MessageView(icon: JkIcons.searchOff, text: l10n.organizationNone);
     }
     return ListView(
       children: [

@@ -23,6 +23,10 @@ class SavedSearch {
         filters: NoticeFilters(
           categories: _codes(json['category']),
           types: _codes(json['type']).map(NoticeType.fromCode).nonNulls.toSet(),
+          sectors: _codes(json['sector'] ?? const <Object>[])
+              .map(OrganizationSector.fromCode)
+              .nonNulls
+              .toSet(),
           organization: switch (json['organization']) {
             final Json value => Organization.fromJson(value),
             _ => null,

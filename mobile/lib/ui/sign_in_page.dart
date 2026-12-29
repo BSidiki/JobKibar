@@ -7,24 +7,28 @@ import '../l10n/app_localizations.dart';
 import 'account_form.dart';
 import 'email_code_pages.dart';
 
-/// Ouvre l'inscription ; renvoie `true` une fois la personne connectée.
+/// Ouvre l'inscription, ou la connexion si [registering] est faux ; renvoie `true` une fois la personne connectée.
 Future<bool> askToSignIn(
   BuildContext context,
-  AccountController account,
-) async =>
+  AccountController account, {
+  bool registering = true,
+}) async =>
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) => SignInPage(account: account),
+        builder: (_) => SignInPage(account: account, registering: registering),
       ),
     ) ??
     false;
 
 /// Inscription ou connexion d'un candidat. Se ferme avec `true` en cas de succès.
 class SignInPage extends StatefulWidget {
-  const SignInPage({super.key, required this.account});
+  const SignInPage({super.key, required this.account, this.registering = true});
 
   final AccountController account;
+
+  /// Mode affiché en premier ; la personne peut en changer.
+  final bool registering;
 
   @override
   State<SignInPage> createState() => _SignInPageState();
@@ -34,19 +38,26 @@ class _SignInPageState extends State<SignInPage> {
   final _form = GlobalKey<AccountFormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _registering = true;
+  final _name = TextEditingController();
+  late bool _registering = widget.registering;
 
   @override
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _name.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     final email = _email.text.trim();
+    final name = _name.text.trim();
     await (_registering
-        ? widget.account.register(email, _password.text)
+        ? widget.account.register(
+            email,
+            _password.text,
+            name: name.isEmpty ? null : name,
+          )
         : widget.account.signIn(email, _password.text));
     TextInput.finishAutofillContext();
     if (mounted) Navigator.of(context).pop(true);
@@ -84,6 +95,7 @@ class _SignInPageState extends State<SignInPage> {
             _ => null,
           },
           fields: [
+            if (_registering) NameField(controller: _name),
             EmailField(controller: _email),
             PasswordField(
               // Le message d'erreur d'un mode ne doit pas rester dans l'autre.

@@ -183,7 +183,7 @@ class NoticeDocumentIT extends IntegrationTest {
         entityManager.flush();
         jdbc.update("""
                 update recruitment_notice set status = ?, published_at = now(), validated_at = now(),
-                    validated_by = (select id from app_user limit 1) where id = ?
+                    validated_by = (select id from app_user where account_type = 'ADMIN' limit 1) where id = ?
                 """, status, UUID.fromString(noticeId));
         entityManager.clear();
     }

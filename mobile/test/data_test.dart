@@ -192,26 +192,18 @@ void main() {
       },
     );
 
-    test(
-      'le dernier pays ne se retire pas ; tous choisis, aucun filtre',
-      () async {
-        final api = FakeApi();
-        final list = NoticeListController(api.client);
-        await list.start();
-        expect(list.selectedCountries, {'BF', 'ML', 'NE'});
-        expect(list.toggleCountry('BF'), isTrue);
-        expect(list.toggleCountry('NE'), isTrue);
-        await pumpEventQueue();
-        expect(api.lastSearch['country'], ['ML']);
-        expect(list.toggleCountry('ML'), isFalse);
-        expect(list.selectedCountries, {'ML'});
-        list.toggleCountry('BF');
-        list.toggleCountry('NE');
-        await pumpEventQueue();
-        expect(list.query.countries, isNull);
-        expect(api.lastSearch.containsKey('country'), isFalse);
-      },
-    );
+    test('la pertinence disparaît avec les mots-clés', () async {
+      final api = FakeApi();
+      final list = NoticeListController(api.client);
+      list
+        ..search('infirmier')
+        ..sortBy(NoticeSort.relevance);
+      await pumpEventQueue();
+      expect(api.lastSearch['sort'], ['relevance']);
+      list.search('');
+      await pumpEventQueue();
+      expect(api.lastSearch['sort'], ['publishedAt,desc']);
+    });
   });
 
   test('un document : progression, puis contenu exact ou échec', () async {

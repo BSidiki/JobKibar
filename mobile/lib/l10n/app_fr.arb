@@ -1,23 +1,12 @@
 {
   "@@locale": "fr",
-  "searchHint": "Métier, organisme, ville…",
+  "searchHint": "Rechercher un emploi, un concours…",
   "clearSearch": "Effacer la recherche",
   "changeLanguage": "English",
-  "countriesLabel": "Pays",
-  "keepOneCountry": "Gardez au moins un pays.",
-  "filters": "Filtres",
-  "filtersWithCount": "Filtres ({count})",
-  "@filtersWithCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "sortBy": "Trier",
-  "sortRecent": "Plus récents",
+  "filters": "Filtres de recherche",
+  "sortRecent": "Plus récentes",
   "sortDeadline": "Date limite proche",
-  "resultCount": "{count, plural, =0{Aucun avis} =1{1 avis} other{{formatted} avis}}",
+  "resultCount": "{count, plural, =0{Aucune offre} =1{1 offre trouvée} other{{formatted} offres trouvées}}",
   "@resultCount": {
     "placeholders": {
       "count": {
@@ -63,14 +52,11 @@
   "typeStage": "Stage",
   "typeConcours": "Concours",
   "typeConsultance": "Consultance",
-  "noticeTitle": "Avis",
-  "fieldCountry": "Pays",
+  "noticeTitle": "Détail de l’offre",
   "fieldLocality": "Lieu",
-  "fieldCategory": "Catégorie",
   "fieldType": "Type",
   "fieldLevel": "Niveau demandé",
   "fieldPositions": "Nombre de postes",
-  "fieldPublished": "Date de publication",
   "fieldSource": "Source",
   "originalFrench": "Texte d’origine, en français.",
   "originalEnglish": "Texte d’origine, en anglais.",
@@ -82,8 +68,7 @@
   "showOriginal": "Voir le texte d’origine",
   "readFrenchTranslation": "Lire la traduction en français",
   "readEnglishTranslation": "Lire la traduction en anglais",
-  "descriptionTitle": "Texte de l’avis",
-  "apply": "Postuler sur le site",
+  "apply": "Postuler maintenant",
   "openSource": "Voir l’avis d’origine",
   "linkFailed": "Impossible d’ouvrir ce lien sur ce téléphone.",
   "documentOriginal": "Avis d’origine (PDF)",
@@ -125,23 +110,15 @@
   "reportSend": "Envoyer le signalement",
   "reportSent": "Merci. Votre signalement a été transmis à JobKibar.",
   "reportAlreadyKnown": "Cet avis a déjà été signalé plusieurs fois. JobKibar doit le vérifier.",
-  "filterCategory": "Catégorie",
-  "filterType": "Type d’avis",
+  "filterType": "Type d’opportunité",
   "filterOrganization": "Organisme",
   "anyOrganization": "Tous les organismes",
   "removeOrganization": "Retirer cet organisme",
   "filterLevel": "Niveau d’études",
-  "filterLevelHint": "Par exemple : BEPC, Licence",
   "filterLocality": "Ville ou localité",
   "filterDeadline": "Date limite",
   "filterPublished": "Date de publication",
-  "dateFrom": "À partir du",
-  "dateTo": "Jusqu’au",
-  "dateAny": "Indifférent",
   "clearDate": "Effacer la date",
-  "dateOrderError": "La date de fin précède la date de début.",
-  "clearFilters": "Effacer",
-  "showResults": "Voir les avis",
   "referencesFailed": "Les catégories n’ont pas pu être chargées.",
   "organizationSearch": "Nom ou sigle",
   "organizationNone": "Aucun organisme trouvé.",
@@ -151,12 +128,11 @@
   "favoriteAdd": "Ajouter aux favoris",
   "favoriteRemove": "Retirer des favoris",
   "favoritesNone": "Aucun favori",
-  "favoritesNoneHint": "Touchez le marque-page d’un avis pour le retrouver ici.",
+  "favoritesNoneHint": "Touchez le cœur d’une offre pour la retrouver ici.",
   "favoritesFull": "Vous avez atteint 200 favoris. Retirez-en pour en ajouter un autre.",
   "favoriteExpired": "Offre expirée",
   "favoriteWithdrawn": "Cet avis a été retiré par JobKibar.",
   "searches": "Mes recherches",
-  "searchSave": "Enregistrer la recherche",
   "searchSaveAction": "Enregistrer",
   "searchName": "Nom de la recherche",
   "searchNameMissing": "Donnez un nom à cette recherche.",
@@ -166,7 +142,7 @@
   "searchAlertShort": "Alerte par e-mail",
   "searchAlertUnverified": "Vérifiez votre adresse e-mail pour recevoir vos alertes.",
   "searchesNone": "Aucune recherche enregistrée",
-  "searchesNoneHint": "Lancez une recherche, puis touchez « Enregistrer la recherche ».",
+  "searchesNoneHint": "Lancez une recherche dans les offres, puis touchez « Créer une alerte ».",
   "searchesFull": "Vous avez atteint votre nombre maximal de recherches enregistrées. Supprimez-en une pour en ajouter une autre.",
   "searchDelete": "Supprimer",
   "searchDeleteQuestion": "Supprimer cette recherche ?",
@@ -255,5 +231,150 @@
   "premiumFree": "La consultation des avis, la recherche et les documents restent gratuits pour tous.",
   "adLabel": "Publicité",
   "adMore": "En savoir plus",
-  "configurationError": "Adresse de l’API absente ou invalide. L’application doit être construite avec JOBKIBAR_API_URL."
+  "configurationError": "Adresse de l’API absente ou invalide. L’application doit être construite avec JOBKIBAR_API_URL.",
+  "tagline": "L’emploi et les opportunités à portée de main.",
+  "welcomeTitle": "Trouvez facilement les meilleures opportunités",
+  "welcomeText": "Emplois, concours, recrutements et stages dans l’espace AES.",
+  "welcomeStart": "Commencer",
+  "tabHome": "Accueil",
+  "tabNotices": "Offres",
+  "tabFavorites": "Favoris",
+  "tabAlerts": "Alertes",
+  "tabProfile": "Profil",
+  "menu": "Menu",
+  "greeting": "Bonjour ! 👋",
+  "greetingName": "Bonjour {name} ! 👋",
+  "@greetingName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeIntro": "Explorez les offres d’emploi et de recrutement dans l’espace AES.",
+  "searchAction": "Rechercher",
+  "tileJobs": "Emplois",
+  "tileContests": "Concours",
+  "tileInternships": "Stages",
+  "tileScholarships": "Bourses",
+  "recentNotices": "Offres récentes",
+  "seeAll": "Voir tout",
+  "noticesTitle": "Offres d’emploi",
+  "sortRelevance": "Plus pertinentes",
+  "filtersReset": "Réinitialiser",
+  "filtersApply": "Appliquer les filtres",
+  "filterAll": "Tous",
+  "filterSector": "Secteur d’activité",
+  "anySector": "Tous les secteurs",
+  "anyType": "Tous les types",
+  "anyLevel": "Tous les niveaux",
+  "filterDomain": "Domaine",
+  "anyDomain": "Tous les domaines",
+  "anyDate": "Toutes les dates",
+  "dateToday": "Aujourd’hui",
+  "dateWeek": "7 derniers jours",
+  "dateMonth": "30 derniers jours",
+  "dateChoose": "Choisir une période…",
+  "dateSince": "Depuis le {date}",
+  "@dateSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dateUntil": "Jusqu’au {date}",
+  "@dateUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dateBetween": "Du {from} au {to}",
+  "@dateBetween": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "verifiedOnly": "Offres vérifiées uniquement",
+  "verifiedAlways": "JobKibar vérifie chaque offre auprès de sa source avant de la publier. Ce filtre reste donc toujours actif.",
+  "moreCriteria": "Autres critères",
+  "validate": "Valider",
+  "levelCep": "CEP",
+  "levelBepc": "BEPC",
+  "levelCapBep": "CAP, BEP",
+  "levelBac": "Baccalauréat",
+  "levelBac2": "BTS, DUT (Bac +2)",
+  "levelLicence": "Licence (Bac +3)",
+  "levelMaster": "Master (Bac +5)",
+  "levelDoctorat": "Doctorat",
+  "sectorAdministration": "Administration",
+  "sectorPublicCompany": "Entreprise publique",
+  "sectorPrivateCompany": "Entreprise privée",
+  "sectorNgo": "ONG et associations",
+  "sectorInternational": "Organisation internationale",
+  "typeBourse": "Bourse",
+  "tagRecruitment": "Recrutement",
+  "deadlineNone": "Non communiquée",
+  "noticeVerified": "Offre vérifiée",
+  "share": "Partager",
+  "publishedOn": "Publié le : {date}",
+  "@publishedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "tabDescription": "Description",
+  "tabDocuments": "Pièces ({count})",
+  "@tabDocuments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tabContact": "Contact",
+  "documentsNone": "Aucune pièce n’est jointe à cette offre.",
+  "downloadNotice": "Télécharger l’avis ({size})",
+  "@downloadNotice": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "applyWebsite": "Postuler en ligne",
+  "contactHint": "Les adresses et numéros à utiliser pour postuler, s’ils existent, figurent dans la description ou les pièces de l’offre.",
+  "factsTitle": "Informations",
+  "alertCreate": "Créer une alerte",
+  "alertsNews": "Nouvelles offres pour vous",
+  "alertsNewsNone": "Aucune nouvelle offre pour vos alertes.",
+  "alertsUnseen": "{count, plural, =1{1 nouvelle offre} other{{count} nouvelles offres}}",
+  "@alertsUnseen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsGuest": "Créez un compte gratuit pour enregistrer vos recherches et recevoir les nouvelles offres.",
+  "favoritesGuest": "Créez un compte gratuit pour garder vos offres favorites.",
+  "profileGuest": "Créez un compte gratuit pour garder vos favoris et recevoir des alertes. La consultation reste libre.",
+  "nameLabel": "Prénom (facultatif)",
+  "nameEdit": "Mon prénom",
+  "nameInfo": "Il sert seulement à vous saluer à l’accueil. Laissez vide pour l’effacer.",
+  "nameSave": "Enregistrer",
+  "nameSaved": "Prénom enregistré.",
+  "languageLabel": "Langue",
+  "languageName": "Français",
+  "adBadge": "Pub",
+  "filterCountry": "Pays"
 }

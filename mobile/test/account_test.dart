@@ -9,6 +9,7 @@ import 'package:jobkibar/data/api_client.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_api.dart';
+import 'screen.dart';
 
 const _email = 'awa@exemple.test';
 const _password = 'motdepas';
@@ -191,11 +192,13 @@ void main() {
 
   group('écrans', () {
     Future<void> pumpApp(WidgetTester tester, {String language = 'fr'}) async {
+      usePhone(tester);
       await tester.pumpWidget(
         JobKibarApp(
           api: api.client,
           sessionStore: store,
           initialLanguage: language,
+          share: (_) async {},
           openLink: (_) async => true,
         ),
       );
@@ -226,7 +229,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      expect(find.text('3 avis'), findsOneWidget);
+      expect(find.text('Avis numéro 0'), findsOneWidget);
       expect(
         api.requests.every((uri) => uri.path.contains('/public/')),
         isTrue,
@@ -242,21 +245,43 @@ void main() {
       await tap(tester, find.text('Créer mon compte'));
       expect(find.text('Saisissez une adresse e-mail valide.'), findsOneWidget);
       expect(api.accounts, isEmpty);
-      await fill(tester, [' $_email ', 'court']);
+      await fill(tester, ['', ' $_email ', 'court']);
       await tap(tester, find.text('Créer mon compte'));
       expect(find.textContaining('entre 8 et 72'), findsOneWidget);
-      await fill(tester, [' $_email ', _password]);
+      await fill(tester, [' Awa ', ' $_email ', _password]);
       await tap(tester, find.text('Créer mon compte'));
       expect(api.accounts, {_email: _password});
       expect(api.favorites, ['1']);
       expect(find.byTooltip('Retirer des favoris'), findsOneWidget);
+      expect(find.text('Bonjour Awa ! 👋'), findsOneWidget);
+    });
+
+    testWidgets('le prénom se change et s’efface', (tester) async {
+      await signIn();
+      await pumpApp(tester);
+      expect(find.text('Bonjour ! 👋'), findsOneWidget);
+      await tap(tester, find.text('Profil'));
+      await tap(tester, find.text('Mon prénom'));
+      await fill(tester, ['Mariam']);
+      await tap(tester, find.widgetWithText(FilledButton, 'Enregistrer'));
+      await tap(tester, find.text('Accueil'));
+      expect(find.text('Bonjour Mariam ! 👋'), findsOneWidget);
+      expect(jsonDecode(store.value!)['name'], 'Mariam');
+      await tap(tester, find.text('Profil'));
+      await tap(tester, find.text('Mon prénom'));
+      await fill(tester, ['']);
+      await tap(tester, find.widgetWithText(FilledButton, 'Enregistrer'));
+      await tap(tester, find.text('Accueil'));
+      expect(find.text('Bonjour ! 👋'), findsOneWidget);
     });
 
     testWidgets('renoncer à l’inscription n’ajoute rien', (tester) async {
       await pumpApp(tester);
-      await tap(tester, find.byTooltip('Mes favoris'));
+      await tap(tester, find.text('Favoris'));
+      await tap(tester, find.text('Créer un compte'));
       await tap(tester, find.byType(CloseButton));
-      expect(find.text('3 avis'), findsOneWidget);
+      await tap(tester, find.text('Accueil'));
+      expect(find.text('Avis numéro 0'), findsOneWidget);
       expect(store.value, isNull);
     });
 
@@ -265,8 +290,9 @@ void main() {
     ) async {
       api.accounts[_email] = _password;
       await pumpApp(tester);
-      await tap(tester, find.byTooltip('Mon compte'));
-      await fill(tester, [_email, 'autre-mot']);
+      await tap(tester, find.text('Profil'));
+      await tap(tester, find.text('Créer un compte'));
+      await fill(tester, ['', _email, 'autre-mot']);
       await tap(tester, find.text('Créer mon compte'));
       expect(find.textContaining('existe déjà'), findsOneWidget);
       await tap(tester, find.text('J’ai déjà un compte'));
@@ -274,8 +300,6 @@ void main() {
       expect(find.textContaining('mot de passe incorrect'), findsOneWidget);
       await fill(tester, [_email, _password]);
       await tap(tester, find.widgetWithText(FilledButton, 'Se connecter'));
-      expect(find.text('3 avis'), findsOneWidget);
-      await tap(tester, find.byTooltip('Mon compte'));
       expect(find.text(_email), findsOneWidget);
     });
 
@@ -287,15 +311,15 @@ void main() {
       api.expired.add('1');
       api.withdrawn.add('2');
       await pumpApp(tester);
-      await tap(tester, find.byTooltip('Mes favoris'));
+      await tap(tester, find.text('Favoris'));
       expect(find.text('Avis numéro 0'), findsOneWidget);
       expect(find.text('Offre expirée'), findsOneWidget);
       expect(find.textContaining('a été retiré'), findsOneWidget);
       // Un avis expiré ne s'ouvre plus.
       await tap(tester, find.text('Avis numéro 1'));
       expect(find.text('Mes favoris'), findsOneWidget);
-      await tap(tester, find.byIcon(Icons.delete_outline).last);
-      await tap(tester, find.byIcon(Icons.delete_outline).last);
+      await tap(tester, find.byTooltip('Retirer des favoris').last);
+      await tap(tester, find.byTooltip('Retirer des favoris').last);
       expect(api.favorites, ['0']);
       expect(find.text('Offre expirée'), findsNothing);
       await tap(tester, find.text('Avis numéro 0'));
@@ -315,7 +339,7 @@ void main() {
     testWidgets('supprimer son compte exige le mot de passe', (tester) async {
       await signIn();
       await pumpApp(tester);
-      await tap(tester, find.byTooltip('Mon compte'));
+      await tap(tester, find.text('Profil'));
       await tap(tester, find.text('Supprimer mon compte'));
       await fill(tester, ['mauvais']);
       final button = find.widgetWithText(FilledButton, 'Supprimer mon compte');
@@ -327,7 +351,7 @@ void main() {
       await fill(tester, [_password]);
       await tap(tester, button);
       expect(find.text('Votre compte a été supprimé.'), findsOneWidget);
-      expect(find.text('3 avis'), findsOneWidget);
+      expect(find.text('Créer un compte'), findsOneWidget);
       expect(api.accounts, isEmpty);
       expect(store.value, isNull);
     });
@@ -337,7 +361,7 @@ void main() {
     ) async {
       await signIn();
       await pumpApp(tester);
-      await tap(tester, find.byTooltip('Mon compte'));
+      await tap(tester, find.text('Profil'));
       await tap(tester, find.text('Changer mon mot de passe'));
       await fill(tester, [_password, 'nouveau8']);
       await tap(
@@ -347,7 +371,7 @@ void main() {
       expect(find.text('Mot de passe changé.'), findsOneWidget);
       expect(api.accounts[_email], 'nouveau8');
       await tap(tester, find.text('Se déconnecter'));
-      expect(find.text('3 avis'), findsOneWidget);
+      expect(find.text('Créer un compte'), findsOneWidget);
       expect(api.refreshToken, isNull);
     });
 
@@ -380,7 +404,7 @@ void main() {
 
         await fill(tester, [FakeApi.emailCode, 'nouveau8']);
         await tap(tester, save);
-        expect(find.text('3 avis'), findsOneWidget);
+        expect(find.text('Avis numéro 0'), findsOneWidget);
         expect(api.accounts[_email], 'nouveau8');
         expect(api.favorites, ['1']);
       },
@@ -388,7 +412,8 @@ void main() {
 
     testWidgets('demander un code hors ligne est signalé', (tester) async {
       await pumpApp(tester);
-      await tap(tester, find.byTooltip('Mon compte'));
+      await tap(tester, find.text('Profil'));
+      await tap(tester, find.text('Créer un compte'));
       await tap(tester, find.text('J’ai déjà un compte'));
       await tap(tester, find.text('Mot de passe oublié ?'));
       await tap(tester, find.text('Recevoir un code'));
@@ -402,7 +427,7 @@ void main() {
     testWidgets('vérifier son adresse, en anglais', (tester) async {
       await signIn();
       await pumpApp(tester, language: 'en');
-      await tap(tester, find.byTooltip('My account'));
+      await tap(tester, find.text('Profile'));
       expect(find.text('Address not verified'), findsOneWidget);
       await tap(tester, find.text('Verify my address'));
       await tap(tester, find.text('Send me a code'));
@@ -427,7 +452,7 @@ void main() {
     ) async {
       await signIn();
       await pumpApp(tester);
-      await tap(tester, find.byTooltip('Mon compte'));
+      await tap(tester, find.text('Profil'));
       await tap(tester, find.text('Vérifier mon adresse'));
       api.emailVerified = true;
       await tap(tester, find.text('Recevoir un code'));
@@ -444,30 +469,39 @@ void main() {
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await pumpApp(tester);
-      await tap(tester, find.byTooltip('Mon compte'));
-      await fill(tester, [_email, 'court']);
+      await tap(tester, find.text('Profil'));
+      await tap(tester, find.text('Créer un compte'));
+      await fill(tester, ['', _email, 'court']);
       await tap(tester, find.text('Créer mon compte'));
-      await fill(tester, [_email, _password]);
+      await fill(tester, ['', _email, _password]);
       await tap(tester, find.text('Créer mon compte'));
       api.favorites.addAll(['1', '2']);
       api
         ..expired.add('1')
         ..withdrawn.add('2');
-      await tap(tester, find.byTooltip('Mes favoris'));
+      await tap(tester, find.text('Favoris'));
       expect(find.text('Avis numéro 1'), findsOneWidget);
-      await tap(tester, find.byType(BackButton));
-      await tap(tester, find.byTooltip('Mon compte'));
+      await tap(tester, find.text('Profil'));
       await tap(tester, find.text('Vérifier mon adresse'));
       await tap(tester, find.text('Recevoir un code'));
       expect(find.byType(TextFormField), findsOneWidget);
       await tap(tester, find.byType(BackButton));
       final delete = find.text('Supprimer mon compte');
-      await tester.scrollUntilVisible(delete, 100);
+      await tester.scrollUntilVisible(
+        delete,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tap(tester, delete);
       expect(find.byType(TextFormField), findsOneWidget);
       await tap(tester, find.byType(BackButton));
+      await tester.scrollUntilVisible(
+        find.text('Se déconnecter'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tap(tester, find.text('Se déconnecter'));
-      await tap(tester, find.byTooltip('Mon compte'));
+      await tap(tester, find.text('Créer un compte'));
       await tap(tester, find.text('J’ai déjà un compte'));
       await tap(tester, find.text('Mot de passe oublié ?'));
       await fill(tester, [_email]);

@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -7,10 +10,27 @@ import 'config.dart';
 import 'data/api_client.dart';
 import 'data/session_store.dart';
 
-const String _languageKey = 'language';
+const _languageKey = 'language';
+const _welcomedKey = 'welcomed';
+
+/// Licences des polices et des pictogrammes fournis avec l'application.
+const _licences = {
+  'Montserrat': 'assets/fonts/Montserrat-OFL.txt',
+  'Poppins': 'assets/fonts/Poppins-OFL.txt',
+  'Roboto': 'assets/fonts/Roboto-OFL.txt',
+  'Tabler Icons': 'assets/TablerIcons-LICENSE.txt',
+};
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(
+    () => Stream.fromFutures([
+      for (final MapEntry(:key, :value) in _licences.entries)
+        rootBundle
+            .loadString(value)
+            .then((text) => LicenseEntryWithLineBreaks([key], text)),
+    ]),
+  );
   final preferences = await SharedPreferences.getInstance();
   final apiUrl = configuredApiUrl();
   runApp(
@@ -20,6 +40,10 @@ Future<void> main() async {
       initialLanguage: preferences.getString(_languageKey),
       onLanguageChanged: (code) => preferences.setString(_languageKey, code),
       openLink: (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+      share: (text) => SharePlus.instance.share(ShareParams(text: text)),
+      splashDuration: const Duration(milliseconds: 1800),
+      showWelcome: !(preferences.getBool(_welcomedKey) ?? false),
+      onWelcomed: () => preferences.setBool(_welcomedKey, true),
     ),
   );
 }

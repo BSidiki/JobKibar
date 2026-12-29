@@ -7,6 +7,13 @@ import 'package:jobkibar/ui/campaign_card.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_api.dart';
+import 'screen.dart';
+
+/// Image de l'annonceur.
+final _banner = find.descendant(
+  of: find.byType(CampaignCard),
+  matching: find.byType(Image),
+);
 
 void main() {
   late FakeApi api;
@@ -23,12 +30,15 @@ void main() {
     WidgetTester tester, {
     String language = 'fr',
     bool linkOpens = true,
+    bool list = true,
   }) async {
+    usePhone(tester);
     await tester.pumpWidget(
       JobKibarApp(
         api: api.client,
         sessionStore: store,
         initialLanguage: language,
+        share: (_) async {},
         openLink: (uri) async {
           opened.add(uri);
           return linkOpens;
@@ -36,6 +46,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    if (list) {
+      await tester.tap(find.text(language == 'fr' ? 'Offres' : 'Jobs').last);
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<void> signIn({required bool premium}) async {
@@ -54,7 +68,7 @@ void main() {
   }
 
   test(
-    'la première suit le 4e avis, les autres tous les 12, sans répétition',
+    'la première suit le 2e avis, les autres tous les 12, sans répétition',
     () {
       final notices = [
         for (var index = 0; index < 40; index++)
@@ -71,9 +85,9 @@ void main() {
         ).indexed)
           if (entry is CampaignEntry) index,
       ];
-      expect(positions(40), [4, 17, 30]);
-      expect(positions(15), [4]);
-      expect(positions(2), [2]);
+      expect(positions(40), [2, 15, 28]);
+      expect(positions(15), [2, 15]);
+      expect(positions(1), [1]);
       expect(positions(0), isEmpty);
     },
   );
@@ -84,20 +98,42 @@ void main() {
     useTallScreen(tester, 1600);
     api.campaigns['LISTE'] = [FakeApi.campaign('ad-1', imageId: 'img')];
     await pumpApp(tester);
-    expect(find.text('Publicité · École Exemple'), findsOneWidget);
-    expect(find.byType(Image), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('Publicité · École Exemple')),
+      findsOneWidget,
+    );
+    expect(_banner, findsOneWidget);
     expect(api.campaignEvents, ['ad-1/views']);
 
-    await tester.tap(find.text('En savoir plus'));
+    await tester.tap(find.text('Formation ad-1'));
     await tester.pumpAndSettle();
     expect(opened, [Uri.parse('https://annonceur.test/')]);
     expect(api.campaignEvents, ['ad-1/views', 'ad-1/clicks']);
   });
 
+  testWidgets('à l’accueil, seule la publicité affichée est comptée', (
+    tester,
+  ) async {
+    useTallScreen(tester, 1600);
+    api.campaigns['LISTE'] = [
+      FakeApi.campaign('ad-1', imageId: 'img'),
+      FakeApi.campaign('ad-2'),
+    ];
+    await pumpApp(tester, list: false);
+    expect(api.campaignEvents, ['ad-1/views']);
+    await tester.fling(
+      find.text('Formation ad-1'),
+      const Offset(-300, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(api.campaignEvents, ['ad-1/views', 'ad-2/views']);
+  });
+
   testWidgets('hors de l’écran, elle ne compte qu’une fois visible', (
     tester,
   ) async {
-    useTallScreen(tester, 640);
+    useTallScreen(tester, 400);
     api
       ..noticeCount = 20
       ..campaigns['LISTE'] = [FakeApi.campaign('ad-1')];
@@ -124,13 +160,13 @@ void main() {
   });
 
   testWidgets('un défilement d’un seul coup la compte aussi', (tester) async {
-    useTallScreen(tester, 640);
+    useTallScreen(tester, 400);
     api
       ..noticeCount = 20
       ..campaigns['LISTE'] = [FakeApi.campaign('ad-1')];
     await pumpApp(tester);
     final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
-    list.position.jumpTo(750);
+    list.position.jumpTo(250);
     await tester.pumpAndSettle();
     expect(find.text('Formation ad-1').hitTestable(), findsOneWidget);
     expect(api.campaignEvents, ['ad-1/views']);
@@ -140,7 +176,6 @@ void main() {
     useTallScreen(tester, 1600);
     api.campaigns['LISTE'] = [FakeApi.campaign('ad-1', url: null)];
     await pumpApp(tester);
-    expect(find.text('En savoir plus'), findsNothing);
     await tester.tap(find.text('Formation ad-1'));
     await tester.pumpAndSettle();
     expect(opened, isEmpty);
@@ -151,7 +186,7 @@ void main() {
     useTallScreen(tester, 1600);
     api.campaigns['LISTE'] = [FakeApi.campaign('ad-1')];
     await pumpApp(tester, linkOpens: false);
-    await tester.tap(find.text('En savoir plus'));
+    await tester.tap(find.text('Formation ad-1'));
     await tester.pumpAndSettle();
     expect(api.campaignEvents, ['ad-1/views']);
   });
@@ -162,7 +197,10 @@ void main() {
     useTallScreen(tester, 1600);
     api.campaigns['LISTE'] = [FakeApi.campaign('ad-1', english: true)];
     await pumpApp(tester, language: 'en');
-    expect(find.text('Advertisement · École Exemple'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('Advertisement · École Exemple')),
+      findsOneWidget,
+    );
     expect(find.text('Training ad-1'), findsOneWidget);
 
     api.campaigns['LISTE'] = [FakeApi.campaign('ad-2')];
@@ -209,8 +247,15 @@ void main() {
     useTallScreen(tester, 1600);
     api.campaigns['FICHE'] = [FakeApi.campaign('ad-2')];
     await pumpApp(tester);
-    await tester.tap(find.widgetWithText(FilterChip, 'Mali'));
-    await tester.pumpAndSettle();
+    for (final target in [
+      find.byTooltip('Filtres de recherche'),
+      find.text('BF'),
+      find.text('NE'),
+      find.text('Appliquer les filtres'),
+    ]) {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
     Iterable<Uri> asked() =>
         api.requests.where((uri) => uri.path.endsWith('/public/campaigns'));
     expect(asked().first.queryParametersAll['country'], isNull);
@@ -233,7 +278,7 @@ void main() {
     api.campaigns['LISTE'] = [FakeApi.campaign('ad-1', imageId: 'broken')];
     await pumpApp(tester);
     expect(find.text('Formation ad-1'), findsOneWidget);
-    expect(find.byType(Image), findsNothing);
+    expect(_banner, findsNothing);
 
     api.gate = (uri) async {
       api.forcedStatus = uri.path.contains('campaigns') ? 500 : null;

@@ -51,6 +51,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 - Une source ajoutée depuis la saisie n'est pas autorisée pour la collecte assistée. L'autorisation se donne dans `/sources`.
 - Un brouillon déposé par la collecte porte la mention « Collecte » et se filtre par origine. Le nom d'organisme cité par la
   source est affiché à côté du champ, jamais recopié à la place de l'administrateur.
+- Le secteur d'activité d'un organisme est facultatif. Sans lui, ses offres n'apparaissent pas quand un candidat filtre par secteur.
 - Un organisme ou une source ne se supprime pas : désactivé, il n'est plus proposé à la saisie, mais les avis existants le
   gardent et les avis publiés restent en ligne.
 - Corriger le nom d'un organisme ou d'une source le corrige aussi sur les avis déjà publiés, sans nouvelle validation.

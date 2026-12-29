@@ -228,7 +228,7 @@ class NoticeTranslationIT extends IntegrationTest {
                 select ?, 'Infirmière à l''hôpital', E'Soigner\\nles blessés', ?, ?,
                     (select id from country where code = 'BF'),
                     (select id from category where code = 'SANTE_SOCIAL'), ?, 'https://exemple.test/avis/1',
-                    current_date - 5, (select id from app_user limit 1), now(), now()
+                    current_date - 5, (select id from app_user where account_type = 'ADMIN' limit 1), now(), now()
                 returning id
                 """, UUID.class, status, language, organizationId, source).toString();
     }

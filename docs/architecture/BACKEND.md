@@ -73,6 +73,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V14__create_audit_log` | `audit_event`, vue `audit_log` |
 | `V15__add_premium` | `premium_plan`, `payment`, `premium_subscription` |
 | `V16__create_advertising` | `advertiser`, `campaign`, `campaign_country`, `campaign_daily_stat` |
+| `V17__add_mobile_design_data` | Type `BOURSE`, `organization.sector`, `saved_search.sectors`, `alert_recipient.news_seen_at` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.

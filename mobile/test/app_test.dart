@@ -4,16 +4,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'fake_api.dart';
+import 'screen.dart';
 
 void main() {
   late FakeApi api;
   late List<Uri> opened;
+  late List<String> shared;
   late MemorySessionStore store;
   String? savedLanguage;
 
   setUp(() {
     api = FakeApi();
     opened = [];
+    shared = [];
     store = MemorySessionStore();
     savedLanguage = null;
   });
@@ -23,12 +26,20 @@ void main() {
     bool configured = true,
     String? language,
     bool linkOpens = true,
+    bool welcome = false,
+    VoidCallback? onWelcomed,
+    Duration splash = Duration.zero,
   }) async {
+    usePhone(tester);
     await tester.pumpWidget(
       JobKibarApp(
         api: configured ? api.client : null,
         sessionStore: store,
         initialLanguage: language,
+        share: (text) async => shared.add(text),
+        showWelcome: welcome,
+        onWelcomed: onWelcomed,
+        splashDuration: splash,
         onLanguageChanged: (code) => savedLanguage = code,
         openLink: (uri) async {
           opened.add(uri);
@@ -39,94 +50,184 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  FilterChip chip(WidgetTester tester, String label) =>
-      tester.widget<FilterChip>(find.widgetWithText(FilterChip, label));
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
 
-  testWidgets('accueil en français, trois pays choisis, avis listés', (
+  Future<void> openList(WidgetTester tester) =>
+      tap(tester, find.text('Offres'));
+
+  testWidgets('la page de démarrage laisse place à l’accueil', (tester) async {
+    await pumpApp(tester, splash: const Duration(seconds: 2));
+    expect(find.textContaining('portée de main'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('portée de main'), findsNothing);
+    expect(find.text('Offres récentes'), findsOneWidget);
+  });
+
+  testWidgets('la bienvenue ne se montre qu’une fois', (tester) async {
+    var welcomed = 0;
+    await pumpApp(tester, welcome: true, onWelcomed: () => welcomed++);
+    expect(find.text('Offres récentes'), findsNothing);
+    await tap(tester, find.text('Commencer'));
+    expect(welcomed, 1);
+    expect(find.text('Offres récentes'), findsOneWidget);
+  });
+
+  testWidgets('la bienvenue mène à la connexion', (tester) async {
+    await pumpApp(tester, welcome: true);
+    await tap(tester, find.text('Se connecter'));
+    expect(find.text('Prénom (facultatif)'), findsNothing);
+    await tap(tester, find.byType(CloseButton));
+    expect(find.text('Commencer'), findsOneWidget);
+  });
+
+  testWidgets('l’accueil montre les offres récentes ; la liste, le détail', (
     tester,
   ) async {
     await pumpApp(tester);
-    for (final country in ['Burkina Faso', 'Mali', 'Niger']) {
-      expect(chip(tester, country).selected, isTrue);
-    }
-    expect(find.text('3 avis'), findsOneWidget);
+    expect(find.text('Bonjour ! 👋'), findsOneWidget);
     expect(find.text('Avis numéro 0'), findsOneWidget);
-    expect(find.text('Date limite non communiquée'), findsOneWidget);
+    await openList(tester);
+    expect(find.text('3 offres trouvées'), findsOneWidget);
+    expect(find.text('Non communiquée'), findsOneWidget);
+  });
+
+  testWidgets('chaque tuile ouvre la liste de son type', (tester) async {
+    await pumpApp(tester);
+    for (final (tile, types) in [
+      ('Emplois', ['CDI', 'CDD', 'CONSULTANCE']),
+      ('Concours', ['CONCOURS']),
+      ('Stages', ['STAGE']),
+      ('Bourses', ['BOURSE']),
+    ]) {
+      await tap(tester, find.text(tile));
+      expect(api.lastSearch['type'], types);
+      await tap(tester, find.text('Accueil'));
+    }
+    await tap(tester, find.text('Voir tout'));
+    expect(api.lastSearch.containsKey('type'), isFalse);
+  });
+
+  testWidgets('le retour d’Android ramène à l’accueil', (tester) async {
+    await pumpApp(tester);
+    await openList(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Offres récentes'), findsOneWidget);
   });
 
   testWidgets('le changement de langue traduit l’interface et est mémorisé', (
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.text('English'));
-    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Menu'));
+    await tap(tester, find.text('English'));
     expect(savedLanguage, 'en');
-    expect(find.text('3 notices'), findsOneWidget);
-    expect(find.text('Deadline not given'), findsOneWidget);
+    expect(find.text('Latest offers'), findsOneWidget);
   });
 
   testWidgets('la langue mémorisée est reprise', (tester) async {
     await pumpApp(tester, language: 'en');
-    expect(find.text('3 notices'), findsOneWidget);
+    expect(find.text('Latest offers'), findsOneWidget);
   });
 
-  testWidgets('la recherche attend la fin de la saisie', (tester) async {
+  Future<void> search(WidgetTester tester, String keywords) async {
+    await tester.enterText(find.byType(TextField), keywords);
+    await tap(tester, find.byTooltip('Rechercher'));
+  }
+
+  testWidgets('la recherche ouvre la liste ; ses mots-clés se retirent', (
+    tester,
+  ) async {
     await pumpApp(tester);
-    final before = api.noticeSearches.length;
-    await tester.enterText(find.byType(TextField), 'infir');
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.enterText(find.byType(TextField), 'infirmier ');
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.pumpAndSettle();
-    expect(api.noticeSearches.length, before + 1);
+    await search(tester, ' infirmier ');
     expect(api.lastSearch['q'], ['infirmier']);
+    expect(find.text('infirmier'), findsOneWidget);
+    await tap(tester, find.text('Plus récentes'));
+    await tap(tester, find.text('Plus pertinentes'));
+    expect(api.lastSearch['sort'], ['relevance']);
+    await tap(tester, find.byTooltip('Effacer la recherche'));
+    expect(api.lastSearch.containsKey('q'), isFalse);
+    expect(api.lastSearch['sort'], ['publishedAt,desc']);
   });
 
-  testWidgets('retirer un pays filtre la liste ; le dernier reste choisi', (
-    tester,
-  ) async {
+  testWidgets('les filtres ne s’appliquent qu’à la validation', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.widgetWithText(FilterChip, 'Mali'));
-    await tester.pumpAndSettle();
-    expect(api.lastSearch['country'], ['BF', 'NE']);
-    await tester.tap(find.widgetWithText(FilterChip, 'Niger'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilterChip, 'Burkina Faso'));
-    await tester.pumpAndSettle();
-    expect(chip(tester, 'Burkina Faso').selected, isTrue);
-    expect(find.text('Gardez au moins un pays.'), findsOneWidget);
-  });
-
-  testWidgets('les filtres ne s’appliquent qu’avec « Voir les avis »', (
-    tester,
-  ) async {
-    await pumpApp(tester);
+    await openList(tester);
     final before = api.noticeSearches.length;
-    await tester.tap(find.text('Filtres'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilterChip, 'Stage'));
-    await tester.tap(find.text('Tous les organismes'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Clinique Exemple (CE)'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Santé et action sociale'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Santé et action sociale'));
+    await tap(tester, find.byTooltip('Filtres de recherche'));
+    await tap(tester, find.text('BF'));
+    await tap(tester, find.text('Tous les secteurs'));
+    await tap(tester, find.text('ONG et associations'));
+    await tap(tester, find.text('Valider'));
+    await tap(tester, find.text('Tous les types'));
+    await tap(tester, find.text('Stage'));
+    await tap(tester, find.text('Valider'));
+    await tap(tester, find.text('Tous les niveaux'));
+    await tap(tester, find.text('Licence (Bac +3)'));
+    await tap(tester, find.text('Tous les domaines'));
+    await tap(tester, find.text('Santé et action sociale'));
+    await tap(tester, find.text('Valider'));
+    await tap(tester, find.text('Toutes les dates'));
+    await tap(tester, find.text('7 derniers jours'));
+    await tap(tester, find.text('Autres critères'));
+    await tap(tester, find.text('Tous les organismes'));
+    await tap(tester, find.text('Clinique Exemple (CE)'));
     expect(api.noticeSearches.length, before);
-    await tester.tap(find.text('Voir les avis'));
-    await tester.pumpAndSettle();
+    await tap(tester, find.text('Appliquer les filtres'));
+    expect(api.lastSearch['country'], ['BF']);
+    expect(api.lastSearch['sector'], ['ONG']);
     expect(api.lastSearch['type'], ['STAGE']);
-    expect(api.lastSearch['organizationId'], ['org-1']);
+    expect(api.lastSearch['educationLevel'], ['LICENCE']);
     expect(api.lastSearch['category'], ['SANTE_SOCIAL']);
-    expect(find.text('Filtres (3)'), findsOneWidget);
+    expect(api.lastSearch['organizationId'], ['org-1']);
+    expect(api.lastSearch, contains('publishedFrom'));
+    expect(find.text('7'), findsOneWidget);
+
+    await tap(tester, find.byTooltip('Filtres de recherche'));
+    expect(find.text('7 derniers jours'), findsOneWidget);
+    await tap(tester, find.text('Réinitialiser'));
+    await tap(tester, find.text('Appliquer les filtres'));
+    expect(api.lastSearch.keys, unorderedEquals(['sort', 'page', 'size']));
+  });
+
+  testWidgets('choisir les trois pays revient à n’en filtrer aucun', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openList(tester);
+    await tap(tester, find.byTooltip('Filtres de recherche'));
+    for (final code in ['BF', 'ML', 'NE']) {
+      await tap(tester, find.text(code));
+    }
+    await tap(tester, find.text('Appliquer les filtres'));
+    expect(api.lastSearch.containsKey('country'), isFalse);
+  });
+
+  testWidgets('« Offres vérifiées uniquement » reste actif et s’explique', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openList(tester);
+    await tap(tester, find.byTooltip('Filtres de recherche'));
+    await tap(tester, find.text('Offres vérifiées uniquement'));
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    expect(find.textContaining('vérifie chaque offre'), findsOneWidget);
   });
 
   testWidgets('la suite se charge en défilant', (tester) async {
     api.noticeCount = 45;
     await pumpApp(tester);
+    await openList(tester);
+    api.requests.clear();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Voir tout'));
     await tester.scrollUntilVisible(
       find.text('Avis numéro 44'),
       400,
@@ -144,14 +245,11 @@ void main() {
   ) async {
     await pumpApp(tester);
     api.noticeCount = 0;
-    await tester.enterText(find.byType(TextField), 'introuvable');
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.pumpAndSettle();
+    await search(tester, 'introuvable');
     api.noticeCount = 3;
-    await tester.tap(find.text('Tout réinitialiser'));
-    await tester.pumpAndSettle();
+    await tap(tester, find.text('Tout réinitialiser'));
     expect(find.text('introuvable'), findsNothing);
-    expect(find.text('3 avis'), findsOneWidget);
+    expect(find.text('3 offres trouvées'), findsOneWidget);
     expect(api.lastSearch.containsKey('q'), isFalse);
   });
 
@@ -162,8 +260,7 @@ void main() {
     api.forcedStatus = null;
     await tester.tap(find.text('Réessayer'));
     await tester.pumpAndSettle();
-    expect(find.text('3 avis'), findsOneWidget);
-    expect(find.widgetWithText(FilterChip, 'Mali'), findsOneWidget);
+    expect(find.text('Avis numéro 0'), findsOneWidget);
   });
 
   testWidgets('le détail n’affiche que ce que la source communique', (
@@ -173,18 +270,32 @@ void main() {
     await tester.tap(find.text('Avis numéro 0'));
     await tester.pumpAndSettle();
     expect(find.text('Site officiel'), findsOneWidget);
+    expect(find.text('Offre vérifiée'), findsOneWidget);
     expect(find.text('Date limite non communiquée'), findsOneWidget);
+    expect(find.text('Pièces (0)'), findsOneWidget);
     expect(find.text('Lieu'), findsNothing);
     expect(find.text('Nombre de postes'), findsNothing);
-    expect(find.text('Postuler sur le site'), findsNothing);
+    expect(find.text('Postuler maintenant'), findsNothing);
     await tester.tap(find.text('Voir l’avis d’origine'));
     await tester.pumpAndSettle();
     expect(opened, [Uri.parse('https://exemple.test/avis/0')]);
-    await tester.scrollUntilVisible(
-      find.text('Texte original <b>brut</b>'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    expect(find.text('Texte original <b>brut</b>'), findsOneWidget);
+  });
+
+  testWidgets('postuler, partager, télécharger et contacter', (tester) async {
+    await pumpApp(tester);
+    await tap(tester, find.text('Avis numéro 2'));
+    await tap(tester, find.text('Postuler maintenant'));
+    expect('${opened.last}', 'https://exemple.test/postuler');
+    await tap(tester, find.byTooltip('Partager'));
+    expect(shared.single, contains('Avis numéro 2'));
+    expect(shared.single, contains('https://exemple.test/avis/2'));
+    await tap(tester, find.text('Télécharger l’avis (1 Ko)'));
+    expect('${opened.last}', endsWith('/notices/2/documents/doc-1'));
+    await tap(tester, find.text('Contact'));
+    expect(find.text('Ouagadougou, Burkina Faso'), findsOneWidget);
+    await tap(tester, find.text('Voir l’avis d’origine'));
+    expect('${opened.last}', 'https://exemple.test/avis/2');
   });
 
   Future<void> scrollTo(WidgetTester tester, String text) =>
@@ -260,6 +371,7 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.text('Avis numéro 1'));
     await tester.pumpAndSettle();
+    await tap(tester, find.text('Pièces (1)'));
     await tester.tap(find.text('Avis d’origine (PDF)'));
     await tester.pump();
     // La fin d'un flux HTTP passe par la vraie boucle d'événements, pas par l'horloge du test.
@@ -374,10 +486,11 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pumpApp(tester);
-    await tester.tap(find.text('Filtres'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Voir les avis'));
-    await tester.pumpAndSettle();
+    await openList(tester);
+    await tap(tester, find.byTooltip('Filtres de recherche'));
+    await tap(tester, find.text('Tous les secteurs'));
+    await tap(tester, find.text('Valider'));
+    await tap(tester, find.text('Appliquer les filtres'));
     await tester.scrollUntilVisible(
       find.text('Avis numéro 1'),
       200,
@@ -406,6 +519,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     api.translated = true;
     await pumpApp(tester, language: 'en');
+    await tap(tester, find.text('Jobs').last);
     await scrollTo(tester, 'Title translated from French');
     await tapVisible(tester, 'Notice number 0');
     await scrollTo(tester, 'Show the original text');

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobkibar/data/account_controller.dart';
 import 'package:jobkibar/l10n/app_localizations.dart';
-import 'package:jobkibar/ui/account_page.dart';
+import 'package:jobkibar/ui/premium_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_api.dart';
@@ -22,11 +22,9 @@ void main() {
         locale: Locale(language),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: AccountPage(account: account),
+        home: PremiumPage(account: account),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Premium'));
     await tester.pumpAndSettle();
   }
 
