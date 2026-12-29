@@ -18,13 +18,18 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/candidate/account/deletion` | Candidat |
 | GET | `/api/v1/candidate/favorites`, `/ids` | Candidat |
 | PUT, DELETE | `/api/v1/candidate/favorites/{noticeId}` | Candidat |
+| GET | `/api/v1/candidate/favorites/organizations` | Candidat |
+| PUT, DELETE | `/api/v1/candidate/favorites/organizations/{organizationId}` | Candidat |
+| GET | `/api/v1/candidate/notifications` | Candidat |
+| POST | `/api/v1/candidate/notifications/seen` | Candidat |
+| GET, PUT | `/api/v1/candidate/notifications/settings` | Candidat |
 | GET, POST | `/api/v1/candidate/saved-searches` | Candidat |
-| GET, POST | `/api/v1/candidate/saved-searches/news`, `/news/seen` | Candidat |
 | PUT, DELETE | `/api/v1/candidate/saved-searches/{id}` | Candidat |
 | GET | `/api/v1/candidate/premium` | Candidat |
 | POST | `/api/v1/candidate/premium/payments` | Candidat |
 | GET | `/api/v1/candidate/premium/payments/{reference}` | Candidat : ses paiements |
 | GET | `/api/v1/public/premium/plans` | Public : formules en vente |
+| GET | `/api/v1/public/premium/payment-methods` | Public |
 | POST | `/api/v1/public/payments/notifications/{provider}` | Prestataire de paiement |
 | GET, POST | `/api/v1/public/alerts/unsubscribe` | Public : lien d'arrêt reçu par e-mail |
 | POST | `/api/v1/account/password` | Toute personne connectée |
@@ -162,7 +167,7 @@ Réponse 204, ou 400 avec le code `WrongPassword`.
 `PUT` et `DELETE /api/v1/candidate/favorites/{noticeId}` répondent 204, y compris si l'avis est déjà favori ou déjà retiré.
 Seul un avis publié et ouvert peut être ajouté (404 sinon), dans la limite de 200 (409).
 
-`GET /api/v1/candidate/favorites/ids` renvoie `{"noticeIds": ["..."]}`, pour marquer les avis d'une liste.
+`GET /api/v1/candidate/favorites/ids` renvoie `{"noticeIds": ["..."], "organizationIds": ["..."]}`, pour marquer les cœurs.
 `GET /api/v1/candidate/favorites` est paginé, du plus récemment ajouté au plus ancien :
 
 ```json
@@ -170,6 +175,25 @@ Seul un avis publié et ouvert peut être ajouté (404 sinon), dans la limite de
 ```
 
 `availability` vaut `OUVERT`, `EXPIRE` (résumé seulement : la fiche n'est plus servie) ou `RETIRE` (`notice` est `null`).
+
+Les organismes se suivent de la même façon sous `/organizations`, dans la limite de 50 (409).
+
+### Notifications
+
+`GET /api/v1/candidate/notifications` renvoie `{"unseen": 3, "notifications": [...]}`, de la plus récente à la plus ancienne. Chacune
+porte `type`, `at`, `unseen` et, selon le type, ce qu'il faut pour écrire son texte :
+
+| `type` | Sens | Champs |
+|---|---|---|
+| `NOUVELLE_OFFRE` | Offre d'une recherche suivie ou d'un organisme suivi | `notice` |
+| `NOUVELLES_OFFRES` | Trois offres ou plus le même jour | `count`, puis `search` ou `organization` |
+| `DATE_LIMITE` | Favori à trois jours de sa fin, puis le dernier jour | `notice` |
+| `OFFRE_CORRIGEE`, `DOSSIER_MODIFIE` | Favori corrigé, ou dont les PDF ont changé | `notice` |
+| `PREMIUM_ACTIF`, `PREMIUM_BIENTOT_FINI`, `PREMIUM_FINI` | Abonnement | `premiumUntil` |
+| `ADRESSE_A_VERIFIER` | Adresse e-mail non vérifiée | |
+
+`POST .../seen` (204) remet `unseen` à zéro. Les réglages, `{"deadlineReminders": true, "noticeUpdates": true}`, coupent les rappels
+et les mises à jour des favoris.
 
 ### Recherches enregistrées et alertes
 
@@ -190,9 +214,6 @@ Seul un avis publié et ouvert peut être ajouté (404 sinon), dans la limite de
 Une alerte annonce les avis mis en ligne après son activation, en un seul e-mail pour toutes les recherches, une fois par jour (toutes les
 4 heures au plus pour un abonné Premium), et seulement si l'adresse est vérifiée. L'e-mail cite 10 avis au plus par recherche et compte les autres.
 
-`GET /api/v1/candidate/saved-searches/news` renvoie `{"unseen": 3, "notices": [...]}` : les avis encore ouverts qui répondent aux
-alertes actives, et combien n'ont pas été vus. `POST .../news/seen` (204) remet ce nombre à zéro. L'adresse n'a pas besoin d'être vérifiée.
-
 `GET /api/v1/public/alerts/unsubscribe?key=...&lang=fr` affiche une page de confirmation ; le `POST` à la même adresse coupe toutes
 les alertes de la personne, sans supprimer ses recherches. Les deux renvoient du HTML.
 
@@ -201,7 +222,8 @@ les alertes de la personne, sans supprimer ses recherches. Les deux renvoient du
 `GET /api/v1/candidate/premium` répond `{"active": true, "until": "2027-01-28T15:00:00Z", "onSale": true}`. `onSale` vaut `false` si
 aucune formule ne peut être achetée. Le client ne calcule jamais lui-même l'accès à partir de `until`.
 
-`POST /api/v1/candidate/premium/payments` avec `{"planId": "...", "price": 1000}`, où `price` est le prix affiché. Réponse 201 :
+`POST /api/v1/candidate/premium/payments` avec `{"planId": "...", "price": 500, "method": "ORANGE_MONEY"}`. `price` est le prix affiché ;
+`method` vient de `GET /api/v1/public/premium/payment-methods`, liste vide si l'achat est fermé. Réponse 201 :
 
 ```json
 {"reference": "JK-7Q4MZK2XW9RT5HCA", "checkoutUrl": "https://..."}

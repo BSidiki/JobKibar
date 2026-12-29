@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'campaign.dart';
 import 'models.dart';
 import 'notice_query.dart';
+import 'notifications.dart';
 import 'premium_status.dart';
 import 'saved_search.dart';
 
@@ -252,22 +253,40 @@ class ApiClient {
     body: {'password': password},
   );
 
-  Future<Set<String>> favoriteIds(String token) async => _parse(
+  Future<FavoriteIds> favoriteIds(String token) async => _parse(
     await _call('GET', ['candidate', 'favorites', 'ids'], token: token),
-    (json) => {for (final id in json['noticeIds'] as List) id as String},
+    FavoriteIds.fromJson,
   );
 
-  Future<PageOf<Favorite>> favorites(String token, int page) async => _parse(
+  Future<PageOf<Favorite>> favorites(String token, int page) async =>
+      _favoritePage(token, const [], page, Favorite.fromJson);
+
+  /// Le serveur en accepte moins qu'une page.
+  Future<List<FollowedOrganization>> followedOrganizations(
+    String token,
+  ) async => (await _favoritePage(
+    token,
+    const ['organizations'],
+    0,
+    FollowedOrganization.fromJson,
+  )).content;
+
+  Future<PageOf<T>> _favoritePage<T>(
+    String token,
+    List<String> path,
+    int page,
+    T Function(Json) parse,
+  ) async => _parse(
     await _call(
       'GET',
-      ['candidate', 'favorites'],
+      ['candidate', 'favorites', ...path],
       token: token,
       parameters: {
         'page': ['$page'],
         'size': ['$_maxPageSize'],
       },
     ),
-    (json) => PageOf.fromJson(json, Favorite.fromJson),
+    (json) => PageOf.fromJson(json, parse),
   );
 
   Future<void> setFavorite(String token, String noticeId, bool favorite) =>
@@ -276,6 +295,17 @@ class ApiClient {
         'favorites',
         noticeId,
       ], token: token);
+
+  Future<void> setFollowed(
+    String token,
+    String organizationId,
+    bool followed,
+  ) => _call(followed ? 'PUT' : 'DELETE', [
+    'candidate',
+    'favorites',
+    'organizations',
+    organizationId,
+  ], token: token);
 
   Future<PremiumStatus> premium(String token) async => _parse(
     await _call('GET', ['candidate', 'premium'], token: token),
@@ -336,17 +366,33 @@ class ApiClient {
   Future<void> deleteSearch(String token, String id) =>
       _call('DELETE', ['candidate', 'saved-searches', id], token: token);
 
-  Future<CandidateNews> news(String token) async => _parse(
-    await _call('GET', ['candidate', 'saved-searches', 'news'], token: token),
-    CandidateNews.fromJson,
+  Future<CandidateNotifications> notifications(String token) async => _parse(
+    await _call('GET', ['candidate', 'notifications'], token: token),
+    CandidateNotifications.fromJson,
   );
 
-  Future<void> markNewsSeen(String token) => _call('POST', [
-    'candidate',
-    'saved-searches',
-    'news',
-    'seen',
-  ], token: token);
+  Future<void> markNotificationsSeen(String token) =>
+      _call('POST', ['candidate', 'notifications', 'seen'], token: token);
+
+  Future<NotificationSettings> notificationSettings(String token) async =>
+      _parse(
+        await _call('GET', [
+          'candidate',
+          'notifications',
+          'settings',
+        ], token: token),
+        NotificationSettings.fromJson,
+      );
+
+  Future<void> saveNotificationSettings(
+    String token,
+    NotificationSettings settings,
+  ) => _call(
+    'PUT',
+    ['candidate', 'notifications', 'settings'],
+    token: token,
+    body: settings.toJson(),
+  );
 
   Future<SessionTokens> _session(String path, Json body) async => _parse(
     await _call('POST', ['auth', ...path.split('/')], body: body),

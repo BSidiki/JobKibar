@@ -139,9 +139,8 @@
   "searchDatesIgnored": "Les dates choisies ne sont pas enregistrées.",
   "searchAlert": "Recevoir les nouveaux avis par e-mail",
   "searchAlertInfo": "Un e-mail par jour au plus, seulement s’il y a du nouveau.",
-  "searchAlertShort": "Alerte par e-mail",
+  "searchAlertShort": "Notifications et e-mails",
   "searchAlertUnverified": "Vérifiez votre adresse e-mail pour recevoir vos alertes.",
-  "searchesNone": "Aucune recherche enregistrée",
   "searchesNoneHint": "Lancez une recherche dans les offres, puis touchez « Créer une alerte ».",
   "searchesFull": "Vous avez atteint votre nombre maximal de recherches enregistrées. Supprimez-en une pour en ajouter une autre.",
   "searchDelete": "Supprimer",
@@ -225,10 +224,10 @@
   },
   "premiumNone": "Vous n’avez pas d’abonnement Premium.",
   "premiumWhere": "Premium s’achète sur le site web de JobKibar, avec ce même compte.",
-  "premiumNoAds": "Aucune publicité dans l’application",
+  "premiumNoAds": "Aucune publicité",
   "premiumSearches": "30 recherches enregistrées au lieu de 10",
-  "premiumAlerts": "Alertes par e-mail plusieurs fois par jour au lieu d’une",
-  "premiumFree": "La consultation des avis, la recherche et les documents restent gratuits pour tous.",
+  "premiumAlerts": "Alertes prioritaires et personnalisées",
+  "premiumFree": "Alertes par e-mail jusqu’à six fois par jour au lieu d’une. La consultation des avis, la recherche et les documents restent gratuits pour tous.",
   "adLabel": "Publicité",
   "adMore": "En savoir plus",
   "configurationError": "Adresse de l’API absente ou invalide. L’application doit être construite avec JOBKIBAR_API_URL.",
@@ -355,16 +354,6 @@
   "contactHint": "Les adresses et numéros à utiliser pour postuler, s’ils existent, figurent dans la description ou les pièces de l’offre.",
   "factsTitle": "Informations",
   "alertCreate": "Créer une alerte",
-  "alertsNews": "Nouvelles offres pour vous",
-  "alertsNewsNone": "Aucune nouvelle offre pour vos alertes.",
-  "alertsUnseen": "{count, plural, =1{1 nouvelle offre} other{{count} nouvelles offres}}",
-  "@alertsUnseen": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "alertsGuest": "Créez un compte gratuit pour enregistrer vos recherches et recevoir les nouvelles offres.",
   "favoritesGuest": "Créez un compte gratuit pour garder vos offres favorites.",
   "profileGuest": "Créez un compte gratuit pour garder vos favoris et recevoir des alertes. La consultation reste libre.",
@@ -376,5 +365,166 @@
   "languageLabel": "Langue",
   "languageName": "Français",
   "adBadge": "Pub",
-  "filterCountry": "Pays"
+  "filterCountry": "Pays",
+  "followedFull": "Vous suivez déjà 50 organismes. Retirez-en pour en ajouter un autre.",
+  "favoritesNotices": "Offres ({count})",
+  "@favoritesNotices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "favoritesOrganizations": "Organismes ({count})",
+  "@favoritesOrganizations": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "favoritesMenu": "Plus d’options",
+  "favoritesSortAdded": "Trier par ajout récent",
+  "favoritesSortDeadline": "Trier par date limite",
+  "favoritesSortName": "Trier par nom",
+  "favoritesClean": "Retirer les offres expirées",
+  "followedNone": "Aucun organisme suivi",
+  "followedNoneHint": "Suivez un organisme pour être prévenu de ses nouvelles offres.",
+  "organizationFollow": "Suivre un organisme",
+  "followThis": "Suivre cet organisme",
+  "followedThis": "Organisme suivi",
+  "openNotices": "{count, plural, =0{Aucune offre ouverte} =1{1 offre ouverte} other{{count} offres ouvertes}}",
+  "@openNotices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifications": "Notifications",
+  "notificationsAll": "Toutes",
+  "notificationsNotices": "Offres",
+  "notificationsReminders": "Rappels",
+  "notificationsSystem": "Système",
+  "notificationsNone": "Aucune notification",
+  "notificationsNoneHint": "Créez une alerte, gardez une offre ou suivez un organisme pour être prévenu ici.",
+  "notificationsNoneHere": "Rien dans cette rubrique.",
+  "notificationsUnseen": "{count, plural, =1{1 nouvelle} other{{count} nouvelles}}",
+  "@notificationsUnseen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationNew": "Non lue",
+  "alertSettings": "Mes alertes",
+  "notifyNotice": "Nouvelle offre publiée",
+  "notifyNoticeText": "{title} – {organization}",
+  "@notifyNoticeText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "organization": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyNotices": "Nouvelles opportunités",
+  "notifyNoticesSearch": "{count} nouvelles offres pour « {name} ».",
+  "@notifyNoticesSearch": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyNoticesOrganization": "{count} nouvelles offres de {name}.",
+  "@notifyNoticesOrganization": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyDeadline": "Rappel : date limite proche",
+  "notifyDeadlineText": "{days, plural, =0{L’offre « {title} » expire aujourd’hui.} =1{L’offre « {title} » expire demain.} other{L’offre « {title} » expire dans {days} jours.}}",
+  "@notifyDeadlineText": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyUpdated": "Offre mise à jour",
+  "notifyCorrected": "Informations corrigées : « {title} ».",
+  "@notifyCorrected": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyDocuments": "Modification du dossier de candidature : « {title} ».",
+  "@notifyDocuments": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyPremium": "Abonnement Premium activé",
+  "notifyPremiumEnding": "Votre Premium se termine bientôt",
+  "notifyPremiumEnded": "Abonnement Premium terminé",
+  "notifyPremiumEndedText": "Il a pris fin le {date}.",
+  "@notifyPremiumEndedText": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyVerify": "Vérifiez votre adresse e-mail",
+  "notifyVerifyText": "Elle sert à recevoir vos alertes et à retrouver votre mot de passe.",
+  "timeNow": "À l’instant",
+  "timeMinutes": "Il y a {count} min",
+  "@timeMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHours": "Il y a {count} h",
+  "@timeHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeYesterday": "Hier",
+  "timeDays": "Il y a {count} jours",
+  "@timeDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingDeadlines": "Rappeler les dates limites",
+  "settingDeadlinesInfo": "Trois jours avant la fin d’une offre favorite, puis le dernier jour.",
+  "settingUpdates": "Signaler les offres mises à jour",
+  "settingUpdatesInfo": "Quand une offre favorite est corrigée.",
+  "premiumTagline": "Plus d’opportunités, plus d’avantages !"
 }

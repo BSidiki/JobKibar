@@ -1,33 +1,24 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../data/account_controller.dart';
 import '../data/api_client.dart';
-import '../data/models.dart';
 import '../data/notice_list_controller.dart';
 import '../data/notice_query.dart';
+import '../data/notifications.dart';
 import '../data/saved_search.dart';
 import '../l10n/app_localizations.dart';
 import 'brand/icons.dart';
 import 'email_code_pages.dart';
-import 'favorite_button.dart';
 import 'message_view.dart';
-import 'notice_card.dart';
 import 'saved_search_pages.dart';
-import 'sign_in_page.dart';
 import 'theme.dart';
 
-const _shortNews = 5;
-
-/// Nouvelles offres qui répondent aux alertes, puis recherches enregistrées.
-class AlertsPage extends StatefulWidget {
-  const AlertsPage({
+/// Ce que l'application annonce : recherches enregistrées, puis avis favoris.
+class AlertSettingsPage extends StatefulWidget {
+  const AlertSettingsPage({
     super.key,
     required this.account,
     required this.references,
-    required this.onBack,
-    required this.onNotice,
     required this.onSearch,
   });
 
@@ -35,20 +26,18 @@ class AlertsPage extends StatefulWidget {
 
   /// Noms des pays et des domaines.
   final NoticeListController references;
-  final VoidCallback onBack;
-  final ValueChanged<NoticeSummary> onNotice;
 
   /// Relance une recherche enregistrée.
   final ValueChanged<NoticeQuery> onSearch;
 
   @override
-  State<AlertsPage> createState() => _AlertsPageState();
+  State<AlertSettingsPage> createState() => _AlertSettingsPageState();
 }
 
-class _AlertsPageState extends State<AlertsPage> {
+class _AlertSettingsPageState extends State<AlertSettingsPage> {
   List<SavedSearch>? _searches;
-  List<NoticeSummary> _news = const [];
-  bool _allNews = false;
+  NotificationSettings? _settings;
+  bool _saving = false;
   ApiFailure? _failure;
 
   /// Recherches dont un changement est en cours.
@@ -57,25 +46,24 @@ class _AlertsPageState extends State<AlertsPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.account.signedIn) _load();
+    _load();
   }
 
   Future<void> _load() async {
     setState(() => _failure = null);
     widget.references.loadReferences();
     try {
-      final (searches, news) = await (
+      final (searches, settings) = await (
         widget.account.savedSearches(),
-        widget.account.news(),
+        widget.account.notificationSettings(),
       ).wait;
       if (!mounted) return;
       setState(() {
         _searches = searches;
-        _news = news.notices;
+        _settings = settings;
       });
-      if (news.unseen > 0) await widget.account.markNewsSeen();
     } on ParallelWaitError catch (error) {
-      final failure = _failureOf(error);
+      final failure = failureOf(error);
       if (!mounted) return;
       // Une liste déjà affichée reste lisible hors ligne.
       if (_searches != null && widget.account.signedIn) {
@@ -87,12 +75,6 @@ class _AlertsPageState extends State<AlertsPage> {
         });
       }
     }
-  }
-
-  static ApiFailure _failureOf(ParallelWaitError error) {
-    final (searches, news) = error.errors as (AsyncError?, AsyncError?);
-    final cause = (searches ?? news)?.error;
-    return cause is ApiException ? cause.failure : ApiFailure.server;
   }
 
   void _explain(ApiFailure failure) => ScaffoldMessenger.of(context)
@@ -169,6 +151,19 @@ class _AlertsPageState extends State<AlertsPage> {
     await _change(search, null, () => widget.account.deleteSearch(search.id));
   }
 
+  /// L'interrupteur change une fois le serveur d'accord.
+  Future<void> _saveSettings(NotificationSettings settings) async {
+    setState(() => _saving = true);
+    try {
+      await widget.account.saveNotificationSettings(settings);
+      if (mounted) setState(() => _settings = settings);
+    } on ApiException catch (error) {
+      if (mounted) _explain(error.failure);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _verifyEmail() async {
     final messenger = ScaffoldMessenger.of(context);
     final done = AppLocalizations.of(context).emailVerified;
@@ -186,40 +181,20 @@ class _AlertsPageState extends State<AlertsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: widget.onBack),
-        title: Text(l10n.tabAlerts),
-      ),
+      appBar: AppBar(title: Text(l10n.alertSettings)),
       body: _buildBody(l10n),
     );
   }
 
   Widget _buildBody(AppLocalizations l10n) {
-    if (!widget.account.signedIn) {
-      return MessageView(
-        icon: JkIcons.bell,
-        text: l10n.alertsGuest,
-        actionLabel: l10n.registerTitle,
-        onAction: () => askToSignIn(context, widget.account),
-      );
-    }
     if (_failure case final failure?) {
       return FailureView(failure: failure, onRetry: _load);
     }
     final searches = _searches;
-    if (searches == null) {
+    final settings = _settings;
+    if (searches == null || settings == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (searches.isEmpty && _news.isEmpty) {
-      return MessageView(
-        icon: JkIcons.bell,
-        title: l10n.searchesNone,
-        text: l10n.searchesNoneHint,
-        actionLabel: l10n.tabNotices,
-        onAction: () => widget.onSearch(const NoticeQuery()),
-      );
-    }
-    final news = _allNews ? _news : _news.take(_shortNews);
     return RefreshIndicator(
       onRefresh: _load,
       // Le nom des critères et l'état de l'adresse peuvent arriver après la liste.
@@ -232,29 +207,6 @@ class _AlertsPageState extends State<AlertsPage> {
             if (!widget.account.emailVerified &&
                 searches.any((search) => search.alert))
               _buildVerification(l10n),
-            _Title(l10n.alertsNews),
-            if (_news.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                child: Text(l10n.alertsNewsNone),
-              ),
-            for (final notice in news) ...[
-              NoticeCard(
-                key: ValueKey('avis-${notice.id}'),
-                notice: notice,
-                action: FavoriteButton(
-                  account: widget.account,
-                  noticeId: notice.id,
-                ),
-                onTap: () => widget.onNotice(notice),
-              ),
-              const Divider(indent: 16, endIndent: 16),
-            ],
-            if (news.length < _news.length)
-              TextButton(
-                onPressed: () => setState(() => _allNews = true),
-                child: Text(l10n.seeAll),
-              ),
             _Title(l10n.searches),
             if (searches.isEmpty)
               Padding(
@@ -262,6 +214,33 @@ class _AlertsPageState extends State<AlertsPage> {
                 child: Text(l10n.searchesNoneHint),
               ),
             for (final search in searches) _buildSearch(l10n, search),
+            _Title(l10n.favorites),
+            SwitchListTile(
+              title: Text(l10n.settingDeadlines),
+              subtitle: Text(l10n.settingDeadlinesInfo),
+              value: settings.deadlineReminders,
+              onChanged: _saving
+                  ? null
+                  : (value) => _saveSettings(
+                      NotificationSettings(
+                        deadlineReminders: value,
+                        noticeUpdates: settings.noticeUpdates,
+                      ),
+                    ),
+            ),
+            SwitchListTile(
+              title: Text(l10n.settingUpdates),
+              subtitle: Text(l10n.settingUpdatesInfo),
+              value: settings.noticeUpdates,
+              onChanged: _saving
+                  ? null
+                  : (value) => _saveSettings(
+                      NotificationSettings(
+                        deadlineReminders: settings.deadlineReminders,
+                        noticeUpdates: value,
+                      ),
+                    ),
+            ),
           ],
         ),
       ),

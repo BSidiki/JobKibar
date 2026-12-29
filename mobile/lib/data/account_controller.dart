@@ -7,11 +7,12 @@ import 'api_client.dart';
 import 'campaign.dart';
 import 'models.dart';
 import 'notice_query.dart';
+import 'notifications.dart';
 import 'premium_status.dart';
 import 'saved_search.dart';
 import 'session_store.dart';
 
-/// Compte candidat connecté et ses avis favoris. L'application reste utilisable sans compte.
+/// Compte candidat connecté, ses avis favoris et les organismes qu'il suit. L'application reste utilisable sans compte.
 class AccountController extends ChangeNotifier {
   AccountController(this._api, this._store);
 
@@ -24,12 +25,13 @@ class AccountController extends ChangeNotifier {
   String? _email;
   String? _name;
   bool _emailVerified = false;
-  int _unseenNews = 0;
+  int _unseen = 0;
   String? _refreshToken;
   String? _accessToken;
   DateTime? _accessExpiry;
   Future<String>? _renewal;
   Set<String> _favorites = const {};
+  Set<String> _followed = const {};
   final Set<String> _changing = {};
 
   /// Franchi une fois la session de la dernière ouverture relue, qu'il y en ait une ou non.
@@ -47,13 +49,15 @@ class AccountController extends ChangeNotifier {
   /// Prénom donné par la personne, ou `null`.
   String? get name => _name;
 
-  /// Nouveaux avis pour ses alertes, pas encore vus.
-  int get unseenNews => _unseenNews;
+  /// Notifications arrivées depuis leur dernière ouverture.
+  int get unseenNotifications => _unseen;
 
   /// Vrai une fois l'adresse confirmée par un code.
   bool get emailVerified => _emailVerified;
 
   bool isFavorite(String noticeId) => _favorites.contains(noticeId);
+
+  bool isFollowed(String organizationId) => _followed.contains(organizationId);
 
   /// Reprend la session de la dernière ouverture, même sans réseau.
   Future<void> start() async {
@@ -61,7 +65,7 @@ class AccountController extends ChangeNotifier {
     if (!_restored.isCompleted) _restored.complete();
     if (!resumed) return;
     _notify();
-    await Future.wait([loadFavorites(), loadNews()]);
+    await Future.wait([loadFavorites(), countNotifications()]);
   }
 
   Future<bool> _restore() async {
@@ -134,10 +138,11 @@ class AccountController extends ChangeNotifier {
 
   Future<void> _open(SessionTokens tokens) async {
     _favorites = const {};
+    _followed = const {};
     _revision++;
     await _accept(tokens);
     _notify();
-    await Future.wait([loadFavorites(), loadNews()]);
+    await Future.wait([loadFavorites(), countNotifications()]);
   }
 
   /// Ferme la session sur ce téléphone, même hors ligne.
@@ -171,44 +176,54 @@ class AccountController extends ChangeNotifier {
     try {
       final ids = await _authorized(_api.favoriteIds);
       if (revision != _revision) return;
-      _favorites = ids;
+      _favorites = ids.notices;
+      _followed = ids.organizations;
       _notify();
     } on ApiException {
       return;
     }
   }
 
-  /// Compte les nouveautés pour la pastille de la cloche. Un échec est sans conséquence.
-  Future<void> loadNews() async {
+  /// Compte les notifications pour la pastille de la cloche. Un échec est sans conséquence.
+  Future<void> countNotifications() async {
     if (!signedIn) return;
     try {
-      await news();
+      await notifications();
     } on ApiException {
       return;
     }
   }
 
-  Future<CandidateNews> news() async {
-    final loaded = await _authorized(_api.news);
-    if (signedIn) _setUnseenNews(loaded.unseen);
+  Future<CandidateNotifications> notifications() async {
+    final loaded = await _authorized(_api.notifications);
+    if (signedIn) _setUnseen(loaded.unseen);
     return loaded;
   }
 
   /// Sans effet sur l'écran en cas d'échec : elles seront comptées de nouveau à la prochaine ouverture.
-  Future<void> markNewsSeen() async {
+  Future<void> markNotificationsSeen() async {
     try {
-      await _authorized(_api.markNewsSeen);
-      _setUnseenNews(0);
+      await _authorized(_api.markNotificationsSeen);
+      _setUnseen(0);
     } on ApiException {
       return;
     }
   }
 
-  void _setUnseenNews(int count) {
-    if (_unseenNews == count) return;
-    _unseenNews = count;
+  Future<NotificationSettings> notificationSettings() =>
+      _authorized(_api.notificationSettings);
+
+  Future<void> saveNotificationSettings(NotificationSettings settings) =>
+      _authorized((token) => _api.saveNotificationSettings(token, settings));
+
+  void _setUnseen(int count) {
+    if (_unseen == count) return;
+    _unseen = count;
     _notify();
   }
+
+  Future<List<FollowedOrganization>> followedOrganizations() =>
+      _authorized(_api.followedOrganizations);
 
   Future<List<Favorite>> favorites() async {
     final all = <Favorite>[];
@@ -262,28 +277,52 @@ class AccountController extends ChangeNotifier {
       _authorized((token) => _api.deleteSearch(token, id));
 
   /// Le changement s'affiche aussitôt, et s'annule si le serveur le refuse.
-  Future<void> setFavorite(String noticeId, bool favorite) async {
-    if (!_changing.add(noticeId)) return;
-    final before = isFavorite(noticeId);
-    _mark(noticeId, favorite);
+  Future<void> setFavorite(String noticeId, bool favorite) => _change(
+    noticeId,
+    isFavorite(noticeId),
+    favorite,
+    (kept) => _favorites = _with(_favorites, noticeId, kept),
+    (token) => _api.setFavorite(token, noticeId, favorite),
+  );
+
+  /// Suit un organisme ou cesse de le suivre, comme [setFavorite].
+  Future<void> setFollowed(String organizationId, bool followed) => _change(
+    organizationId,
+    isFollowed(organizationId),
+    followed,
+    (kept) => _followed = _with(_followed, organizationId, kept),
+    (token) => _api.setFollowed(token, organizationId, followed),
+  );
+
+  Future<void> _change(
+    String id,
+    bool before,
+    bool after,
+    void Function(bool kept) apply,
+    Future<void> Function(String token) call,
+  ) async {
+    if (!_changing.add(id)) return;
+    void mark(bool kept) {
+      _revision++;
+      apply(kept);
+      _notify();
+    }
+
+    mark(after);
     try {
-      await _authorized((token) => _api.setFavorite(token, noticeId, favorite));
+      await _authorized(call);
     } on ApiException {
-      if (signedIn) _mark(noticeId, before);
+      if (signedIn) mark(before);
       rethrow;
     } finally {
-      _changing.remove(noticeId);
+      _changing.remove(id);
     }
   }
 
-  void _mark(String noticeId, bool favorite) {
-    _revision++;
-    _favorites = {
-      ..._favorites.where((id) => id != noticeId),
-      if (favorite) noticeId,
-    };
-    _notify();
-  }
+  static Set<String> _with(Set<String> ids, String id, bool kept) => {
+    ...ids.where((other) => other != id),
+    if (kept) id,
+  };
 
   /// Appelle l'API avec un jeton valable, renouvelé si le serveur l'a retiré.
   Future<T> _authorized<T>(Future<T> Function(String token) call) async {
@@ -348,11 +387,12 @@ class AccountController extends ChangeNotifier {
   Future<void> _close() {
     _email = null;
     _name = null;
-    _unseenNews = 0;
+    _unseen = 0;
     _emailVerified = false;
     _refreshToken = null;
     _accessToken = null;
     _favorites = const {};
+    _followed = const {};
     _revision++;
     _notify();
     return _save(null);

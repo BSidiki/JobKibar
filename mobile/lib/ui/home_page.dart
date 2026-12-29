@@ -175,7 +175,7 @@ class _Header extends StatelessWidget {
             ListenableBuilder(
               listenable: account,
               builder: (context, _) => _TopBar(
-                unseen: account.unseenNews,
+                unseen: account.unseenNotifications,
                 onMenu: onMenu,
                 onAlerts: onAlerts,
               ),
@@ -261,7 +261,7 @@ class _TopBar extends StatelessWidget {
           IconButton(
             tooltip: unseen == 0
                 ? l10n.tabAlerts
-                : '${l10n.tabAlerts} : ${l10n.alertsUnseen(unseen)}',
+                : '${l10n.tabAlerts} : ${l10n.notificationsUnseen(unseen)}',
             onPressed: onAlerts,
             icon: Stack(
               clipBehavior: Clip.none,

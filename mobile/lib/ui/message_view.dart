@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/api_client.dart';
@@ -127,3 +129,10 @@ String failureText(AppLocalizations l10n, ApiFailure failure) =>
       ApiFailure.conflict ||
       ApiFailure.server => l10n.errorServer,
     };
+
+/// Première cause d'échec de deux lectures faites ensemble.
+ApiFailure failureOf(ParallelWaitError<Object?, Object?> error) {
+  final (first, second) = error.errors! as (AsyncError?, AsyncError?);
+  final cause = (first ?? second)?.error;
+  return cause is ApiException ? cause.failure : ApiFailure.server;
+}
