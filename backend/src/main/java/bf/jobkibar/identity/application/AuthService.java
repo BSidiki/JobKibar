@@ -157,6 +157,14 @@ public class AuthService {
         return issueTokens(user, UUID.randomUUID(), now, null);
     }
 
+    /** Remplace le mot de passe d'un compte déjà verrouillé, ferme toutes ses sessions et en ouvre une nouvelle. */
+    TokenResponse replacePassword(AppUser user, String newPassword) {
+        Instant now = clock.instant();
+        user.changePassword(passwordEncoder.encode(newPassword));
+        refreshTokens.revokeAll(user.getId(), now);
+        return openSession(user, now);
+    }
+
     /** Verrouille et renvoie le compte de la personne connectée si ce mot de passe, saisi dans ce champ, est le sien. */
     AppUser confirmPassword(UUID userId, String field, String password, String address) {
         Credentials credentials = findCredentials(userId);
@@ -215,7 +223,7 @@ public class AuthService {
                 properties.accessTokenTtl().toSeconds(),
                 refreshTtl.toSeconds(),
                 new TokenResponse.UserSummary(user.getId(), user.getEmail(), user.getFullName(), user.getRoleCodes(),
-                        user.mustChangePassword()));
+                        user.mustChangePassword(), user.isEmailVerified()));
     }
 
     private String randomToken() {

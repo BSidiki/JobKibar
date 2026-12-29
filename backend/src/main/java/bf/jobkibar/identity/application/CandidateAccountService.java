@@ -26,7 +26,7 @@ public class CandidateAccountService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    /** Crée le compte et ouvre aussitôt une session. L'adresse e-mail n'est pas vérifiée. */
+    /** Crée le compte et ouvre aussitôt une session. L'adresse e-mail reste à vérifier (voir EmailCodeService). */
     @Transactional
     public TokenResponse register(RegistrationRequest request, String address) {
         PasswordPolicy.require(AccountType.CANDIDATE, "password", request.password());

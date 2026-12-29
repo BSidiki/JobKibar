@@ -17,6 +17,7 @@ class AccountController extends ChangeNotifier {
   final SessionStore _store;
 
   String? _email;
+  bool _emailVerified = false;
   String? _refreshToken;
   String? _accessToken;
   DateTime? _accessExpiry;
@@ -33,6 +34,9 @@ class AccountController extends ChangeNotifier {
   /// `null` sans compte connecté.
   String? get email => _email;
 
+  /// Vrai une fois l'adresse confirmée par un code.
+  bool get emailVerified => _emailVerified;
+
   bool isFavorite(String noticeId) => _favorites.contains(noticeId);
 
   /// Reprend la session de la dernière ouverture, même sans réseau.
@@ -42,6 +46,7 @@ class AccountController extends ChangeNotifier {
       if (saved == null || signedIn) return;
       final json = jsonDecode(saved) as Json;
       _email = json['email'] as String;
+      _emailVerified = json['emailVerified'] as bool? ?? false;
       _refreshToken = json['refreshToken'] as String;
     } on Object {
       // Stockage illisible, par exemple après une restauration : il faut se reconnecter.
@@ -57,6 +62,42 @@ class AccountController extends ChangeNotifier {
 
   Future<void> signIn(String email, String password) async =>
       _open(await _api.signIn(email, password));
+
+  Future<void> requestPasswordReset(String email, String language) =>
+      _api.requestPasswordReset(email, language);
+
+  /// Connecte aussitôt la personne avec son nouveau mot de passe.
+  Future<void> resetPassword(
+    String email,
+    String code,
+    String replacement,
+  ) async => _open(await _api.resetPassword(email, code, replacement));
+
+  /// Renvoie `false` si l'adresse était déjà vérifiée, par exemple depuis un autre téléphone.
+  Future<bool> requestEmailVerification(String language) async {
+    try {
+      await _authorized(
+        (token) => _api.requestEmailVerification(token, language),
+      );
+      return true;
+    } on ApiException catch (error) {
+      if (error.failure != ApiFailure.conflict) rethrow;
+      await _markVerified();
+      return false;
+    }
+  }
+
+  Future<void> verifyEmail(String code) async {
+    await _authorized((token) => _api.verifyEmail(token, code));
+    await _markVerified();
+  }
+
+  Future<void> _markVerified() async {
+    if (!signedIn) return;
+    _emailVerified = true;
+    _notify();
+    await _saveSession();
+  }
 
   Future<void> _open(SessionTokens tokens) async {
     _favorites = const {};
@@ -183,16 +224,24 @@ class AccountController extends ChangeNotifier {
 
   Future<void> _accept(SessionTokens tokens) {
     _email = tokens.email;
+    _emailVerified = tokens.emailVerified;
     _refreshToken = tokens.refreshToken;
     _accessToken = tokens.accessToken;
     _accessExpiry = DateTime.now().add(tokens.lifetime - _margin);
-    return _save(
-      jsonEncode({'email': tokens.email, 'refreshToken': tokens.refreshToken}),
-    );
+    return _saveSession();
   }
+
+  Future<void> _saveSession() => _save(
+    jsonEncode({
+      'email': _email,
+      'emailVerified': _emailVerified,
+      'refreshToken': _refreshToken,
+    }),
+  );
 
   Future<void> _close() {
     _email = null;
+    _emailVerified = false;
     _refreshToken = null;
     _accessToken = null;
     _favorites = const {};

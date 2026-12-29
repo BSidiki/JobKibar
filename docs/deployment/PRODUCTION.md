@@ -98,6 +98,7 @@ nano .env
 | `BACKUP_REPOSITORY` | `s3:https://ADRESSE_DU_FOURNISSEUR/NOM_DU_BUCKET/jobkibar` |
 | `BACKUP_S3_KEY_ID`, `BACKUP_S3_SECRET` | Clé d'accès au bucket |
 | `JOBKIBAR_STORAGE_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY`, `_SECRET_KEY` | Bucket des PDF ; tout vide : l'administration fonctionne sans PDF |
+| `JOBKIBAR_MAIL_HOST`, `_USERNAME`, `_PASSWORD`, `_FROM` | Envoi d'e-mails (section 7) ; `_HOST` vide : ni vérification d'adresse, ni mot de passe oublié |
 
 Noter dans un gestionnaire de mots de passe, **hors du serveur** :
 
@@ -172,7 +173,33 @@ La base remplacée est conservée sous le nom `jobkibar_avant_DATE`. L'effacer u
 **Serveur perdu** : refaire les étapes 2 et 3 sur un nouveau VPS, en remettant dans `.env` les anciennes valeurs
 `BACKUP_*`, puis lancer aussitôt `sh restore.sh replace`. Modifier enfin l'enregistrement DNS.
 
-## 7. Mot de passe oublié
+## 7. E-mails des candidats
+
+Les codes de vérification et de mot de passe oublié partent par [Brevo](https://www.brevo.com/), dont l'offre gratuite envoie
+300 e-mails par jour. Dans Brevo :
+
+1. Créer le compte, puis ouvrir **Settings > Senders, Domains, IPs > Domains** et ajouter le domaine. Une adresse Gmail ou
+   Yahoo ne convient pas : elle ne peut pas être authentifiée.
+2. Ajouter chez le vendeur du domaine les enregistrements DNS affichés (code Brevo, DKIM, DMARC). Ils peuvent mettre
+   48 heures à être reconnus.
+3. Dans **SMTP & API**, onglet **SMTP**, relever l'identifiant et créer une **clé SMTP**.
+
+Dans `.env` :
+
+```bash
+JOBKIBAR_MAIL_HOST=smtp-relay.brevo.com
+JOBKIBAR_MAIL_USERNAME=IDENTIFIANT_SMTP
+JOBKIBAR_MAIL_PASSWORD=CLE_SMTP
+JOBKIBAR_MAIL_FROM=ne-pas-repondre@mondomaine.com
+```
+
+Lancer `docker compose up -d`, puis demander un code depuis l'application avec sa propre adresse. En cas d'échec,
+`docker compose logs api` donne la réponse de Brevo. « SMTP account is not yet activated » : demander l'activation au
+support de Brevo, en décrivant ces e-mails.
+
+Un autre fournisseur SMTP se configure de la même façon. La connexion doit être chiffrée : port 587 (STARTTLS) ou 465.
+
+## 8. Mot de passe d'un administrateur oublié
 
 Un super administrateur remet un mot de passe provisoire depuis la page **Comptes**. Si plus aucun super administrateur ne
 peut se connecter, retirer ce rôle à tous les comptes, puis en créer un nouveau comme au premier démarrage :
@@ -187,7 +214,7 @@ docker compose exec postgres sh -c 'psql -U postgres -d "$JOBKIBAR_DB_NAME" -c "
    provisoire.
 3. Vider `JOBKIBAR_BOOTSTRAP_ADMIN_PASSWORD`, puis relancer `docker compose up -d`.
 
-## 8. Dépannage
+## 9. Dépannage
 
 | Symptôme | Vérification |
 |---|---|

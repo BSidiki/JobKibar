@@ -29,6 +29,7 @@ Package racine : `bf.jobkibar`.
 | `recruitment` | Avis : saisie, vérification, publication, expiration, historique, consultation publique, favoris des candidats |
 | `collection` | Dépôt de brouillons par un collecteur externe, sur les sources autorisées (voir [COLLECTION.md](../development/COLLECTION.md)) |
 | `moderation` | Signalements anonymes d'informations incorrectes et leur traitement |
+| `common.mail` | Envoi d'e-mails par un serveur SMTP |
 | `document`, `common.storage` | PDF joints aux avis : contrôle, métadonnées, stockage S3 |
 | `translation` | Traduction d'un avis dans l'autre langue, relue par un administrateur |
 | `notification`, `subscription`, `payment`, `advertising`, `reporting` | Réservés : seulement un `package-info.java` décrivant leur rôle |
@@ -62,6 +63,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V9__create_notice_translation` | `notice_translation`, empreinte de l'original et recherche dans la traduction publique |
 | `V10__create_notice_document` | `notice_document` |
 | `V11__add_candidate_accounts` | Sorte de compte, reprise d'un renouvellement, `favorite_notice` |
+| `V12__add_email_codes` | Date de vérification de l'adresse, `email_code` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -126,15 +128,29 @@ Administrateurs et candidats partagent `app_user`, séparés par `account_type`,
   l'application annonce : corriger ce texte si leur durée change.
 - La session dure 90 jours, prolongés à chaque usage. Un renouvellement dont la réponse s'est perdue sur le réseau peut être
   repris (`refresh_token.successor_id`) ; la réutilisation d'un jeton dont le successeur a servi révoque toujours la session.
-- L'adresse n'est pas vérifiée : ne rien lui associer de sensible, et ne rien lui envoyer, avant de l'avoir confirmée.
+- L'adresse n'est vérifiée que si `email_verified_at` est rempli : ne rien lui envoyer d'autre que des codes avant cela.
 - Un favori reste listé quand l'avis n'est plus public. Le contenu d'un avis suspendu, archivé ou en correction n'est pas montré.
+
+### Codes envoyés par e-mail
+
+Un candidat vérifie son adresse, ou remplace un mot de passe oublié, avec un code à six chiffres plutôt qu'un lien : il
+fonctionne sans page web ni configuration propre à Android. Le remplacement ferme toutes les sessions : la personne qui
+lit l'adresse reprend un compte ouvert à son nom par quelqu'un d'autre.
+
+- `email_code` garde l'empreinte BCrypt du dernier code de chaque usage. Six chiffres se devinent vite : ce sont la durée
+  (15 minutes), les 5 essais et les 5 envois par jour qui protègent. Ne pas assouplir l'un sans revoir les autres.
+- Le code est enregistré avant l'envoi, qui se fait hors transaction. Si l'envoi échoue, il est effacé.
+- `common.mail.Mailer` parle à tout serveur SMTP ; Brevo n'est qu'une configuration. Hors du poste local, il exige une
+  connexion chiffrée. Les e-mails sont en texte seul, sans lien ni image de suivi.
+- Un tiers qui connaît l'adresse peut faire envoyer 5 codes par jour, et remplacer ainsi un code en attente. Il n'obtient
+  rien de plus : les codes n'arrivent qu'au titulaire.
 
 ### Mots de passe
 
 BCrypt, coût 12. Compte inconnu, compte désactivé et mot de passe faux renvoient la même réponse.
 Le premier `SUPER_ADMIN` vient de variables d'environnement, sans aucune valeur par défaut.
 
-Faute de service d'e-mail, un compte est créé ou réinitialisé avec un mot de passe provisoire tiré au hasard, affiché une
+Un compte administrateur est créé ou réinitialisé avec un mot de passe provisoire tiré au hasard, affiché une
 seule fois et valable 7 jours. Tant qu'il n'est pas remplacé, le jeton d'accès ne porte aucun rôle.
 
 Chaque opération sur un compte ou ses sessions verrouille d'abord sa ligne dans `app_user` : une connexion en cours ne peut

@@ -2,8 +2,11 @@ package bf.jobkibar.identity.api;
 
 import bf.jobkibar.identity.application.AuthService;
 import bf.jobkibar.identity.application.CandidateAccountService;
+import bf.jobkibar.identity.application.EmailCodeService;
 import bf.jobkibar.identity.application.LoginRequest;
 import bf.jobkibar.identity.application.LoginThrottle;
+import bf.jobkibar.identity.application.PasswordResetCodeRequest;
+import bf.jobkibar.identity.application.PasswordResetRequest;
 import bf.jobkibar.identity.application.RegistrationRequest;
 import bf.jobkibar.identity.application.TokenResponse;
 import bf.jobkibar.identity.domain.AccountType;
@@ -17,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Le renouvellement et la déconnexion sont ceux de {@link AuthController}. */
@@ -28,12 +32,14 @@ public class CandidateAuthController {
     private final CandidateAccountService accounts;
     private final AuthService authService;
     private final LoginThrottle loginThrottle;
+    private final EmailCodeService codes;
 
     public CandidateAuthController(CandidateAccountService accounts, AuthService authService,
-            LoginThrottle loginThrottle) {
+            LoginThrottle loginThrottle, EmailCodeService codes) {
         this.accounts = accounts;
         this.authService = authService;
         this.loginThrottle = loginThrottle;
+        this.codes = codes;
     }
 
     @PostMapping("/register")
@@ -50,6 +56,21 @@ public class CandidateAuthController {
     public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
         return uncached(HttpStatus.OK, loginThrottle.guard(AccountType.CANDIDATE, http.getRemoteAddr(), request.email(),
                 () -> authService.login(AccountType.CANDIDATE, request)));
+    }
+
+    @PostMapping("/password-reset/request")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Recevoir un code pour un mot de passe oublié",
+            description = "Répond 204 que l'adresse ait un compte ou non. Répond 503 si l'envoi d'e-mails est impossible.")
+    public void requestPasswordReset(@Valid @RequestBody PasswordResetCodeRequest request, HttpServletRequest http) {
+        codes.requestPasswordReset(request, http.getRemoteAddr());
+    }
+
+    @PostMapping("/password-reset")
+    @Operation(summary = "Choisir un nouveau mot de passe avec le code reçu",
+            description = "Ferme toutes les sessions du compte et en ouvre une nouvelle.")
+    public ResponseEntity<TokenResponse> resetPassword(@Valid @RequestBody PasswordResetRequest request) {
+        return uncached(HttpStatus.OK, codes.resetPassword(request));
     }
 
     private static ResponseEntity<TokenResponse> uncached(HttpStatus status, TokenResponse tokens) {

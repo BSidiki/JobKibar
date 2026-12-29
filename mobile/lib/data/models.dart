@@ -208,7 +208,8 @@ class SessionTokens {
     : accessToken = json['accessToken'] as String,
       refreshToken = json['refreshToken'] as String,
       lifetime = Duration(seconds: json['expiresIn'] as int),
-      email = (json['user'] as Json)['email'] as String;
+      email = (json['user'] as Json)['email'] as String,
+      emailVerified = (json['user'] as Json)['emailVerified'] as bool? ?? false;
 
   final String accessToken;
   final String refreshToken;
@@ -216,6 +217,7 @@ class SessionTokens {
   /// Durée du jeton d'accès.
   final Duration lifetime;
   final String email;
+  final bool emailVerified;
 }
 
 class PageOf<T> {

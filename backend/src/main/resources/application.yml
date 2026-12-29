@@ -79,6 +79,12 @@ jobkibar:
     bucket: ${JOBKIBAR_STORAGE_BUCKET:}
     access-key: ${JOBKIBAR_STORAGE_ACCESS_KEY:}
     secret-key: ${JOBKIBAR_STORAGE_SECRET_KEY:}
+  mail:
+    host: ${JOBKIBAR_MAIL_HOST:}
+    port: ${JOBKIBAR_MAIL_PORT:587}
+    username: ${JOBKIBAR_MAIL_USERNAME:}
+    password: ${JOBKIBAR_MAIL_PASSWORD:}
+    from: ${JOBKIBAR_MAIL_FROM:}
   collection:
     key: ${JOBKIBAR_COLLECTOR_KEY:}
     daily-limit: ${JOBKIBAR_COLLECTOR_DAILY_LIMIT:200}

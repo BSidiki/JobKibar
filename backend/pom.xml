@@ -66,6 +66,11 @@
       <scope>runtime</scope>
     </dependency>
 
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
+    </dependency>
+
     <!-- Client S3, avec le client HTTP du JDK à la place de ceux fournis par défaut. -->
     <dependency>
       <groupId>software.amazon.awssdk</groupId>
