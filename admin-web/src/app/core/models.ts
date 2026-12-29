@@ -351,15 +351,31 @@ export interface AuditEntry {
 }
 
 /** Annonceur. Seul son nom est montré au public. */
+export const ADVERTISER_KINDS = [
+  'ENTREPRISE',
+  'BANQUE',
+  'INSTITUTION',
+  'MINISTERE',
+  'ONG',
+] as const;
+export type AdvertiserKind = (typeof ADVERTISER_KINDS)[number];
+
 export interface AdvertiserRequest {
   name: string;
   contactName: string | null;
   contactPhone: string | null;
   contactEmail: string | null;
+  kind: AdvertiserKind | null;
+  countryCode: string | null;
 }
 
 export interface Advertiser extends AdvertiserRequest {
   id: string;
+  /** Brouillons compris. */
+  campaigns: number;
+  /** Campagnes affichées aujourd'hui. */
+  running: number;
+  createdAt: string;
 }
 
 export const CAMPAIGN_STATES = [
@@ -461,4 +477,82 @@ export interface ReferenceUsage {
   }[];
   categories: { categoryId: string; notices: number; published: number }[];
   sectors: { sector: OrganizationSector; organizations: number; published: number }[];
+}
+
+export const PAYMENT_METHODS = ['ORANGE_MONEY', 'MOOV_MONEY', 'CORIS_MONEY'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export const PAYMENT_STATUSES = ['CONFIRME', 'EN_ATTENTE', 'ECHOUE', 'EXPIRE'] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+export const SUBSCRIPTION_STATES = [
+  'ACTIF',
+  'A_VENIR',
+  'EN_ATTENTE',
+  'EXPIRE',
+  'NON_PAYE',
+] as const;
+export type SubscriptionState = (typeof SUBSCRIPTION_STATES)[number];
+
+/** Paiement d'un candidat. Le nom et l'adresse manquent si le compte a été supprimé. */
+export interface Payment {
+  reference: string;
+  status: PaymentStatus;
+  method: PaymentMethod | null;
+  amount: number;
+  currency: string;
+  /** Fait avec le faux prestataire de développement. */
+  simulated: boolean;
+  plan: string | null;
+  buyerName: string | null;
+  buyerEmail: string | null;
+  createdAt: string;
+  confirmedAt: string | null;
+}
+
+export interface Subscription {
+  id: string;
+  state: SubscriptionState;
+  plan: string;
+  subscriberName: string | null;
+  subscriberEmail: string;
+  subscriberPhone: string | null;
+  paymentReference: string;
+  createdAt: string;
+  startsAt: string | null;
+  endsAt: string | null;
+}
+
+/** Valeur de la période, et de celle de même durée qui la précède. */
+export interface Change {
+  total: number;
+  previous: number;
+}
+
+/** Montants en francs CFA. */
+export interface Revenue {
+  premium: number;
+  /** Montants convenus avec les annonceurs : rien n'est encaissé dans JobKibar. */
+  campaigns: number;
+}
+
+export interface CommercialReport {
+  from: string;
+  to: string;
+  subscribers: Change;
+  payments: Change;
+  candidates: Change;
+  advertisers: Change;
+  runningCampaigns: Change;
+  revenue: Revenue;
+  previousRevenue: Revenue;
+  /** Par jour jusqu'à 31 jours, par mois au-delà. */
+  revenueSeries: ({ start: string } & Revenue)[];
+  subscribersByPlan: { plan: string; count: number }[];
+  salesByPlan: { plan: string; count: number; amount: number }[];
+  paymentsByMethod: { method: PaymentMethod | null; count: number; amount: number }[];
+  paymentsByStatus: { status: PaymentStatus; count: number }[];
+  campaignsByState: { state: CampaignState; count: number }[];
+  audience: { views: number; clicks: number };
+  previousAudience: { views: number; clicks: number };
+  placements: { placement: Placement; running: number; views: number; clicks: number }[];
+  candidatesByMonth: { month: string; count: number }[];
 }

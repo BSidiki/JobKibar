@@ -15,7 +15,8 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `notices` | Liste, saisie, relecture et changements de statut des avis |
 | `accounts` | Comptes administrateurs, réservés au SUPER_ADMIN |
 | `audit` | Journal des actions, réservé au SUPER_ADMIN |
-| `campaigns` | Annonceurs et campagnes publicitaires, réservés au SUPER_ADMIN et à l'ADMIN_COMMERCIAL |
+| `commercial` | Tableau de bord commercial, abonnements, paiements, statistiques, réservés au SUPER_ADMIN et à l'ADMIN_COMMERCIAL |
+| `campaigns` | Annonceurs, campagnes publicitaires et emplacements, réservés au SUPER_ADMIN et à l'ADMIN_COMMERCIAL |
 | `documents` | PDF d'un avis : ajout, retrait, téléchargement |
 | `reports` | Liste des signalements, et leur traitement sur la page d'un avis |
 | `premium` | Formules Premium, réservées au SUPER_ADMIN et à l'ADMIN_COMMERCIAL |
@@ -40,6 +41,10 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/organismes`, `/sources` | Recherche, filtres, ajout, modification, désactivation et réactivation |
 | `/categories`, `/secteurs` | Catégories de métiers, modifiables ; secteurs des organismes, en lecture seule |
 | `/doublons` | Paires d'avis à comparer, puis à fusionner ou à garder toutes les deux |
+| `/commercial` | Abonnés, paiements, campagnes et revenus d'une période |
+| `/abonnements`, `/paiements` | Achats des candidats, en lecture seule ; export des paiements en CSV |
+| `/statistiques` | Rapport d'une période, par rubrique, à exporter en CSV |
+| `/campagnes/emplacements` | Les deux emplacements de l'application et leurs résultats sur 30 jours |
 | `/campagnes`, `/campagnes/annonceurs` | Campagnes publicitaires, filtrées par état, et annonceurs |
 | `/campagnes/nouvelle`, `/campagnes/:id/modifier` | Saisie d'une campagne |
 | `/campagnes/:id` | Aperçu, image, mise en diffusion, suspension et résultats par jour |
@@ -88,6 +93,10 @@ Le design suit les maquettes de NBS (27 écrans, livrés en 4 lots). Les couleur
   temps, le dernier enregistrement l'emporte. La désactivation relit la fiche juste avant l'envoi.
 - Une traduction ne change ni l'original ni le statut de l'avis. À chaque enregistrement, l'administrateur confirme qu'il l'a
   comparée avec l'original ; sinon elle n'est pas visible du public. Aucun service de traduction automatique n'est utilisé.
+- Un paiement ne se confirme jamais à la main : seul le prestataire le peut. Un paiement de développement porte « Simulé ».
+- Les annonceurs règlent hors de JobKibar : le montant d'une campagne est « convenu », jamais présenté comme encaissé.
+- Les fichiers exportés ne contiennent ni nom, ni adresse e-mail, ni téléphone.
+- Les avantages affichés sur `/formules` sont ceux qui existent, les mêmes pour toutes les formules.
 - L'aperçu d'une image de campagne passe par une adresse `data:` : la politique de sécurité refuse les adresses `blob:`.
 - Un signalement se traite sur la page de son avis. Le marquer comme corrigé ne corrige pas l'avis : il faut suspendre
   celui-ci, le corriger, puis le valider de nouveau.

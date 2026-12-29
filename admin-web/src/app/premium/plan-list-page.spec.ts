@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { PremiumPlan } from '../core/models';
 import { PLANS_URL } from '../core/premium';
 import { PlanListPage } from './plan-list-page';
@@ -25,7 +26,7 @@ describe('Page des formules Premium', () => {
       this.open = true;
     };
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     backend = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PlanListPage);
@@ -62,7 +63,7 @@ describe('Page des formules Premium', () => {
   it('met une formule en vente, avec un prix entier', async () => {
     await list();
     expect(root().textContent).toContain('Aucune formule');
-    button('Nouvelle formule').click();
+    button('Ajouter une formule').click();
     await settle();
     fill('nameFr', ' Un mois ');
     fill('nameEn', 'One month');
@@ -84,7 +85,7 @@ describe('Page des formules Premium', () => {
     });
     await list(monthly);
     expect(root().querySelector('form')).toBeNull();
-    expect(root().textContent).toContain('1,000 FCFA');
+    expect(root().textContent!.replace(/\s/g, ' ')).toContain('1 000 F CFA');
   });
 
   it('retire une formule de la vente sans changer le reste', async () => {

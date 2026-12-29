@@ -1,5 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { Component, booleanAttribute, computed, input, signal } from '@angular/core';
 
 export interface DonutPart {
   label: string;
@@ -16,7 +15,6 @@ const GAP = 1.6;
 /** Répartition d'un total. La légende donne chaque part : la couleur n'est jamais seule à la désigner. */
 @Component({
   selector: 'app-donut-chart',
-  imports: [DecimalPipe],
   template: `
     <div class="ring">
       <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -37,7 +35,7 @@ const GAP = 1.6;
         }
       </svg>
       <p aria-hidden="true">
-        <strong>{{ shown()?.value ?? total() | number }}</strong>
+        <strong>{{ center() }}</strong>
         {{ shown()?.name ?? unit() }}
       </p>
     </div>
@@ -99,9 +97,12 @@ const GAP = 1.6;
     }
     li {
       display: grid;
-      grid-template-columns: auto 2.2rem auto;
+      grid-template-columns: auto 1fr auto;
       align-items: center;
       gap: 0.6rem;
+    }
+    li span {
+      white-space: nowrap;
     }
     .counts {
       gap: 0.6rem;
@@ -126,6 +127,15 @@ export class DonutChart {
   readonly unit = input.required<string>();
   readonly legend = input<'share' | 'count'>('share');
 
+  /** Écrit « 5,6 M » au centre plutôt qu'un grand nombre entier. */
+  readonly compact = input(false, { transform: booleanAttribute });
+
+  protected readonly center = computed(() =>
+    new Intl.NumberFormat(
+      'fr',
+      this.compact() ? { notation: 'compact', maximumFractionDigits: 1 } : {},
+    ).format(this.shown()?.value ?? this.total()),
+  );
   protected readonly active = signal<string | null>(null);
   protected readonly total = computed(() =>
     this.parts().reduce((sum, part) => sum + part.value, 0),

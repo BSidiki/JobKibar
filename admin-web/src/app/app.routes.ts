@@ -138,6 +138,11 @@ export const routes: Routes = [
               import('./campaigns/advertiser-list-page').then((m) => m.AdvertiserListPage),
           },
           {
+            path: 'emplacements',
+            title: 'Emplacements publicitaires',
+            loadComponent: () => import('./campaigns/placement-page').then((m) => m.PlacementPage),
+          },
+          {
             path: 'nouvelle',
             title: 'Nouvelle campagne',
             canDeactivate: [confirmUnsavedChanges],
@@ -157,6 +162,32 @@ export const routes: Routes = [
               import('./campaigns/campaign-form-page').then((m) => m.CampaignFormPage),
           },
         ],
+      },
+      {
+        path: 'commercial',
+        title: 'Tableau de bord commercial',
+        canActivate: [canManagePremium],
+        loadComponent: () => import('./commercial/commercial-page').then((m) => m.CommercialPage),
+      },
+      {
+        path: 'abonnements',
+        title: 'Abonnements Premium',
+        canActivate: [canManagePremium],
+        loadComponent: () =>
+          import('./commercial/subscription-list-page').then((m) => m.SubscriptionListPage),
+      },
+      {
+        path: 'paiements',
+        title: 'Paiements Mobile Money',
+        canActivate: [canManagePremium],
+        loadComponent: () =>
+          import('./commercial/payment-list-page').then((m) => m.PaymentListPage),
+      },
+      {
+        path: 'statistiques',
+        title: 'Statistiques et rapports',
+        canActivate: [canManagePremium],
+        loadComponent: () => import('./commercial/statistics-page').then((m) => m.StatisticsPage),
       },
       {
         path: 'formules',

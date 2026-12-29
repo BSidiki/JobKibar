@@ -25,6 +25,11 @@ describe('Menu', () => {
     expect(at('/collecte/avis?etape=nouveaux')).toBe('Avis détectés');
     expect(at('/avis/n1/modifier?status=PUBLIE')).toBe('Tous les avis');
     expect(at('/campagnes/annonceurs')).toBe('Annonceurs');
+    expect(at('/campagnes/emplacements')).toBe('Emplacements publicitaires');
+    expect(at('/abonnements?statut=EXPIRE')).toBe('Abonnements Premium');
+    expect(findInMenu(all, '/statistiques?onglet=paiements')?.group.label).toBe(
+      'Statistiques & Rapports',
+    );
     expect(at('/campagnes/c1')).toBe('Campagnes publicitaires');
     expect(findInMenu(all, '/tableau-de-bord')?.group.label).toBe('Tableau de bord');
     expect(findInMenu(all, '/mon-compte')).toBeNull();
@@ -37,6 +42,7 @@ describe('Menu', () => {
       'Tableau de bord',
       'Abonnements & Paiements',
       'Publicités & Annonceurs',
+      'Statistiques & Rapports',
     ]);
     const security = menuFor(session({ canManageNotices: true })).at(-1)!;
     expect(security.links.map((link) => link.label)).toEqual(['Signalements']);

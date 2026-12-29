@@ -1,0 +1,18 @@
+.search {
+  position: relative;
+  flex: 1 1 14rem;
+}
+.search app-icon {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.8rem;
+}
+.search input {
+  padding-left: 2.6rem;
+}
+/* Dans l'en-tête d'une page, le champ garde sa largeur à côté des boutons. */
+app-page-header .search {
+  flex: none;
+  width: 20rem;
+  max-width: 100%;
+}

@@ -8,6 +8,7 @@ import { CAMPAIGNS_URL, Campaigns, MAX_IMAGE_SIZE } from '../core/campaigns';
 import { Flash } from '../core/flash';
 import { Campaign, CampaignDay } from '../core/models';
 import { ConfirmDialog } from '../shared/confirm-dialog';
+import { MoneyPipe } from '../shared/money';
 import { PageHeader } from '../shared/page-header';
 import { CampaignBadge } from './campaign-badge';
 import { PLACEMENT_LABELS, clickRate } from './labels';
@@ -15,7 +16,7 @@ import { PLACEMENT_LABELS, clickRate } from './labels';
 /** Fiche d'une campagne : aperçu, image, diffusion et chiffres. */
 @Component({
   selector: 'app-campaign-page',
-  imports: [PageHeader, CampaignBadge, ConfirmDialog, DatePipe, DecimalPipe, RouterLink],
+  imports: [CampaignBadge, ConfirmDialog, DatePipe, DecimalPipe, MoneyPipe, PageHeader, RouterLink],
   templateUrl: './campaign-page.html',
   styleUrls: ['../accounts/account-page.css', './campaign-page.css'],
 })

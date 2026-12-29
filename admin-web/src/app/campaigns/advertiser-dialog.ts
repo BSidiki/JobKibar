@@ -1,9 +1,19 @@
-import { Component, ElementRef, OnInit, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { KIND_LABELS } from '../commercial/labels';
 import { toApiError } from '../core/api-error';
 import { Campaigns } from '../core/campaigns';
-import { Advertiser } from '../core/models';
+import { ADVERTISER_KINDS, Advertiser, AdvertiserKind } from '../core/models';
 import { FieldError } from '../shared/field-error';
 import { applyServerErrors, focusFirstError, notBlank, textOrNull } from '../shared/forms';
 import { Modal } from '../shared/modal';
@@ -34,6 +44,24 @@ import { Modal } from '../shared/modal';
             />
           </div>
         }
+        <div class="field">
+          <label for="advertiser-kind">Type (facultatif)</label>
+          <select id="advertiser-kind" formControlName="kind">
+            <option value="">Non renseigné</option>
+            @for (kind of kinds; track kind.value) {
+              <option [value]="kind.value">{{ kind.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="advertiser-countryCode">Pays (facultatif)</label>
+          <select id="advertiser-countryCode" formControlName="countryCode">
+            <option value="">Non renseigné</option>
+            @for (country of countries(); track country.code) {
+              <option [value]="country.code">{{ country.nameFr }}</option>
+            }
+          </select>
+        </div>
         <p class="hint">Seul le nom est montré dans l'application, avec chaque publicité.</p>
         @if (error(); as message) {
           <p class="alert" role="alert">{{ message }}</p>
@@ -73,11 +101,25 @@ export class AdvertiserDialog implements OnInit {
     { name: 'contactPhone', label: 'Téléphone (facultatif)', type: 'tel' },
     { name: 'contactEmail', label: 'Adresse e-mail (facultatif)', type: 'email' },
   ] as const;
+  protected readonly kinds = ADVERTISER_KINDS.map((value) => ({
+    value,
+    label: KIND_LABELS[value],
+  }));
+  /** Le pays déjà choisi reste proposé, même désactivé depuis. */
+  protected readonly countries = computed(() => {
+    const known = this.campaigns.countries();
+    const current = this.advertiser()?.countryCode;
+    return !current || known.some(({ code }) => code === current)
+      ? known
+      : [...known, { code: current, nameFr: current }];
+  });
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [notBlank, Validators.maxLength(100)]],
     contactName: ['', Validators.maxLength(150)],
     contactPhone: ['', Validators.maxLength(40)],
     contactEmail: ['', [Validators.email, Validators.maxLength(254)]],
+    kind: ['' as AdvertiserKind | ''],
+    countryCode: '',
   });
   protected readonly fields = this.form.controls;
   protected readonly pending = signal(false);
@@ -91,6 +133,8 @@ export class AdvertiserDialog implements OnInit {
         contactName: advertiser.contactName ?? '',
         contactPhone: advertiser.contactPhone ?? '',
         contactEmail: advertiser.contactEmail ?? '',
+        kind: advertiser.kind ?? '',
+        countryCode: advertiser.countryCode ?? '',
       });
     }
   }
@@ -116,6 +160,8 @@ export class AdvertiserDialog implements OnInit {
               contactName: textOrNull(value.contactName),
               contactPhone: textOrNull(value.contactPhone),
               contactEmail: textOrNull(value.contactEmail),
+              kind: value.kind || null,
+              countryCode: value.countryCode || null,
             },
             this.advertiser()?.id,
           ),

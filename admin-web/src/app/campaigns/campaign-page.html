@@ -47,7 +47,7 @@
           @if (item.price === null) {
             Non renseigné
           } @else {
-            {{ item.price | number }} FCFA
+            {{ item.price | money }}
           }
         </dd>
       </dl>

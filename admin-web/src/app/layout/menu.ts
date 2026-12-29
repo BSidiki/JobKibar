@@ -53,7 +53,12 @@ export function menuFor(session: Session): MenuGroup[] {
     session.canManagePremium() && {
       label: 'Abonnements & Paiements',
       icon: 'credit-card',
-      links: [{ label: 'Formules Premium', path: '/formules' }],
+      links: [
+        { label: 'Tableau de bord commercial', path: '/commercial' },
+        { label: 'Abonnements Premium', path: '/abonnements' },
+        { label: 'Formules et tarifs', path: '/formules' },
+        { label: 'Paiements Mobile Money', path: '/paiements' },
+      ],
     },
     session.canManageAdvertising() && {
       label: 'Publicités & Annonceurs',
@@ -61,7 +66,14 @@ export function menuFor(session: Session): MenuGroup[] {
       links: [
         { label: 'Annonceurs', path: '/campagnes/annonceurs' },
         { label: 'Campagnes publicitaires', path: '/campagnes' },
+        { label: 'Emplacements publicitaires', path: '/campagnes/emplacements' },
       ],
+    },
+    session.canManagePremium() && {
+      label: 'Statistiques & Rapports',
+      icon: 'chart-bar',
+      path: '/statistiques',
+      links: [],
     },
     (recruitment || session.canManageAccounts()) && {
       label: 'Utilisateurs & Sécurité',

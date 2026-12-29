@@ -1,98 +1,261 @@
 <app-page-header
-  icon="users"
-  heading="Annonceurs"
-  subtitle="Entreprises et institutions dont JobKibar diffuse les campagnes."
+  icon="speakerphone"
+  heading="Espace commercial – Annonceurs & campagnes"
+  subtitle="Gérez les annonceurs et leurs campagnes, et suivez les revenus publicitaires."
 >
-  <button type="button" class="button primary" (click)="creating.set(true)">
-    <app-icon name="plus" />Nouvel annonceur
-  </button>
+  <a
+    class="button outline"
+    routerLink="/statistiques"
+    [queryParams]="{ onglet: 'publicites', periode: '6-mois' }"
+    ><app-icon name="chart-bar" />Voir le rapport</a
+  >
+  <a class="button danger" routerLink="/campagnes/nouvelle"
+    ><app-icon name="plus" />Nouvelle campagne</a
+  >
 </app-page-header>
 <app-advertising-tabs />
 
-<form class="filters" role="search" (submit)="$event.preventDefault(); search(field.value)">
-  <div class="field search">
-    <label for="q">Rechercher</label>
-    <div class="search-row">
-      <input
-        #field
-        id="q"
-        type="search"
-        maxlength="100"
-        placeholder="Nom ou personne à contacter"
-        [value]="q() ?? ''"
-      />
-      <button type="submit" class="button">Chercher</button>
-    </div>
-  </div>
-</form>
-
-@if (loadError(); as failure) {
+@let data = report.value();
+@if (report.error(); as failure) {
   <div class="alert" role="alert">
     {{ failure.message }}
-    <div><button type="button" class="button" (click)="items.reload()">Réessayer</button></div>
+    <button type="button" class="button quiet" (click)="report.reload()">Réessayer</button>
   </div>
-} @else if (items.hasValue()) {
-  @let result = items.value();
-  <p class="count muted" role="status">
-    {{ result.totalElements }} {{ result.totalElements > 1 ? 'annonceurs' : 'annonceur' }}
-    @if (q()) {
-      <a routerLink="/campagnes/annonceurs">Effacer la recherche</a>
-    }
-  </p>
-  @if (result.content.length) {
-    <div class="list">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Annonceur</th>
-            <th scope="col">Contact</th>
-            <th scope="col">Téléphone</th>
-            <th scope="col">E-mail</th>
-            <th scope="col">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of result.content; track item.id) {
-            <tr>
-              <td class="title">
-                <span class="name">{{ item.name }}</span>
-              </td>
-              <td data-label="Contact">{{ item.contactName ?? '–' }}</td>
-              <td data-label="Téléphone">{{ item.contactPhone ?? '–' }}</td>
-              <td data-label="E-mail" class="site">{{ item.contactEmail ?? '–' }}</td>
-              <td class="actions">
-                <a
-                  class="button quiet"
-                  routerLink="/campagnes"
-                  [queryParams]="{ annonceur: item.id }"
-                  [attr.aria-label]="'Campagnes de ' + item.name"
-                  >Campagnes</a
-                >
-                <button
-                  type="button"
-                  class="button quiet"
-                  [attr.aria-label]="'Modifier ' + item.name"
-                  (click)="editing.set(item)"
-                >
-                  Modifier
-                </button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-    <app-pagination [page]="result" />
-  } @else {
-    <div class="card empty">
-      <p>
-        {{ q() ? 'Aucun annonceur ne correspond.' : 'Aucun annonceur pour le moment.' }}
-      </p>
-    </div>
-  }
-} @else {
-  <p class="muted" role="status">Chargement…</p>
 }
+<div class="stats">
+  <app-stat-card
+    icon="users-group"
+    tone="green"
+    label="Annonceurs actifs"
+    [value]="data?.advertisers?.total"
+  />
+  <app-stat-card icon="speakerphone" tone="blue" label="Campagnes (total)" [value]="total()" />
+  <app-stat-card
+    icon="circle-dot"
+    tone="gold"
+    label="Campagnes en cours"
+    [value]="data?.runningCampaigns?.total"
+  />
+  <app-stat-card
+    icon="eye"
+    tone="violet"
+    label="Affichages (6 mois)"
+    [value]="data?.audience?.views"
+    [previous]="data?.previousAudience?.views"
+    relative
+  />
+  <app-stat-card
+    icon="pointer"
+    tone="red"
+    label="Clics (6 mois)"
+    [value]="data?.audience?.clicks"
+    [previous]="data?.previousAudience?.clicks"
+    relative
+  />
+</div>
+
+<div class="row top">
+  <section class="card" aria-labelledby="revenue-title">
+    <h2 id="revenue-title">
+      <app-icon name="trending-up" />Évolution des revenus publicitaires (F CFA)
+    </h2>
+    @if (data) {
+      <div class="evolution">
+        <app-area-chart unit="F CFA" [points]="points()" />
+        <div class="side">
+          <p class="tone-gold">
+            <app-icon name="coins" /><span
+              >Total 6 mois<strong>{{ data.revenue.campaigns | money }}</strong></span
+            >
+          </p>
+          <p class="tone-green">
+            <app-icon name="trending-up" /><span
+              ><strong>{{ growth() }}</strong
+              >par rapport à la période précédente</span
+            >
+          </p>
+        </div>
+      </div>
+      <p class="muted">Montants convenus, au premier jour de chaque campagne.</p>
+    }
+  </section>
+  <section class="card" aria-labelledby="states-title">
+    <h2 id="states-title"><app-icon name="target" />Campagnes par statut</h2>
+    @if (data) {
+      <app-donut-chart unit="Campagnes" legend="count" [parts]="states()" />
+    }
+  </section>
+</div>
+
+<div class="row">
+  <section class="card" aria-labelledby="list-title">
+    <div class="panel-head">
+      <h2 id="list-title">
+        <app-icon name="users-group" />Liste des annonceurs
+        @if (items.hasValue()) {
+          ({{ items.value().totalElements }})
+        }
+      </h2>
+      <form class="search" role="search" (submit)="$event.preventDefault(); search(field.value)">
+        <app-icon name="search" />
+        <input
+          #field
+          id="q"
+          type="search"
+          maxlength="100"
+          aria-label="Rechercher un annonceur"
+          placeholder="Rechercher un annonceur…"
+          [value]="q() ?? ''"
+        />
+      </form>
+      <button type="button" class="button primary" (click)="creating.set(true)">
+        <app-icon name="plus" />Ajouter un annonceur
+      </button>
+    </div>
+    @if (loadError(); as failure) {
+      <div class="alert" role="alert">
+        {{ failure.message }}
+        <button type="button" class="button quiet" (click)="items.reload()">Réessayer</button>
+      </div>
+    } @else if (items.hasValue()) {
+      @let result = items.value();
+      @if (result.content.length) {
+        <div class="list">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Annonceur</th>
+                <th scope="col">Type</th>
+                <th scope="col">Pays</th>
+                <th scope="col">Contact</th>
+                <th scope="col">Campagnes</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Ajouté le</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of result.content; track item.id) {
+                <tr>
+                  <td class="title">
+                    <strong class="name">{{ item.name }}</strong>
+                    <span class="muted">{{ item.contactEmail }}</span>
+                  </td>
+                  <td data-label="Type">
+                    @if (item.kind; as kind) {
+                      <span class="badge tone-blue">{{ kinds[kind] }}</span>
+                    } @else {
+                      –
+                    }
+                  </td>
+                  <td data-label="Pays" class="date">
+                    @if (item.countryCode; as code) {
+                      <app-flag [code]="code" /> {{ code }}
+                    } @else {
+                      –
+                    }
+                  </td>
+                  <td data-label="Contact">
+                    {{ item.contactName ?? '–' }}
+                    <div class="muted">{{ item.contactPhone }}</div>
+                  </td>
+                  <td data-label="Campagnes">{{ item.campaigns | number }}</td>
+                  <td data-label="Statut">
+                    <span [class]="'badge tone-' + (item.running ? 'green' : 'grey')">{{
+                      item.running ? 'Actif' : 'Sans campagne en cours'
+                    }}</span>
+                  </td>
+                  <td data-label="Ajouté le" class="date">
+                    {{ item.createdAt | date: 'd MMM y' }}
+                  </td>
+                  <td class="actions">
+                    <a
+                      class="icon-button"
+                      title="Voir ses campagnes"
+                      routerLink="/campagnes"
+                      [queryParams]="{ annonceur: item.id }"
+                      [attr.aria-label]="'Campagnes de ' + item.name"
+                      ><app-icon name="eye"
+                    /></a>
+                    <button
+                      type="button"
+                      class="icon-button"
+                      title="Modifier"
+                      [attr.aria-label]="'Modifier ' + item.name"
+                      (click)="editing.set(item)"
+                    >
+                      <app-icon name="pencil" />
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pagination [page]="result" />
+      } @else {
+        <p class="empty muted">
+          {{ q() ? 'Aucun annonceur ne correspond.' : 'Aucun annonceur pour le moment.' }}
+        </p>
+      }
+    } @else {
+      <p class="muted" role="status">Chargement…</p>
+    }
+  </section>
+</div>
+
+<div class="row bottom">
+  <section class="card" aria-labelledby="recent-title">
+    <h2 id="recent-title"><app-icon name="target" />Campagnes récentes</h2>
+    @if (campaigns(); as result) {
+      <div class="list">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Campagne</th>
+              <th scope="col">Annonceur</th>
+              <th scope="col">Période</th>
+              <th scope="col" class="amount">Montant</th>
+              <th scope="col" class="amount">Affichages</th>
+              <th scope="col">Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of result.content; track item.id) {
+              <tr>
+                <td class="title">
+                  <a [routerLink]="['/campagnes', item.id]">{{ item.name }}</a>
+                </td>
+                <td data-label="Annonceur">{{ item.advertiserName }}</td>
+                <td data-label="Période" class="date">
+                  {{ item.startDate | date: 'd MMM' }} – {{ item.endDate | date: 'd MMM y' }}
+                </td>
+                <td data-label="Montant" class="amount">{{ item.price | money }}</td>
+                <td data-label="Affichages" class="amount">{{ item.views | number }}</td>
+                <td data-label="Statut"><app-campaign-badge [state]="item.state" /></td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty muted">Aucune campagne pour le moment.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+  <section class="card" aria-labelledby="actions-title">
+    <h2 id="actions-title"><app-icon name="bolt" />Actions rapides</h2>
+    <div class="shortcuts">
+      <a class="button outline" routerLink="/campagnes"
+        ><app-icon name="speakerphone" />Gérer les campagnes</a
+      >
+      <a class="button outline" routerLink="/campagnes/emplacements"
+        ><app-icon name="ad-2" />Voir les emplacements</a
+      >
+    </div>
+  </section>
+</div>
 
 @if (creating()) {
   <app-advertiser-dialog (saved)="onSaved($event)" (closed)="closeForm()" />

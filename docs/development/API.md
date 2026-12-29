@@ -68,6 +68,9 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | POST | `/api/v1/admin/users/{id}/deactivate`, `/reactivate`, `/reset-password` | SUPER_ADMIN |
 | GET | `/api/v1/admin/users/{id}/history` | SUPER_ADMIN |
 | GET, POST, PUT | `/api/v1/admin/premium/plans`, `/{id}` | SUPER_ADMIN, ADMIN_COMMERCIAL |
+| GET | `/api/v1/admin/premium/subscriptions` | SUPER_ADMIN, ADMIN_COMMERCIAL |
+| GET | `/api/v1/admin/payments`, `/export` | SUPER_ADMIN, ADMIN_COMMERCIAL |
+| GET | `/api/v1/admin/commercial` | SUPER_ADMIN, ADMIN_COMMERCIAL |
 | GET, POST, PUT | `/api/v1/admin/advertisers`, `/{id}` | SUPER_ADMIN, ADMIN_COMMERCIAL |
 | GET, POST, PUT | `/api/v1/admin/campaigns`, `/{id}` | SUPER_ADMIN, ADMIN_COMMERCIAL |
 | POST | `/api/v1/admin/campaigns/{id}/activation` | SUPER_ADMIN, ADMIN_COMMERCIAL |
@@ -284,7 +287,28 @@ Envoyer la personne à `checkoutUrl`, puis suivre `GET .../payments/{reference}`
 `POST /api/v1/admin/premium/plans` et `PUT .../{id}` reçoivent `nameFr`, `nameEn`, `durationDays` (1 à 730), `price` (100 à 1 000 000 FCFA,
 sans décimale) et `active`. Une formule ne se supprime pas : `"active": false` la retire de la vente.
 
+### Suivi commercial
+
+`GET /api/v1/admin/commercial?from=2026-12-01&to=2026-12-31` compare une période à celle, de même durée, qui la précède. Jours
+inclus, en UTC ; à défaut, du premier du mois à aujourd'hui ; 366 jours au plus, sans date future. La réponse ne contient que des
+totaux : abonnés, paiements réussis, candidats, annonceurs actifs, campagnes en cours, affichages et clics, revenus par jour
+(par mois au-delà de 31 jours), ventes par formule et par opérateur.
+
+`revenue.premium` additionne les paiements confirmés. `revenue.campaigns` additionne les montants convenus des campagnes commencées
+pendant la période : les annonceurs règlent hors de JobKibar, qui n'en encaisse rien.
+
+- `GET .../payments` : filtres `q` (référence, nom, e-mail), `status`, `method`, `from`, `to`. `simulated` signale un paiement de
+  développement, sans argent réel. Rien ne permet de confirmer un paiement à la main.
+- `GET .../payments/export` : les mêmes filtres, en CSV, 10 000 lignes au plus, sans nom, e-mail ni téléphone.
+- `GET .../premium/subscriptions` : filtres `q` et `state` (`ACTIF`, `A_VENIR`, `EN_ATTENTE`, `EXPIRE`, `NON_PAYE`).
+
+Ces deux listes montrent le nom et l'adresse e-mail des acheteurs, et le téléphone des abonnés, vides si le compte est supprimé.
+
 ## Campagnes publicitaires
+
+Un annonceur a un `name`, et des champs facultatifs : `contactName`, `contactPhone`, `contactEmail`, `kind` (`ENTREPRISE`,
+`BANQUE`, `INSTITUTION`, `MINISTERE`, `ONG`) et `countryCode`. PUT remplace tout : un champ absent est effacé.
+
 
 `GET /api/v1/public/campaigns?placement=LISTE&country=BF&country=ML` renvoie `{"campaigns": [...]}`, cinq au plus. `placement` vaut
 `LISTE` ou `FICHE` ; sans `country`, tous les pays comptent. Un candidat connecté utilise `/api/v1/candidate/campaigns`, avec les mêmes

@@ -55,6 +55,28 @@ public class CampaignCounters {
         return totals;
     }
 
+    public record CampaignCount(long total, long running) {
+
+        public static final CampaignCount NONE = new CampaignCount(0, 0);
+    }
+
+    /** Campagnes par annonceur. Un annonceur sans campagne est absent du résultat. */
+    public Map<UUID, CampaignCount> campaigns(Collection<UUID> advertiserIds, LocalDate today) {
+        Map<UUID, CampaignCount> counts = new HashMap<>();
+        if (!advertiserIds.isEmpty()) {
+            jdbc.sql("""
+                    select advertiser_id, count(*) as total,
+                        count(*) filter (where status = 'ACTIVE' and :today between start_date and end_date) as running
+                    from campaign where advertiser_id in (:ids) group by advertiser_id
+                    """)
+                    .param("ids", advertiserIds).param("today", today)
+                    .query((row, index) -> counts.put(row.getObject("advertiser_id", UUID.class),
+                            new CampaignCount(row.getLong("total"), row.getLong("running"))))
+                    .list();
+        }
+        return counts;
+    }
+
     /** Jours où la campagne a été affichée, du plus récent au plus ancien : 366 au plus. */
     public List<Day> days(UUID campaignId) {
         return jdbc.sql("select day, views, clicks from campaign_daily_stat where campaign_id = :id order by day desc")
