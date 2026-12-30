@@ -489,12 +489,12 @@
   "candidacyNotice": "Voir l’offre",
   "candidacyNoticeGone": "Cette offre n’est plus publiée.",
   "candidacyRemove": "Ne plus suivre cette candidature",
-  "candidacyRemoveInfo": "Les dates et la note seront effacées.",
+  "candidacyRemoveInfo": "Les dates, les réponses, la note et les documents gardés ici seront effacés.",
   "candidacyRemoveConfirm": "Effacer",
   "candidacyRemoved": "Suivi effacé.",
   "candidacyReadOnly": "Le suivi se modifie avec un abonnement Premium. Ce que vous avez noté reste lisible.",
   "candidacyPremium": "Suivez vos candidatures",
-  "candidacyPremiumHint": "Notez chaque étape, de l’envoi à la réponse, avec vos dates et vos notes. Le suivi fait partie de Premium.",
+  "candidacyPremiumHint": "Notez chaque étape, gardez les documents envoyés et les réponses reçues, et soyez prévenu avant la date limite et l’entretien. Le suivi fait partie de Premium.",
   "candidacyPremiumMore": "Voir Premium",
   "premiumCandidacies": "Suivi complet de vos candidatures",
   "candidaciesOpen": "En cours ({count})",
@@ -682,7 +682,7 @@
   "notificationsAlerts": "Mes alertes",
   "preferences": "Préférences de notification",
   "preferencesGeneral": "Notifications générales",
-  "preferencesGeneralInfo": "Rappels de date limite et mises à jour de vos favoris",
+  "preferencesGeneralInfo": "Rappels de date limite et d’entretien, mises à jour de vos favoris",
   "preferencesJobs": "Nouvelles offres d’emploi",
   "preferencesTrainings": "Formations et bourses",
   "preferencesFrequency": "Fréquence des alertes",
@@ -1030,5 +1030,117 @@
   },
   "cvLostLetters": "Certaines lettres, par exemple arabes, ne peuvent pas figurer dans ce PDF.",
   "cvWatermark": "APERÇU",
-  "premiumCv": "CV professionnels : tous les modèles, en français et en anglais"
+  "premiumCv": "CV professionnels : tous les modèles, en français et en anglais",
+  "candidacyDeadlinePassed": "Date limite passée le {date}",
+  "@candidacyDeadlinePassed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "candidacyInterviewDate": "Choisir la date de l’entretien",
+  "candidacyInterviewDateMissing": "Choisissez la date de l’entretien avant d’enregistrer.",
+  "candidacyInterviewTime": "Ajouter l’heure",
+  "candidacyInterviewAt": "Heure : {time}",
+  "@candidacyInterviewAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "candidacyInterviewPlace": "Lieu, numéro ou lien",
+  "candidacyDateTime": "{date} à {time}",
+  "@candidacyDateTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "candidacyPrepare": "Préparer mon entretien",
+  "sentFiles": "Dossier envoyé",
+  "sentFilesInfo": "Gardez ici une copie des PDF envoyés. Ils restent sur ce téléphone : si vous en changez, ils n’y seront plus.",
+  "sentFilesElsewhere": "Aucun document sur ce téléphone.",
+  "sentFileAdd": "Ajouter un document",
+  "sentFileMyCv": "Mon CV créé dans JobKibar",
+  "sentFileMyPdf": "Mon CV en PDF",
+  "sentFileOther": "Un autre PDF du téléphone",
+  "sentFileRemove": "Retirer ce document",
+  "sentFilesFailed": "Le suivi est enregistré, mais pas les documents : la mémoire du téléphone est peut-être pleine.",
+  "replies": "Réponses reçues",
+  "repliesInfo": "Notez ici chaque message de l’organisme.",
+  "repliesNone": "Aucune réponse notée.",
+  "reply": "Réponse reçue",
+  "replyAdd": "Ajouter une réponse",
+  "replyRemove": "Retirer cette réponse",
+  "replyKind": "Nature de la réponse",
+  "replyKindChoose": "Choisir la nature de la réponse",
+  "replyReceivedOn": "Reçue le {date}",
+  "@replyReceivedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "replyMessage": "À retenir",
+  "replyMessageHint": "Pièces demandées, nom de la personne, date de réponse…",
+  "replyAcknowledged": "Accusé de réception",
+  "replyDocuments": "Demande de pièces",
+  "replyInvitation": "Convocation à un entretien",
+  "replyAccepted": "Candidature acceptée",
+  "replyRefused": "Candidature refusée",
+  "replyOther": "Autre message",
+  "unsavedTitle": "Quitter sans enregistrer ?",
+  "unsavedInfo": "Vos changements seront perdus.",
+  "unsavedLeave": "Quitter",
+  "interviewGuides": "Préparer un entretien",
+  "interviewGuide": "Fiche d’entretien",
+  "interviewGuidesInfo": "Questions fréquentes, exemples de réponses et conseils pour l’oral.",
+  "interviewForNotice": "Pour cette offre",
+  "interviewToStart": "Pour commencer",
+  "interviewByJob": "Par métier",
+  "interviewQuestions": "{count, plural, =1{1 question} other{{count} questions}}",
+  "@interviewQuestions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "interviewLocked": "La fiche « Tous les métiers » est gratuite. Les autres s’ouvrent avec Premium.",
+  "interviewQuestionsTitle": "Questions fréquentes",
+  "interviewQuestionsInfo": "Cherchez d’abord votre réponse, puis touchez la question. Les réponses sont des exemples : remplacez-les par votre vraie expérience.",
+  "interviewHow": "Comment répondre",
+  "interviewExample": "Exemple de réponse",
+  "premiumInterviews": "Fiches d’entretien par métier",
+  "notifyToSend": "Candidature à envoyer",
+  "notifyToSendText": "{days, plural, =0{C’est le dernier jour pour « {title} ».} =1{Il reste 1 jour pour « {title} ».} other{Il reste {days} jours pour « {title} ».}}",
+  "@notifyToSendText": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyInterview": "Entretien proche",
+  "notifyInterviewText": "{title} : {when}.",
+  "@notifyInterviewText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  }
 }

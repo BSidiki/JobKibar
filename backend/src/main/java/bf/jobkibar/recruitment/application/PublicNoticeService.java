@@ -11,6 +11,7 @@ import bf.jobkibar.document.application.DocumentService;
 import bf.jobkibar.recruitment.domain.NoticeStatus;
 import bf.jobkibar.recruitment.domain.RecruitmentNotice;
 import bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository;
+import bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository.NoticeState;
 import bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository.OrganizationCount;
 import java.time.Clock;
 import java.time.Instant;
@@ -109,9 +110,16 @@ public class PublicNoticeService {
                 notice, documents.list(id), translations.of(List.of(notice)).get(id));
     }
 
-    /** Ceux de ces avis que le public peut consulter. */
-    public Set<UUID> visibleAmong(Collection<UUID> ids) {
-        return ids.isEmpty() ? Set.of() : notices.findVisible(ids, LocalDate.now(clock));
+    /** État de ces avis, expirés compris. Un avis retiré n'y figure pas. */
+    public Map<UUID, TrackedNotice> tracked(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        LocalDate today = LocalDate.now(clock);
+        return notices.findOncePublic(ids).stream().collect(Collectors.toMap(NoticeState::id,
+                notice -> new TrackedNotice(notice.status() == NoticeStatus.PUBLIE
+                        && (notice.deadline() == null || !notice.deadline().isBefore(today)),
+                        notice.deadline(), notice.categoryCode())));
     }
 
     /**

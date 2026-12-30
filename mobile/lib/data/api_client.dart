@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'campaign.dart';
 import 'candidacy.dart';
+import 'interview_guide.dart';
 import 'models.dart';
 import 'notice_query.dart';
 import 'notifications.dart';
@@ -459,27 +460,44 @@ class ApiClient {
     CandidacyStatus status, {
     required DateTime? date,
     required String note,
+    required List<CandidacyReply> replies,
+    String? interviewTime,
+    String interviewPlace = '',
   }) => _call(
     'PUT',
     ['candidate', 'applications', noticeId],
     token: token,
     body: {
       'status': status.code,
-      // Un jour du calendrier, sans heure ni fuseau.
-      'date': switch (date) {
-        final day? => DateTime.utc(
-          day.year,
-          day.month,
-          day.day,
-        ).toIso8601String().substring(0, 10),
-        null => null,
-      },
+      'date': date == null ? null : calendarDay(date),
       'note': note,
+      'interviewTime': interviewTime,
+      'interviewPlace': interviewPlace,
+      'replies': replies,
     },
   );
 
   Future<void> removeCandidacy(String token, String noticeId) =>
       _call('DELETE', ['candidate', 'applications', noticeId], token: token);
+
+  /// Fiches d'entretien en français ou en anglais. Rend aussi le texte reçu, pour le garder sur le téléphone.
+  Future<({List<InterviewGuide> guides, Uint8List content})> interviewGuides(
+    String token,
+    String language,
+  ) async {
+    final response = await _call(
+      'GET',
+      ['candidate', 'interview-guides'],
+      token: token,
+      parameters: {
+        'language': [language],
+      },
+    );
+    return (
+      guides: _parseList(response, InterviewGuide.fromJson),
+      content: response.bodyBytes,
+    );
+  }
 
   /// Le serveur en accepte bien moins qu'une page.
   Future<List<SavedSearch>> savedSearches(String token) async => _parse(

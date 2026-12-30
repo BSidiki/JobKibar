@@ -7,7 +7,6 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -98,11 +97,17 @@ public interface RecruitmentNoticeRepository
             """)
     List<OrganizationCount> countPublishedByOrganization(Collection<UUID> organizationIds, LocalDate today);
 
+    record NoticeState(UUID id, NoticeStatus status, LocalDate deadline, String categoryCode) {
+    }
+
+    /** Un avis EXPIRE vient toujours de PUBLIE et ne se modifie pas : son contenu a déjà été public. */
     @Query("""
-            select n.id from RecruitmentNotice n
+            select new bf.jobkibar.recruitment.infrastructure.RecruitmentNoticeRepository$NoticeState(
+                n.id, n.status, n.deadline, c.code)
+            from RecruitmentNotice n left join n.category c
             where n.id in :ids
-              and n.status = bf.jobkibar.recruitment.domain.NoticeStatus.PUBLIE
-              and (n.deadline is null or n.deadline >= :today)
+              and n.status in (bf.jobkibar.recruitment.domain.NoticeStatus.PUBLIE,
+                bf.jobkibar.recruitment.domain.NoticeStatus.EXPIRE)
             """)
-    Set<UUID> findVisible(Collection<UUID> ids, LocalDate today);
+    List<NoticeState> findOncePublic(Collection<UUID> ids);
 }

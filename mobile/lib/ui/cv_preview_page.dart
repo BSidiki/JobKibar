@@ -1,10 +1,9 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../cv/cv_pdf.dart';
+import '../cv/cv_printer.dart';
 import '../cv/cv_sheet.dart';
 import '../data/account_controller.dart';
 import '../data/api_client.dart';
@@ -39,7 +38,7 @@ class CvPreviewPage extends StatefulWidget {
 }
 
 class _CvPreviewPageState extends State<CvPreviewPage> {
-  late final Future<CvFonts> _fonts = _loadFonts();
+  late final Future<CvFonts> _fonts = loadCvFonts();
 
   /// `null` pendant la mise en page.
   Uint8List? _pdf;
@@ -83,18 +82,6 @@ class _CvPreviewPageState extends State<CvPreviewPage> {
 
   bool get _isLocked => _cv.premium && !widget.account.subscriber;
 
-  static Future<CvFonts> _loadFonts() async {
-    Future<ByteData> load(String name) =>
-        rootBundle.load('assets/fonts/$name.ttf');
-    final (sans, sansBold, serif, serifBold) = await (
-      load('NotoSans-Regular'),
-      load('NotoSans-SemiBold'),
-      load('NotoSerif-Regular'),
-      load('NotoSerif-Bold'),
-    ).wait;
-    return (sans: sans, sansBold: sansBold, serif: serif, serifBold: serifBold);
-  }
-
   Future<void> _print() async {
     final request = ++_request;
     final locked = _isLocked;
@@ -105,16 +92,12 @@ class _CvPreviewPageState extends State<CvPreviewPage> {
     });
     try {
       final fonts = await _fonts;
-      // Un CV anglais dans l'application en français, ou l'inverse : les noms de mois des deux langues sont nécessaires.
-      await initializeDateFormatting();
-      final CvPrintJob job = (
-        sheet: CvSheet(_cv, _cv.language),
-        template: _cv.template,
-        fonts: fonts,
-        photo: _cv.showPhoto ? widget.files.photo : null,
+      final pdf = await layOutCv(
+        _cv,
+        fonts,
+        photo: widget.files.photo,
         watermark: locked,
       );
-      final pdf = await compute(printCv, job);
       if (mounted && request == _request) setState(() => _pdf = pdf);
     } on Object {
       if (mounted && request == _request) setState(() => _failed = true);
@@ -128,20 +111,14 @@ class _CvPreviewPageState extends State<CvPreviewPage> {
     tryWithFile(context, widget.files.saveCv);
   }
 
-  /// « CV Awa OUÉDRAOGO.pdf », sans les signes qu'un téléphone ou un PC refuse dans un nom de fichier.
-  String get _fileName {
-    final name = _cv.name
-        .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    return 'CV $name${_cv.language == CvLanguage.en ? ' (English)' : ''}.pdf';
-  }
-
   Future<void> _export(Future<void> Function(PersonalFile file) action) async {
     final pdf = _pdf;
     if (pdf == null || _locked || _exporting) return;
     setState(() => _exporting = true);
-    await tryWithFile(context, () => action((name: _fileName, content: pdf)));
+    await tryWithFile(
+      context,
+      () => action((name: cvFileName(_cv), content: pdf)),
+    );
     if (mounted) setState(() => _exporting = false);
   }
 

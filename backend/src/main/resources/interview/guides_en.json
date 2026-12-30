@@ -1,0 +1,880 @@
+[
+  {
+    "code": "GENERAL",
+    "title": "All occupations",
+    "sections": [
+      {
+        "title": "Before the interview",
+        "items": [
+          "Read the notice again and write down the three skills it asks for most. Find an example from your own experience for each one.",
+          "Find out about the organization: what it does, where it works, its recent projects.",
+          "Practise introducing yourself out loud, with a timer. Two minutes is enough.",
+          "Get the originals and copies of your degrees, certificates and identity document ready.",
+          "Locate the venue the day before and allow extra travel time."
+        ]
+      },
+      {
+        "title": "On the day",
+        "items": [
+          "Arrive 15 minutes early, in clean and simple clothes.",
+          "Switch off your phone before you go in.",
+          "Greet each member of the panel and wait to be invited to sit down.",
+          "Listen to the whole question. You may take a few seconds to think."
+        ]
+      },
+      {
+        "title": "During the conversation",
+        "items": [
+          "Look at the person speaking, then at the whole panel when you answer.",
+          "Give a precise example: the situation, what you did, the result.",
+          "If you do not know, simply say so, then explain how you would find the answer.",
+          "Never criticise a former employer."
+        ]
+      },
+      {
+        "title": "By phone or video",
+        "items": [
+          "Choose a quiet place with a good network, and charge your phone.",
+          "Test the link and the microphone before the agreed time.",
+          "On video, keep the light in front of you and look at the camera.",
+          "If the connection drops, call back at once or send a message."
+        ]
+      },
+      {
+        "title": "After the interview",
+        "items": [
+          "Write down the questions you were asked and the answers you want to improve.",
+          "Send a short thank-you message if you have the recruiter’s contact details.",
+          "If you hear nothing within the time announced, politely ask where your application stands.",
+          "A genuine recruiter never asks you to pay to be selected. Refuse and report it."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Tell us about yourself.",
+        "advice": "Stick to your professional path: training, useful experience, why you are applying. Two minutes at most.",
+        "answer": "My name is Awa. I have a degree in management and two years of experience as an assistant in a distribution company, where I followed up orders and invoices. I enjoy organization and contact with people. Your notice asks for someone who can keep files and welcome the public, which is why I applied."
+      },
+      {
+        "question": "Why do you want to work with us?",
+        "advice": "Show that you know the organization, then link what it does to what you can do. Pay should not be the only reason.",
+        "answer": "I know your work on access to water in the region, because one of your boreholes serves a village next to mine. I have already led meetings with water user committees. I want to put that experience at the service of a team that works for the long term."
+      },
+      {
+        "question": "What are your main strengths?",
+        "advice": "Choose two or three strengths that matter for the job, with proof for each.",
+        "answer": "I am thorough: during my internship I checked the cash every evening and never left a difference unexplained. I also stay calm under pressure, which helped me on very busy days."
+      },
+      {
+        "question": "What is your main weakness?",
+        "advice": "Name a real weakness that is not serious for the job, and say what you do to correct it.",
+        "answer": "I used to find it hard to ask for help, and I lost time alone on a problem. Now, if I have made no progress after half an hour, I talk to a colleague or my manager."
+      },
+      {
+        "question": "Tell us about a difficulty you overcame.",
+        "advice": "Follow the order: the situation, your role, your actions, the result. Talk about what you did yourself.",
+        "answer": "Two days before a training course, the trainer withdrew. I called three people I knew, found a replacement and went through the programme with him that same evening. The course took place on the planned date, with every participant."
+      },
+      {
+        "question": "You do not have much experience. Why should we choose you?",
+        "advice": "Accept the point without apologising. Mention internships, volunteer work and your ability to learn.",
+        "answer": "That is true, this would be my first job. But during my six-month internship I was quickly given tasks to do on my own. I learn by writing down procedures, and I am available straight away. I think I would soon be useful to the team."
+      },
+      {
+        "question": "What salary do you expect?",
+        "advice": "Find out about pay in the sector beforehand. Give a range and say that you consider the whole offer.",
+        "answer": "From what I know of similar positions, I would expect between this amount and that amount per month. I am open to discussion, depending on the responsibilities and the benefits that come with the job."
+      },
+      {
+        "question": "Do you have any questions?",
+        "advice": "Always say yes. Ask about the work itself, not only about leave or pay.",
+        "answer": "Yes, thank you. What would my priorities be during the first three months? And how is the team organized?"
+      }
+    ]
+  },
+  {
+    "code": "ADMINISTRATION",
+    "title": "Public administration and office support",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your discretion and respect for the chain of command.",
+          "Your organization: mail, filing, diary.",
+          "How well you express yourself, in writing and in speech."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "The duties and structure of the ministry, town hall or company.",
+          "For a competitive exam, the main principles of public service and current affairs in your country.",
+          "A possible practical test: writing a letter, minutes or a table on a computer."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "How do you handle incoming mail?",
+        "advice": "Describe a complete method: recording, sorting, forwarding, follow-up, filing.",
+        "answer": "I record each letter with its date, sender and subject, then give it a number. I put urgent items first and hand them to the manager the same day. I note who receives each file, so that I can follow up and find the document again."
+      },
+      {
+        "question": "An unhappy visitor raises their voice at the front desk. What do you do?",
+        "advice": "Show that you stay calm, listen and look for a solution without promising the impossible.",
+        "answer": "I let them explain the problem without interrupting and keep a calm tone. I repeat it in my own words to show I have understood, then check their file. If the solution depends on a colleague, I direct them and say clearly what will happen next. If they become threatening, I inform my manager."
+      },
+      {
+        "question": "Someone asks you for confidential information. How do you react?",
+        "advice": "Discretion is essential. Refuse politely, even to a relative or an important person, and point to the proper channel.",
+        "answer": "I answer that I am not authorised to share that information and suggest sending a written request to the manager. I tell my supervisor if the request seems unusual. I make no exception, even for someone I know."
+      },
+      {
+        "question": "You have three urgent tasks at once. How do you organize yourself?",
+        "advice": "Explain how you rank tasks: deadline, consequence of a delay, time needed. Say that you check the priorities.",
+        "answer": "I write down the three requests with their deadlines. I start with the one whose delay would block the most people. If two are equal, I ask my manager to decide. I also tell the others when their request will be handled."
+      },
+      {
+        "question": "What does public service mean to you?",
+        "advice": "Mention the public interest, equal treatment of users and continuity of service. Give a simple example.",
+        "answer": "To me it means working in everyone’s interest. Each user must be received in the same way, whether we know them or not. It also means being present and on time, because an unannounced absence can deprive someone of a document they need."
+      }
+    ]
+  },
+  {
+    "code": "COMPTABILITE_FINANCE",
+    "title": "Accounting, finance and audit",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your accuracy and honesty.",
+          "Your basics: entries, reconciliations, closing, financial statements.",
+          "Your command of spreadsheets and accounting software."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "The accounting rules that apply in your country, including SYSCOHADA and its financial statements.",
+          "The names of the software you have really used, and for which tasks.",
+          "A possible practical test: posting entries or doing a bank reconciliation."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "How do you do a bank reconciliation?",
+        "advice": "Give the steps in order and say what you do about differences.",
+        "answer": "I compare the bank statement with the company’s bank account, line by line, and tick what matches. Then I look for the cause of each difference: an uncashed cheque, bank charges, a posting error. I post the missing entries and have the signed and dated statement approved."
+      },
+      {
+        "question": "You find a cash difference. What do you do?",
+        "advice": "Never hide a difference or make it up yourself. Show that you investigate, document and report.",
+        "answer": "I count the cash again, then go back through the day’s documents. If the difference remains, I record it and report it to my manager at once, with what I have checked. I never fill it with my own money and I never alter a document."
+      },
+      {
+        "question": "Your supervisor asks you to post an expense without a supporting document. How do you react?",
+        "advice": "The recruiter is testing your integrity. Stay respectful, explain the risk and suggest a proper solution.",
+        "answer": "I respectfully explain that, without a receipt, the expense would be rejected in an inspection and would expose both of us. I suggest asking the supplier for a duplicate. If the document does not exist, I follow the procedure or ask management, but I do not post the entry as it stands."
+      },
+      {
+        "question": "How do you prepare a monthly closing?",
+        "advice": "Mention a timetable, checks and communication with other departments.",
+        "answer": "I keep a list of tasks with their dates: invoices to come, reconciliations, stock, payroll, depreciation. I remind the departments a few days before. Then I check unusual balances and write a short note on the main variations."
+      },
+      {
+        "question": "Have you ever prepared for or gone through an audit?",
+        "advice": "If so, state your exact role. If not, show that you know what an auditor expects.",
+        "answer": "During my internship I gathered the documents the auditor asked for: invoices, contracts, statements and reconciliations. I understood that good filing all year round avoids most difficulties. So I file every document with the number of its entry."
+      }
+    ]
+  },
+  {
+    "code": "BANQUE_ASSURANCE",
+    "title": "Banking, insurance and microfinance",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your customer focus and sales skills.",
+          "Your caution about risk and respect for procedures.",
+          "Your honesty and discretion."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "The institution’s main products: accounts, loans, savings, insurance policies.",
+          "The documents a customer must provide, and why these checks exist.",
+          "An example of a time you convinced or supported someone."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "How do you assess a loan application?",
+        "advice": "Talk about the person, their business, their real income, their ability to repay and the guarantees.",
+        "answer": "I meet the customer and, if possible, visit their business. I estimate income and costs, then work out what they can repay without getting into trouble. I check their current loans and guarantees. If the amount requested is too high, I suggest a suitable sum or term."
+      },
+      {
+        "question": "A customer stops repaying a loan. What do you do?",
+        "advice": "Act quickly, stay respectful and follow the institution’s procedure.",
+        "answer": "I call at the first late payment, then meet them to understand the cause. If the difficulty is temporary, I suggest a new schedule to my manager. I record every conversation. If the customer does not keep their commitments, I pass the file on to recovery, following the procedure."
+      },
+      {
+        "question": "Sell us a savings account or an insurance policy.",
+        "advice": "Start by asking questions. Then link the product to a specific need, without hiding its conditions.",
+        "answer": "May I ask how you put money aside for the new school year? You say it is hard to find it all at once. With this account, you pay in a small amount each week and it is available in September. Here are the fees and the withdrawal conditions. Shall we work out the amount together?"
+      },
+      {
+        "question": "A transaction looks suspicious to you. What do you do?",
+        "advice": "Show that you know about vigilance against fraud and money laundering. Neither accuse the customer nor tell them about a report.",
+        "answer": "I check the identity and the documents, and ask the usual questions about where the money comes from. If the doubt remains, I speak to my manager or the compliance department, following the procedure. I do not tell the customer that a report is being made."
+      },
+      {
+        "question": "How do you reach your sales targets?",
+        "advice": "Give a method, and a real figure if you have one. Point out that you sell what suits the customer.",
+        "answer": "I break the monthly target down into contacts per day and review my results every week. I go back to existing customers first, as they often recommend someone. I would rather lose a sale than place an unsuitable product, because that customer would not come back."
+      }
+    ]
+  },
+  {
+    "code": "RH_DROIT",
+    "title": "Human resources and law",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your knowledge of the applicable law and your ability to explain it simply.",
+          "Your neutrality, listening skills and discretion.",
+          "The quality of your writing."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "Your country’s labour code: contracts, leave, sanctions, termination.",
+          "The legislation that matters for the organization’s activity.",
+          "A real case you handled, without giving any name."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "How do you organize a recruitment?",
+        "advice": "Follow the steps, from the need to the induction. Stress equal treatment and records.",
+        "answer": "I first clarify the need with the department and write the job description. I publish the notice, sort applications using written criteria, then organize a test and an interview with the same questions for everyone. I keep the scoring sheets, reply to unsuccessful candidates too, and prepare the arrival of the person chosen."
+      },
+      {
+        "question": "Two employees are in conflict. How do you step in?",
+        "advice": "Listen to each one separately, go back to the facts and seek an agreement that is followed up.",
+        "answer": "I first see each person alone and note facts, not judgements. Then I bring them together with one simple rule: each speaks without being interrupted. We set a precise agreement and a date to review it. If there was misconduct, I keep mediation separate from the disciplinary procedure."
+      },
+      {
+        "question": "A manager wants to dismiss someone immediately. What do you say?",
+        "advice": "Recall the procedure without blocking the discussion. Show that you protect both employer and employee.",
+        "answer": "I ask for the facts, the dates and the evidence. I remind them that the law requires a reason and a procedure, and that a hasty dismissal can be costly for the company. I check the applicable legislation, then present the possible options and their risks."
+      },
+      {
+        "question": "How do you carry out legal research?",
+        "advice": "Start from the facts, go to the legislation in force, check the date, then conclude clearly.",
+        "answer": "I first classify the facts and frame the question. I look for the applicable legislation, checking that it is still in force, then for decisions and commentary. I write a short note: the answer, its legal basis, the risks and my recommendation. I also say what remains uncertain."
+      },
+      {
+        "question": "How do you protect staff files?",
+        "advice": "Mention limited access, storage and what you refuse to share.",
+        "answer": "Paper files stay locked away and digital files are restricted to authorised people. I leave nothing on the printer or on my desk. If a colleague asks me about someone’s salary or health, I refuse, even if they insist."
+      }
+    ]
+  },
+  {
+    "code": "INFORMATIQUE_TELECOMS",
+    "title": "IT and telecommunications",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your real skills, often through an exercise.",
+          "Your method for solving a fault or a problem.",
+          "Your ability to explain without jargon."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "One or two projects you can show and explain in detail.",
+          "The technologies named in the notice and your true level in each.",
+          "A possible test: writing code, configuring a network, diagnosing a fault."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "A user says: “The Internet is not working.” What do you do?",
+        "advice": "Show a logical approach, from simple to complex, and concern for the user.",
+        "answer": "I ask what is on the screen and whether colleagues have the same problem. I check the cable or Wi-Fi, then the IP address, the gateway and name resolution. If the whole department is affected, I look at the network equipment and the provider. I keep the user informed and record the cause for next time."
+      },
+      {
+        "question": "Tell us about a project you are proud of.",
+        "advice": "State the need, your choices, your exact part, a difficulty and the result.",
+        "answer": "I built a stock management application for a shop in my neighbourhood. The owner was losing time with notebooks. As the connection was unstable, I chose to keep the data on site and synchronise it later. He now does his stocktaking in a morning instead of two days."
+      },
+      {
+        "question": "How do you secure a system or an application?",
+        "advice": "Give simple, real measures: updates, limited rights, backups, passwords, input checks.",
+        "answer": "I give each person only the rights they need, apply updates and turn on two-factor authentication where possible. Passwords are never stored in plain text. I make regular backups and test restoring them, because a backup that has never been tested guarantees nothing."
+      },
+      {
+        "question": "You have to use a tool you do not know. What do you do?",
+        "advice": "Be honest about your level and show how you learn quickly.",
+        "answer": "I say so straight away and give a realistic deadline. I read the official documentation, do a small separate trial, then apply it to the project. That is how I learned my latest tool in two weeks, with a colleague reviewing my work."
+      },
+      {
+        "question": "A service goes down on a Friday evening. How do you react?",
+        "advice": "Talk first about restoring the service, then informing people, then understanding the cause.",
+        "answer": "I assess who is affected and inform my manager. I look at recent changes, as they often explain the outage, and go back to the previous version if that is faster. Once the service is restored, I write down what happened and what must change so that it does not happen again."
+      }
+    ]
+  },
+  {
+    "code": "SANTE_SOCIAL",
+    "title": "Health and social work",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your respect for patients and professional confidentiality.",
+          "Your knowledge of protocols and of your own limits.",
+          "Your resistance to fatigue and stress."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "Your degree and the licences to practise required in your country.",
+          "Hygiene rules and the national protocols in your field.",
+          "A case that marked you, told without any name or recognisable detail."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Several patients arrive at once. Who do you start with?",
+        "advice": "Severity comes before order of arrival. Also say how you keep those waiting informed.",
+        "answer": "I quickly assess each patient and start with the one whose life is in danger. I call for help if several cases are serious. I explain to the others why they are waiting and keep an eye on them, because their condition may change."
+      },
+      {
+        "question": "A patient refuses treatment. What do you do?",
+        "advice": "Listen, inform without forcing, tell the team and record the refusal.",
+        "answer": "I first try to understand: fear, cost, a belief or a bad experience. I explain the treatment and the risks of refusing in simple words, in a language they understand. If they stand by their decision, I inform the doctor or the person in charge and note it in the file."
+      },
+      {
+        "question": "You realise you have made a mistake. How do you react?",
+        "advice": "Patient safety comes first. Hiding a mistake is the worst answer.",
+        "answer": "I check the patient’s condition straight away and alert the doctor or the person in charge. I carry out the measures requested and record the facts exactly. Then I take part in reviewing the mistake so that the team can prevent it from happening again."
+      },
+      {
+        "question": "How do you work when equipment is short?",
+        "advice": "Show organization and caution. Do not improvise at the expense of hygiene.",
+        "answer": "I take stock and keep equipment for the most urgent cases. I plan orders ahead and report shortages in writing. I never reuse single-use equipment. If the care cannot be given safely, I arrange a referral to another facility."
+      },
+      {
+        "question": "Someone tells you they are suffering violence. What do you do?",
+        "advice": "Listen without judging, protect confidentiality and follow the support procedure.",
+        "answer": "I listen in a private place, without rushing or judging. I tell them it is not their fault and check whether they are in immediate danger. I present the services that can help and move forward with their agreement. If it is a child, I apply the protection procedure and inform my manager."
+      }
+    ]
+  },
+  {
+    "code": "EDUCATION_FORMATION",
+    "title": "Education and training",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your command of the subject and your clarity.",
+          "Your authority, fair and kind.",
+          "Your ability to teach a large class with few resources."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "A short lesson you can give in front of the panel.",
+          "The official syllabus for the level concerned.",
+          "An example of a pupil or participant you helped to progress."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "How do you prepare a lesson?",
+        "advice": "Start from the objective, then give the steps, the exercise and the check.",
+        "answer": "I start from the syllabus and write what the pupil should be able to do at the end. I plan a recap, a discovery based on an everyday example, a short rule, then an exercise. I finish with two questions that show me who has understood."
+      },
+      {
+        "question": "Your class has more than 80 pupils. How do you manage?",
+        "advice": "Give practical techniques: groups, group leaders, short instructions, moving around the room.",
+        "answer": "I set simple rules from the first day. I have pupils work in small groups, with a leader who changes every week. I move around the room and also call on those at the back. For corrections, I use slates, which show me every answer at once."
+      },
+      {
+        "question": "A pupil constantly disrupts the class. What do you do?",
+        "advice": "Stay firm and calm, without humiliation or violence. Look for the cause.",
+        "answer": "I calmly remind them of the rule, then see them alone after class. There is often a learning or family difficulty behind it. I give them a responsibility and set a goal with them. If nothing changes, I speak to the head and the parents. I never use blows or mockery."
+      },
+      {
+        "question": "How do you help pupils who are behind?",
+        "advice": "Talk about spotting problems early, adapting and tracking progress.",
+        "answer": "I give a short test at the start to find out what is blocking them. I set simpler exercises on the same topic and seat them next to a classmate who explains well. I spend a few minutes with them while the others work, and I note their progress."
+      },
+      {
+        "question": "You train adults. What does that change?",
+        "advice": "Adults have experience and want useful results. Show that you start from their needs.",
+        "answer": "I begin by asking what they already do and what causes them trouble. I use their own cases as exercises and talk less than they do. At the end, each person writes down what they will apply on their return, and I check in with them a few weeks later."
+      }
+    ]
+  },
+  {
+    "code": "ONG_DEVELOPPEMENT",
+    "title": "NGOs, humanitarian aid and development",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your field experience and respect for communities.",
+          "Your command of the project cycle, reports and budgets.",
+          "Your ethics: protecting people, refusing fraud."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "The organization’s mandate, values, donors and areas of work.",
+          "Examples built this way: situation, task, action, result. Many NGOs interview like this.",
+          "Your position on travel, security and local languages."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "How do you involve a community in a project?",
+        "advice": "Show that you listen before acting, and that you include women, young people and the most vulnerable.",
+        "answer": "I first meet the traditional and administrative authorities, then hold separate discussions with women, young people and displaced people, because not everyone speaks up in a large meeting. Together we choose the priorities and a monitoring committee. I come back to present the results, including what did not work."
+      },
+      {
+        "question": "How do you monitor a project’s results?",
+        "advice": "Mention simple indicators, regular data collection, checks and decisions taken.",
+        "answer": "I start from the logical framework and keep a few well-defined indicators. I set out the baseline, a collection timetable and field checks. Every month I compare what was planned with what was done. When a gap appears, I suggest a correction instead of waiting for the final report."
+      },
+      {
+        "question": "A relative of the village chief asks to be added to the beneficiary list. What do you do?",
+        "advice": "The recruiter is testing your integrity and diplomacy.",
+        "answer": "I listen respectfully and remind them of the criteria, which were approved at a public meeting. If they think they meet them, they can be assessed like everyone else. If not, I refuse. I inform my manager and make sure everyone knows about the complaints mechanism."
+      },
+      {
+        "question": "Security is getting worse in your area. How do you react?",
+        "advice": "The lives of the team come before activities. Show that you respect instructions.",
+        "answer": "I suspend travel and inform the security manager at once. I follow the instructions and check that every team member can be reached. Then we look with local partners at how to continue some of the activities without putting anyone at risk."
+      },
+      {
+        "question": "How do you manage a project budget?",
+        "advice": "Mention forecasting, supporting documents, monthly monitoring and donor rules.",
+        "answer": "I link each activity to a budget line and forecast spending by quarter. Every month I compare spending with the plan, together with the finance department. If a line may be overspent or underused, I report it early, because the donor often has to approve any change beforehand."
+      }
+    ]
+  },
+  {
+    "code": "AGRICULTURE_ENVIRONNEMENT",
+    "title": "Agriculture, livestock and environment",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your knowledge of the field, soils, crops or animals.",
+          "Your ability to convince experienced producers.",
+          "Your liking for outdoor work and travel."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "The crops, livestock and climate of the area concerned.",
+          "Useful techniques against drought and soil degradation: zaï pits, half-moons, stone lines, compost.",
+          "Your results in figures: area, yield, number of producers supported."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "How do you convince a producer to try a new technique?",
+        "advice": "Start from their experience. A demonstration is worth more than a speech.",
+        "answer": "I begin by watching how they work and asking what worries them. I suggest a trial on a small plot, next to theirs. At harvest, they compare for themselves. Then I organize a visit so that the neighbours can ask them questions, not only me."
+      },
+      {
+        "question": "The rains stop in the middle of the season. What do you advise?",
+        "advice": "Give realistic measures, depending on the crop stage and the water available.",
+        "answer": "I first check the crop stage and soil moisture. I advise keeping water in the soil with mulching and weeding, and reserving irrigation, if there is any, for the most promising plots. Depending on the date, a short-cycle variety can be resown. For the future, I plan water-retaining structures with them."
+      },
+      {
+        "question": "Several animals in a herd fall ill. What do you do?",
+        "advice": "Isolate, inform the veterinary service, take notes. Do not give treatment at random.",
+        "answer": "I have the sick animals isolated and stop the herd from moving. I note the signs, dates and number of animals affected, then inform the veterinary service. In the meantime, I remind the owners not to eat or sell these animals, and to wash their hands well."
+      },
+      {
+        "question": "How do you reduce the use of pesticides?",
+        "advice": "Mention observation, rotation and protecting people. Stay realistic.",
+        "answer": "I advise monitoring the plots and treating only when the damage justifies it. Rotation, intercropping and resistant varieties already reduce attacks. When treatment is needed, I make sure of an approved product, the right dose, protection for the person spraying and the waiting period before harvest."
+      },
+      {
+        "question": "Farmers and herders are arguing over a passage. How do you step in?",
+        "advice": "Stay neutral and rely on local authorities and rules.",
+        "answer": "I listen to both sides without taking a position and go to the site. I rely on traditional chiefs, herders’ organizations and the town hall. We look for a route and dates that everyone accepts, then have them written down and made known. If tension rises, I inform the authorities at once."
+      }
+    ]
+  },
+  {
+    "code": "MINES_ENERGIE_INDUSTRIE",
+    "title": "Mining, energy and industry",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your absolute respect for safety rules.",
+          "Your technical skills and certifications.",
+          "How you adapt to team work, night work or work far from home."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "Your certificates: electrical clearance, licences, machine operation, first aid.",
+          "The equipment you have really used or maintained.",
+          "The main risks on the site and how to protect yourself."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "What do you do before working on a machine?",
+        "advice": "Lockout is the expected answer: stop, isolate, lock, verify.",
+        "answer": "I warn the operators, stop the machine and cut off every energy source. I fit my padlock and tag, then check that there is no voltage or pressure. I wear my protective equipment. I only remove my padlock at the end, once everyone is clear."
+      },
+      {
+        "question": "Your supervisor asks you to work fast, without protection. How do you react?",
+        "advice": "No deadline justifies an accident. Be firm and constructive.",
+        "answer": "I explain the danger and offer to fetch the equipment, which takes a few minutes. If they insist, I refuse to start and inform the safety manager. An accident would stop the site for much longer."
+      },
+      {
+        "question": "A machine stops for no visible reason. How do you look for the fault?",
+        "advice": "Show a method: make safe, ask, check from simple to complex, record.",
+        "answer": "I make the area safe and ask the operator what they saw and heard. I check the power supply, safety devices and sensors before taking anything apart. I use the diagram and the fault history. After the repair, I run a test and record the cause in the log."
+      },
+      {
+        "question": "You witness an accident. What do you do first?",
+        "advice": "Protect, alert, assist, in that order.",
+        "answer": "I protect the area to prevent a second accident, without putting myself in danger. I alert the site’s emergency team with the place, the type of accident and the number of injured. Then I give the first aid I know, and I do not move the victim unless there is immediate danger. I stay until help arrives."
+      },
+      {
+        "question": "Are you ready to live on a remote site?",
+        "advice": "Answer frankly. Mention your family arrangements and your experience.",
+        "answer": "Yes. I have discussed it with my family and we are organized. I have already worked three weeks on site followed by one week off. I know you have to sleep well, respect others in the camp and report tiredness, because it causes accidents."
+      }
+    ]
+  },
+  {
+    "code": "BTP_ARCHITECTURE",
+    "title": "Construction, civil engineering and architecture",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "How you read plans and your sense of quality.",
+          "Your ability to keep to a deadline and a budget.",
+          "Your authority on a site and your concern for safety."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "Photos or a portfolio of your work, with your exact role.",
+          "The software you know: drawing, quantity surveying, scheduling.",
+          "Local constraints: rainy season, materials, access."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "How do you check concrete quality on a site?",
+        "advice": "Mention materials, mix, water, tests and curing.",
+        "answer": "I check that the sand and gravel are clean, the date and storage of the cement, then the planned mix. I watch the water most of all, because too much is often added. I do a slump test, and test specimens when the contract requires them. After pouring, I arrange watering for several days, because of the heat."
+      },
+      {
+        "question": "The site is falling behind schedule. What do you do?",
+        "advice": "Analyse the cause, reorganize, inform early. Sacrifice neither quality nor safety.",
+        "answer": "I compare progress with the schedule to find the task blocking the others. I see whether I can reinforce a team, work in two areas or bring an order forward. I inform the client early with a new, realistic timetable. I do not shorten the curing time of the concrete."
+      },
+      {
+        "question": "You notice that the work does not match the plan. How do you react?",
+        "advice": "Stop the part concerned, check, document and have the correction approved.",
+        "answer": "I stop that part of the work and measure again with the current plan, because the team sometimes has an old version. I take photos and inform the design office. Depending on its answer, we correct or demolish. I record the decision in the site log."
+      },
+      {
+        "question": "How do you get workers to respect safety rules?",
+        "advice": "Set the example, explain, check every day and be ready to stop a task.",
+        "answer": "I wear the helmet and boots myself. Every morning I take five minutes to talk about the day’s risk, in the team’s language. I check scaffolding and trenches before work resumes. If someone does not have their equipment, they do not go up."
+      },
+      {
+        "question": "A client wants to change the project after work has started. What do you say?",
+        "advice": "Listen, give a price, get it in writing. Do not agree verbally.",
+        "answer": "I listen to understand the real need. I study the effect on the structure, the cost and the deadline, then give a priced proposal. I carry on with the original project, or suspend the part concerned, until I have written approval. This avoids disputes at handover."
+      }
+    ]
+  },
+  {
+    "code": "TRANSPORT_LOGISTIQUE",
+    "title": "Transport, logistics and procurement",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your punctuality and reliability.",
+          "Your organization: stock, deliveries, documents.",
+          "Your honesty with suppliers and fuel."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "Your driving licence, its categories and your years of driving, if the job requires it.",
+          "The transport, customs or purchasing documents you know.",
+          "A delivery or stock problem you solved."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "What do you check before setting off?",
+        "advice": "Give a precise list, then the papers and the load.",
+        "answer": "I walk around the vehicle: tyres, spare wheel, lights, leaks. I check the oil, water, brake fluid and fuel, then test the brakes. I check the papers for the vehicle and the goods, the fastening and the weight. I write everything in the logbook and report any defect before leaving."
+      },
+      {
+        "question": "The physical stock does not match the recorded stock. What do you do?",
+        "advice": "Recount, trace the movements, report and correct the cause.",
+        "answer": "I recount with a second person. Then I go back through the receipts and issue slips since the last stocktaking to find the error. I show the difference to my manager before any correction. If the problem returns, I suggest rolling stock counts each week and limited access to the store."
+      },
+      {
+        "question": "How do you choose a supplier?",
+        "advice": "Price is not enough. Mention written comparison, quality, lead time and transparency.",
+        "answer": "I describe the need in writing and ask for several offers, following the procedure. I compare them in a table: total price, quality, lead time, warranty, references. Someone other than me approves the choice. After delivery, I rate the supplier for next time."
+      },
+      {
+        "question": "A supplier offers you a gift. How do you react?",
+        "advice": "Refuse politely and report it. The recruiter is testing your integrity.",
+        "answer": "I thank them and refuse, explaining that our rules do not allow it and that their offer will be judged like the others. I inform my manager the same day. If I am related to a supplier, I say so too and withdraw from the choice."
+      },
+      {
+        "question": "A lorry breaks down with an urgent delivery. What do you do?",
+        "advice": "Safety, information, alternative solution, in that order.",
+        "answer": "I make sure the driver and the load are safe and clearly signalled. With the driver, I estimate how long the repair will take. If it is long, I send another vehicle or a partner carrier. I call the customer with a new, realistic time, and I record the breakdown so that maintenance can be reviewed."
+      }
+    ]
+  },
+  {
+    "code": "COMMERCE_MARKETING",
+    "title": "Trade, sales and marketing",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your ease, listening skills and perseverance.",
+          "Your results: figures, customers won, targets met.",
+          "Your knowledge of the market and competitors."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "The company’s products, their prices and those of competitors. Visit a point of sale if you can.",
+          "Two or three true results with figures.",
+          "A sales role play, which is very common."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Sell me this pen.",
+        "advice": "Do not recite its qualities. Ask questions, find a need, then close.",
+        "answer": "Hello. Do you ever sign documents in front of customers? And has your pen ever let you down at that moment? This one writes at the first stroke and its ink dries fast, so your contracts stay clean. I have blue and black ones. How many shall I give you?"
+      },
+      {
+        "question": "A customer finds your price too high. What do you say?",
+        "advice": "Do not lower the price at once. Understand the comparison and show the value.",
+        "answer": "I ask what they are comparing it with. Often the other product does not have the same warranty or lifespan. I show them what it costs per month of use. If the budget really is an obstacle, I suggest a simpler model or payment in instalments, if the company accepts it."
+      },
+      {
+        "question": "How do you find new customers?",
+        "advice": "Give several ways and say how you follow up your contacts.",
+        "answer": "I list the neighbourhoods and shops that need the product, and set a number of visits per day. I ask each satisfied customer for a recommendation. I also use WhatsApp and Facebook. I note every contact and the date to call back, because many sales are made on the second or third visit."
+      },
+      {
+        "question": "How would you launch a product on a small budget?",
+        "advice": "Show an approach: target, message, channels, measurement.",
+        "answer": "I choose a single target group and talk to about ten of these customers to find the right message. Then I test two posts and a demonstration at the market. I measure the number of contacts and the cost of each sale, then put the budget on what works. Local radio can be added if the target group listens to it."
+      },
+      {
+        "question": "Tell us about a sale you lost.",
+        "advice": "Own your part and say what you have changed since.",
+        "answer": "I lost a large order because I sent my quote three days late. The customer had already signed elsewhere. Since then, I announce a reply date and keep it, even if only to give a first estimate. I worked with that customer again six months later."
+      }
+    ]
+  },
+  {
+    "code": "COMMUNICATION_CULTURE",
+    "title": "Communication, media and culture",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your writing and creativity.",
+          "Your rigour: sources checked, rights respected, deadlines met.",
+          "Your knowledge of audiences and social networks."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "A portfolio of your best work: articles, visuals, videos, events.",
+          "A constructive opinion on the organization’s current communication.",
+          "A possible test: writing a press release or a post in 30 minutes."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "What do you think of our current communication?",
+        "advice": "First say what works, then suggest one or two achievable improvements.",
+        "answer": "Your field photos are strong and inspire trust. Your texts, however, are long for a phone. I would suggest an opening line, three lines of text, then a link. I would also add short videos in national languages, because part of your audience reads little French."
+      },
+      {
+        "question": "How do you check information before publishing it?",
+        "advice": "Original source, cross-checking, context, right of reply. When in doubt, do not publish.",
+        "answer": "I go back to the original source and look for at least one other independent source. For a photo, I check the date and place, because old images often resurface. I call the person concerned. If the doubt remains, I do not publish, even if others already have."
+      },
+      {
+        "question": "A post attracts strong criticism. What do you do?",
+        "advice": "Do not delete it silently or lose your temper. Assess, inform, respond.",
+        "answer": "I inform my manager and pause scheduled posts. I look at whether the criticism is justified. If we made a mistake, we admit it and correct it. If not, we reply once, calmly, with facts. I keep copies and review what happened afterwards."
+      },
+      {
+        "question": "How do you measure the success of a campaign?",
+        "advice": "Link the figures to the objective. The number of likes is not enough.",
+        "answer": "I set the objective before starting, for example 200 registrations. I track the number of people reached, clicks and above all registrations. I compare the messages with each other, then write a one-page review: what worked, what it cost, what we will change."
+      },
+      {
+        "question": "You are organizing an event and the main guest cancels the day before. What do you do?",
+        "advice": "Show planning and composure.",
+        "answer": "I always plan a replacement and a programme whose order can change. I call the replacement, ask the guest to send a video message and inform the host. I tell the audience simply. What matters is that the event starts on time."
+      }
+    ]
+  },
+  {
+    "code": "HOTELLERIE_SERVICES",
+    "title": "Hospitality, catering and services",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your welcome, appearance and smile.",
+          "Your cleanliness and respect for hygiene.",
+          "Your stamina and availability in the evening and at weekends."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "The type of establishment, its customers, its menu or services.",
+          "A few welcome phrases in French and in English.",
+          "A possible trial: setting a table, preparing a dish, making up a room."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "A customer complains about their room or their meal. What do you do?",
+        "advice": "Listen, apologise, act quickly and then check that they are satisfied.",
+        "answer": "I listen without justifying myself and apologise for the inconvenience. I offer a solution at once: replacing the dish or finding another room. If the decision is beyond me, I call my manager. I come back to see the customer a little later and note the incident for the team."
+      },
+      {
+        "question": "Which hygiene rules do you apply in the kitchen?",
+        "advice": "Give precise actions: hands, separating raw and cooked food, cold storage, dates.",
+        "answer": "I wash my hands before starting and after every dirty task. I separate raw and cooked food, with different chopping boards. I respect the cold chain, write the dates and use the oldest products first. If I am ill, I say so before touching any food."
+      },
+      {
+        "question": "The restaurant is full and a colleague is missing. How do you organize yourself?",
+        "advice": "Priorities, communication with the kitchen, keeping customers informed, calm.",
+        "answer": "I take one minute to talk with the team and we share the tables. I greet arriving customers at once and tell them a realistic waiting time. I combine my trips and help clear tables too. I keep smiling, because waiting is easier when someone is looking after you."
+      },
+      {
+        "question": "You find money in a room. What do you do?",
+        "advice": "Only one answer is right: hand it in and have it recorded immediately.",
+        "answer": "I touch it no more than necessary and call my supervisor so that they can see it. We record it with the date, room number and amount, then place it in the safe. My supervisor contacts the customer. I never keep it on me, even for a few minutes."
+      },
+      {
+        "question": "Will you work nights, weekends and public holidays?",
+        "advice": "Be frank. Do not promise availability you will not have.",
+        "answer": "Yes, I know that is when most customers come. I have a way to get home at night and my family agrees. I only need to know the schedule a few days ahead, and I can cover for a colleague if I am told in advance."
+      }
+    ]
+  },
+  {
+    "code": "SECURITE_AUTRES",
+    "title": "Security, defence and other occupations",
+    "sections": [
+      {
+        "title": "What the recruiter checks",
+        "items": [
+          "Your composure and honesty.",
+          "Your punctuality and respect for instructions.",
+          "Your fitness and appearance."
+        ]
+      },
+      {
+        "title": "What to prepare",
+        "items": [
+          "Your certificates: training, first aid, fire safety, criminal record if the notice asks for it.",
+          "Any physical tests: start training several weeks before.",
+          "For other occupations, the skills and tools of your trade, with an example of successful work."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Someone refuses to show their badge and wants to come in. What do you do?",
+        "advice": "Stay polite and firm. Apply the instruction, even if the person says they are important.",
+        "answer": "I greet them and explain that the rule applies to everyone. I ask them to wait while I call the person they have come to see. I do not let them through without approval. If they force their way in, I alert my post commander without fighting, and I record the incident."
+      },
+      {
+        "question": "You discover a fire starting. What do you do?",
+        "advice": "Raise the alarm first, evacuate, then fight the fire only if it is small and you have a way out.",
+        "answer": "I raise the alarm and call the emergency services with the exact address. I have people evacuate to the assembly point. If the fire is small and I have an exit behind me, I use the right extinguisher. For an electrical fire, I have the power cut and do not use water. Then I guide the firefighters."
+      },
+      {
+        "question": "How do you stay alert during a long night shift?",
+        "advice": "Mention rest before the shift, varied rounds and relief.",
+        "answer": "I sleep during the day before my shift. I do my rounds at different times, so as not to be predictable, and record each one. I eat lightly and do not use my phone for entertainment. If I feel unwell, I tell the post commander instead of leaving my position."
+      },
+      {
+        "question": "A colleague steals equipment and asks you to keep quiet. What do you do?",
+        "advice": "Keeping quiet means becoming an accomplice. Stick to the facts.",
+        "answer": "I tell them I cannot cover for them. I report to my manager what I saw, with the time and place, without adding anything. I do not talk about it to others. It is hard, but I am trusted with the security of the site and that trust comes before friendship."
+      },
+      {
+        "question": "How do you react to an aggressive person?",
+        "advice": "The aim is to bring the tension down. Force is the last resort, within the law.",
+        "answer": "I keep my distance, speak slowly and let the person express themselves. I move other people away and discreetly ask for backup. I do not respond to insults. I only step in physically if someone is in danger, in a measured way, then I inform the police and write my report."
+      }
+    ]
+  }
+]

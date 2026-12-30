@@ -1,0 +1,880 @@
+[
+  {
+    "code": "GENERAL",
+    "title": "Tous les métiers",
+    "sections": [
+      {
+        "title": "Avant l’entretien",
+        "items": [
+          "Relisez l’avis et notez les trois qualités les plus demandées. Trouvez pour chacune un exemple tiré de votre parcours.",
+          "Renseignez-vous sur l’organisme : ce qu’il fait, où il travaille, ses projets récents.",
+          "Répétez votre présentation à voix haute, montre en main. Deux minutes suffisent.",
+          "Préparez les originaux et les copies de vos diplômes, attestations et pièce d’identité.",
+          "Repérez le lieu la veille et prévoyez une marge pour la route."
+        ]
+      },
+      {
+        "title": "Le jour même",
+        "items": [
+          "Arrivez 15 minutes en avance, dans une tenue propre et sobre.",
+          "Éteignez votre téléphone avant d’entrer.",
+          "Saluez chaque membre du jury et attendez qu’on vous invite à vous asseoir.",
+          "Écoutez la question jusqu’au bout. Vous pouvez prendre quelques secondes pour réfléchir."
+        ]
+      },
+      {
+        "title": "Pendant l’échange",
+        "items": [
+          "Regardez la personne qui parle, puis tout le jury quand vous répondez.",
+          "Donnez un exemple précis : la situation, ce que vous avez fait, le résultat.",
+          "Si vous ne savez pas, dites-le simplement, puis expliquez comment vous chercheriez la réponse.",
+          "Ne critiquez jamais un ancien employeur."
+        ]
+      },
+      {
+        "title": "Par téléphone ou en vidéo",
+        "items": [
+          "Choisissez un endroit calme où le réseau est bon, et chargez votre téléphone.",
+          "Essayez le lien et le micro avant l’heure prévue.",
+          "En vidéo, placez la lumière devant vous et regardez la caméra.",
+          "Si la connexion coupe, rappelez aussitôt ou prévenez par message."
+        ]
+      },
+      {
+        "title": "Après l’entretien",
+        "items": [
+          "Notez les questions posées et les réponses que vous voulez améliorer.",
+          "Envoyez un court message de remerciement si vous avez le contact du recruteur.",
+          "Si aucune réponse n’arrive dans le délai annoncé, demandez poliment où en est votre candidature.",
+          "Un recrutement sérieux ne demande jamais de payer pour être retenu. Refusez et signalez-le."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Présentez-vous.",
+        "advice": "Restez sur votre parcours professionnel : formation, expérience utile, raison de votre candidature. Deux minutes au plus.",
+        "answer": "Je m’appelle Awa. J’ai une licence en gestion et deux ans d’expérience comme assistante dans une entreprise de distribution, où je suivais les commandes et les factures. J’aime l’organisation et le contact. Votre avis demande justement une personne qui sache tenir des dossiers et accueillir le public, c’est pourquoi j’ai postulé."
+      },
+      {
+        "question": "Pourquoi voulez-vous travailler chez nous ?",
+        "advice": "Montrez que vous connaissez l’organisme, puis reliez ce qu’il fait à ce que vous savez faire. Le salaire ne doit pas être la seule raison.",
+        "answer": "Je connais votre action pour l’accès à l’eau dans la région, car un de vos forages dessert un village voisin du mien. J’ai déjà animé des réunions avec des comités d’usagers. Je veux mettre cette expérience au service d’une équipe qui travaille sur la durée."
+      },
+      {
+        "question": "Quelles sont vos principales qualités ?",
+        "advice": "Choisissez deux ou trois qualités utiles au poste, avec une preuve pour chacune.",
+        "answer": "Je suis rigoureux : pendant mon stage, je contrôlais chaque soir la caisse et je n’ai laissé aucun écart sans explication. Je suis aussi calme sous pression, ce qui m’a aidé les jours de forte affluence."
+      },
+      {
+        "question": "Quel est votre principal défaut ?",
+        "advice": "Citez un vrai défaut, sans gravité pour le poste, et dites ce que vous faites pour le corriger.",
+        "answer": "J’avais du mal à demander de l’aide et je perdais du temps seul sur un problème. Maintenant, si je n’ai pas avancé au bout d’une demi-heure, j’en parle à un collègue ou à mon responsable."
+      },
+      {
+        "question": "Racontez une difficulté que vous avez surmontée.",
+        "advice": "Suivez l’ordre : la situation, votre rôle, vos actions, le résultat. Parlez de ce que vous avez fait, vous.",
+        "answer": "Deux jours avant une formation, le formateur s’est désisté. J’ai appelé trois personnes de mon réseau, trouvé un remplaçant et revu le programme avec lui le soir même. La formation a eu lieu à la date prévue, avec tous les participants."
+      },
+      {
+        "question": "Vous n’avez pas beaucoup d’expérience. Pourquoi vous choisir ?",
+        "advice": "Reconnaissez-le sans vous excuser. Parlez de vos stages, de vos activités associatives et de votre capacité à apprendre.",
+        "answer": "C’est vrai, ce serait mon premier emploi. Mais pendant mes six mois de stage, on m’a vite confié des tâches seul. J’apprends en notant les procédures, et je suis disponible tout de suite. Je pense être vite utile à l’équipe."
+      },
+      {
+        "question": "Quelles sont vos prétentions salariales ?",
+        "advice": "Renseignez-vous avant sur les salaires du secteur. Donnez une fourchette et dites que vous tenez compte de l’ensemble de l’offre.",
+        "answer": "D’après ce que je sais des postes semblables, je me situe entre tel montant et tel montant par mois. Je suis ouvert à la discussion, selon les responsabilités et les avantages liés au poste."
+      },
+      {
+        "question": "Avez-vous des questions ?",
+        "advice": "Répondez toujours oui. Demandez comment se passe le travail, pas seulement les congés ou la paie.",
+        "answer": "Oui, merci. Quelles seraient mes priorités pendant les trois premiers mois ? Et comment l’équipe est-elle organisée ?"
+      }
+    ]
+  },
+  {
+    "code": "ADMINISTRATION",
+    "title": "Administration publique et secrétariat",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre discrétion et votre respect de la hiérarchie.",
+          "Votre organisation : courrier, classement, agenda.",
+          "La qualité de votre expression, à l’écrit comme à l’oral."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Les missions et l’organisation du ministère, de la mairie ou de l’entreprise.",
+          "Pour un concours, les grands principes du service public et l’actualité de votre pays.",
+          "Un essai pratique possible : rédiger une lettre, un compte rendu ou un tableau sur ordinateur."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Comment traitez-vous le courrier qui arrive ?",
+        "advice": "Décrivez une méthode complète : enregistrement, tri, transmission, suivi, classement.",
+        "answer": "J’enregistre chaque courrier avec sa date, son expéditeur et son objet, puis je lui donne un numéro. Je mets les urgences en tête et je les remets au responsable le jour même. Je note à qui va chaque dossier, pour pouvoir relancer et retrouver le document."
+      },
+      {
+        "question": "Un usager mécontent hausse le ton à l’accueil. Que faites-vous ?",
+        "advice": "Montrez que vous restez calme, que vous écoutez et que vous cherchez une solution sans promettre l’impossible.",
+        "answer": "Je le laisse expliquer son problème sans l’interrompre et je garde un ton calme. Je reformule pour montrer que j’ai compris, puis je vérifie son dossier. Si la solution dépend d’un collègue, je l’oriente et je lui dis clairement ce qui va se passer. S’il devient menaçant, je préviens mon responsable."
+      },
+      {
+        "question": "On vous demande une information confidentielle. Comment réagissez-vous ?",
+        "advice": "La discrétion est essentielle. Refusez poliment, même à un proche ou à une personne importante, et indiquez la voie normale.",
+        "answer": "Je réponds que je ne suis pas autorisée à communiquer cette information et je propose d’adresser une demande écrite au responsable. Je signale la demande à mon supérieur si elle me paraît anormale. Je ne fais pas d’exception, même pour une connaissance."
+      },
+      {
+        "question": "Vous avez trois urgences en même temps. Comment vous organisez-vous ?",
+        "advice": "Expliquez comment vous classez les tâches : échéance, conséquence d’un retard, durée. Dites que vous vérifiez les priorités.",
+        "answer": "Je note les trois demandes avec leur échéance. Je commence par celle dont le retard bloquerait le plus de monde. Si deux priorités se valent, je demande à mon responsable de trancher. Je préviens aussi les autres du moment où leur demande sera traitée."
+      },
+      {
+        "question": "Que signifie pour vous le service public ?",
+        "advice": "Parlez de l’intérêt général, de l’égalité entre les usagers et de la continuité du service. Donnez un exemple simple.",
+        "answer": "Pour moi, c’est travailler pour l’intérêt de tous. Chaque usager doit être reçu de la même façon, qu’il soit connu ou non. C’est aussi être présent et ponctuel, parce qu’une absence non signalée peut priver quelqu’un d’un document dont il a besoin."
+      }
+    ]
+  },
+  {
+    "code": "COMPTABILITE_FINANCE",
+    "title": "Comptabilité, finance et audit",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre rigueur et votre honnêteté.",
+          "Vos bases : écritures, rapprochements, clôture, états financiers.",
+          "Votre maîtrise du tableur et des logiciels de comptabilité."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Les règles comptables applicables dans votre pays, dont le SYSCOHADA et ses états financiers.",
+          "Le nom des logiciels que vous avez vraiment utilisés, et pour quelles tâches.",
+          "Un essai pratique possible : passer des écritures ou faire un rapprochement bancaire."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Comment faites-vous un rapprochement bancaire ?",
+        "advice": "Donnez les étapes dans l’ordre et dites ce que vous faites des écarts.",
+        "answer": "Je compare le relevé de la banque avec le compte banque de l’entreprise, ligne par ligne, et je pointe ce qui concorde. Je cherche ensuite l’origine de chaque écart : chèque non encaissé, frais bancaires, erreur de saisie. Je passe les écritures manquantes, puis je fais valider l’état signé et daté."
+      },
+      {
+        "question": "Vous trouvez un écart de caisse. Que faites-vous ?",
+        "advice": "Ne cachez jamais un écart et ne le compensez pas vous-même. Montrez que vous cherchez, documentez et signalez.",
+        "answer": "Je recompte la caisse, puis je reprends les pièces de la journée. Si l’écart demeure, je le consigne et je le signale tout de suite à mon responsable, avec ce que j’ai vérifié. Je ne le comble jamais avec mon argent et je ne modifie aucune pièce."
+      },
+      {
+        "question": "Votre supérieur vous demande de passer une dépense sans pièce justificative. Comment réagissez-vous ?",
+        "advice": "Le recruteur teste votre intégrité. Restez respectueux, expliquez le risque et proposez une solution régulière.",
+        "answer": "J’explique avec respect que, sans justificatif, la dépense serait rejetée lors d’un contrôle et nous exposerait tous les deux. Je propose de demander un duplicata au fournisseur. Si la pièce n’existe pas, je suis la procédure prévue ou j’interroge la direction, mais je ne passe pas l’écriture en l’état."
+      },
+      {
+        "question": "Comment préparez-vous une clôture mensuelle ?",
+        "advice": "Parlez de calendrier, de contrôles et de communication avec les autres services.",
+        "answer": "Je tiens une liste des tâches avec leur date : factures à recevoir, rapprochements, stocks, salaires, amortissements. Je relance les services quelques jours avant. Je contrôle ensuite les soldes inhabituels et je prépare une note courte sur les variations importantes."
+      },
+      {
+        "question": "Avez-vous déjà préparé ou vécu un audit ?",
+        "advice": "Si oui, dites votre rôle exact. Sinon, montrez que vous savez ce qu’un auditeur attend.",
+        "answer": "Pendant mon stage, j’ai rassemblé les pièces demandées par l’auditeur : factures, contrats, relevés et états de rapprochement. J’ai compris qu’un bon classement toute l’année évite l’essentiel des difficultés. Je classe donc chaque pièce avec le numéro de son écriture."
+      }
+    ]
+  },
+  {
+    "code": "BANQUE_ASSURANCE",
+    "title": "Banque, assurance et microfinance",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre sens du client et votre aisance commerciale.",
+          "Votre prudence face au risque et au respect des procédures.",
+          "Votre honnêteté et votre discrétion."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Les principaux produits de l’établissement : comptes, crédits, épargne, contrats d’assurance.",
+          "Les pièces demandées à un client et la raison de ces contrôles.",
+          "Un exemple où vous avez convaincu ou accompagné quelqu’un."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Comment analysez-vous une demande de crédit ?",
+        "advice": "Parlez de la personne, de son activité, de ses revenus réels, de sa capacité à rembourser et des garanties.",
+        "answer": "Je rencontre le client et, si possible, je visite son activité. J’estime ses recettes et ses charges, puis je calcule ce qu’il peut rembourser sans se mettre en difficulté. Je vérifie ses crédits en cours et ses garanties. Si le montant demandé est trop élevé, je propose une somme ou une durée adaptée."
+      },
+      {
+        "question": "Un client ne rembourse plus son prêt. Que faites-vous ?",
+        "advice": "Agissez vite, restez respectueux et suivez la procédure de l’établissement.",
+        "answer": "Je l’appelle dès le premier retard, puis je le rencontre pour comprendre la cause. Si la difficulté est passagère, je propose à mon responsable un nouvel échéancier. Je note chaque échange. Si le client ne tient pas ses engagements, je transmets le dossier au recouvrement selon la procédure."
+      },
+      {
+        "question": "Vendez-nous un compte d’épargne ou une assurance.",
+        "advice": "Commencez par poser des questions. Reliez ensuite le produit à un besoin précis, sans cacher ses conditions.",
+        "answer": "Puis-je vous demander comment vous mettez de l’argent de côté pour la rentrée scolaire ? Vous me dites que c’est difficile d’y arriver d’un coup. Avec ce compte, vous versez une petite somme chaque semaine et elle est disponible en septembre. Voici les frais et les conditions de retrait. Voulez-vous que nous calculions ensemble le montant ?"
+      },
+      {
+        "question": "Une opération vous semble suspecte. Quelle est votre réaction ?",
+        "advice": "Montrez que vous connaissez la vigilance contre la fraude et le blanchiment. Il ne faut ni accuser le client, ni l’avertir d’un signalement.",
+        "answer": "Je vérifie l’identité et les pièces, et je pose les questions habituelles sur l’origine des fonds. Si le doute demeure, j’en parle à mon responsable ou au service chargé de la conformité, selon la procédure. Je ne dis pas au client qu’un signalement est fait."
+      },
+      {
+        "question": "Comment atteignez-vous vos objectifs commerciaux ?",
+        "advice": "Donnez une méthode et un chiffre réel si vous en avez un. Rappelez que vous vendez ce qui convient au client.",
+        "answer": "Je découpe l’objectif du mois en nombre de contacts par jour et je suis mes résultats chaque semaine. Je reprends d’abord les clients existants, qui recommandent souvent un proche. Je préfère perdre une vente que placer un produit inadapté, parce que ce client ne reviendrait pas."
+      }
+    ]
+  },
+  {
+    "code": "RH_DROIT",
+    "title": "Ressources humaines et droit",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre connaissance du droit applicable et votre capacité à l’expliquer simplement.",
+          "Votre neutralité, votre écoute et votre discrétion.",
+          "La qualité de vos écrits."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Le code du travail de votre pays : contrats, congés, sanctions, rupture.",
+          "Les textes importants pour l’activité de l’organisme.",
+          "Un cas concret que vous avez traité, sans citer de nom."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Comment organisez-vous un recrutement ?",
+        "advice": "Suivez les étapes, du besoin à l’intégration. Insistez sur l’égalité de traitement et la traçabilité.",
+        "answer": "Je précise d’abord le besoin avec le service demandeur et je rédige la fiche de poste. Je publie l’avis, je trie les dossiers selon des critères écrits, puis j’organise un test et un entretien avec les mêmes questions pour tous. Je garde les grilles de notation, je réponds aussi aux candidats non retenus et je prépare l’arrivée de la personne choisie."
+      },
+      {
+        "question": "Deux salariés sont en conflit. Comment intervenez-vous ?",
+        "advice": "Écoutez chacun séparément, revenez aux faits et cherchez un accord suivi dans le temps.",
+        "answer": "Je reçois d’abord chacun seul et je note les faits, pas les jugements. Je les réunis ensuite avec une règle simple : chacun parle sans être coupé. Nous fixons un accord précis et une date pour faire le point. S’il y a eu une faute, je sépare la médiation de la procédure disciplinaire."
+      },
+      {
+        "question": "Un responsable veut licencier quelqu’un immédiatement. Que lui répondez-vous ?",
+        "advice": "Rappelez la procédure sans bloquer la discussion. Montrez que vous protégez l’employeur et le salarié.",
+        "answer": "Je lui demande les faits, les dates et les preuves. Je lui rappelle que la loi impose un motif et une procédure, et qu’un renvoi précipité peut coûter cher à l’entreprise. Je vérifie les textes applicables, puis je lui présente les options possibles avec leurs risques."
+      },
+      {
+        "question": "Comment menez-vous une recherche juridique ?",
+        "advice": "Partez des faits, allez au texte en vigueur, vérifiez la date, puis concluez clairement.",
+        "answer": "Je qualifie d’abord les faits et je formule la question. Je cherche le texte applicable en vérifiant qu’il est toujours en vigueur, puis les décisions et les commentaires. Je rédige une note courte : la réponse, son fondement, les risques et ce que je recommande. Je signale aussi ce qui reste incertain."
+      },
+      {
+        "question": "Comment protégez-vous les dossiers du personnel ?",
+        "advice": "Parlez d’accès limité, de rangement et de ce que vous refusez de communiquer.",
+        "answer": "Les dossiers papier restent sous clé et les fichiers ont un accès limité aux personnes autorisées. Je ne laisse rien sur l’imprimante ni sur mon bureau. Si un collègue me demande le salaire ou l’état de santé de quelqu’un, je refuse, même s’il insiste."
+      }
+    ]
+  },
+  {
+    "code": "INFORMATIQUE_TELECOMS",
+    "title": "Informatique et télécommunications",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Vos compétences réelles, souvent par un exercice.",
+          "Votre méthode pour résoudre une panne ou un problème.",
+          "Votre capacité à expliquer sans jargon."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Un ou deux projets que vous pouvez montrer et expliquer en détail.",
+          "Les technologies citées dans l’avis et votre vrai niveau pour chacune.",
+          "Un test possible : écrire du code, configurer un réseau, diagnostiquer une panne."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Un utilisateur dit : « Internet ne marche pas ». Comment procédez-vous ?",
+        "advice": "Montrez une démarche logique, du plus simple au plus complexe, et le souci de l’utilisateur.",
+        "answer": "Je demande ce qui s’affiche et si ses collègues ont le même problème. Je vérifie le câble ou le Wi-Fi, puis l’adresse IP, la passerelle et la résolution des noms. Si tout le service est touché, je regarde l’équipement réseau et le fournisseur. Je tiens l’utilisateur informé et je note la cause pour la prochaine fois."
+      },
+      {
+        "question": "Parlez-nous d’un projet dont vous êtes fier.",
+        "advice": "Dites le besoin, vos choix, votre part exacte, une difficulté et le résultat.",
+        "answer": "J’ai créé une application de gestion de stock pour une boutique de mon quartier. Le propriétaire perdait du temps avec ses cahiers. La connexion étant instable, j’ai choisi de garder les données sur place et de les synchroniser ensuite. Il fait maintenant son inventaire en une matinée au lieu de deux jours."
+      },
+      {
+        "question": "Comment sécurisez-vous un système ou une application ?",
+        "advice": "Citez des mesures simples et réelles : mises à jour, droits limités, sauvegardes, mots de passe, contrôle des saisies.",
+        "answer": "Je donne à chacun les droits strictement nécessaires, j’applique les mises à jour et j’active la double authentification quand c’est possible. Les mots de passe ne sont jamais enregistrés en clair. Je fais des sauvegardes régulières et je teste leur restauration, parce qu’une sauvegarde jamais testée ne garantit rien."
+      },
+      {
+        "question": "Vous devez utiliser un outil que vous ne connaissez pas. Que faites-vous ?",
+        "advice": "Soyez honnête sur votre niveau et montrez comment vous apprenez vite.",
+        "answer": "Je le dis tout de suite et je donne un délai réaliste. Je lis la documentation officielle, je fais un petit essai à part, puis je l’applique au projet. C’est ainsi que j’ai appris mon dernier outil en deux semaines, avec l’aide d’un collègue qui relisait mon travail."
+      },
+      {
+        "question": "Un service tombe en panne un vendredi soir. Comment réagissez-vous ?",
+        "advice": "Parlez d’abord de rétablir le service, puis d’informer, puis de comprendre la cause.",
+        "answer": "Je mesure qui est touché et je préviens mon responsable. Je regarde les derniers changements, car ils expliquent souvent la panne, et je reviens à la version précédente si c’est plus rapide. Une fois le service rétabli, j’écris ce qui s’est passé et ce qu’il faut changer pour que cela ne se reproduise pas."
+      }
+    ]
+  },
+  {
+    "code": "SANTE_SOCIAL",
+    "title": "Santé et action sociale",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre respect du patient et du secret professionnel.",
+          "Votre connaissance des protocoles et de vos limites.",
+          "Votre résistance à la fatigue et au stress."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Votre diplôme et les autorisations d’exercer demandées dans votre pays.",
+          "Les règles d’hygiène et les protocoles nationaux de votre domaine.",
+          "Un cas marquant, raconté sans nom ni détail reconnaissable."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Plusieurs patients arrivent en même temps. Par qui commencez-vous ?",
+        "advice": "La gravité passe avant l’ordre d’arrivée. Dites aussi comment vous informez ceux qui attendent.",
+        "answer": "J’évalue rapidement chaque patient et je commence par celui dont la vie est en danger. J’appelle du renfort si plusieurs cas sont graves. J’explique aux autres pourquoi ils attendent et je les surveille, car leur état peut changer."
+      },
+      {
+        "question": "Un patient refuse un soin. Que faites-vous ?",
+        "advice": "Écoutez, informez sans forcer, prévenez l’équipe et notez le refus.",
+        "answer": "Je cherche d’abord à comprendre : la peur, le coût, une croyance ou une mauvaise expérience. J’explique le soin et les risques du refus avec des mots simples, dans une langue qu’il comprend. S’il maintient sa décision, je préviens le médecin ou le responsable et je le note dans le dossier."
+      },
+      {
+        "question": "Vous vous rendez compte que vous avez fait une erreur. Comment réagissez-vous ?",
+        "advice": "La sécurité du patient passe en premier. Cacher une erreur est la pire réponse.",
+        "answer": "Je vérifie tout de suite l’état du patient et j’alerte le médecin ou le responsable. J’applique les mesures demandées et je note les faits exactement. Ensuite, je participe à l’analyse de l’erreur pour que l’équipe évite qu’elle se répète."
+      },
+      {
+        "question": "Comment travaillez-vous quand le matériel manque ?",
+        "advice": "Montrez de l’organisation et de la prudence. Il ne faut pas improviser au détriment de l’hygiène.",
+        "answer": "Je fais l’inventaire et je réserve le matériel aux cas les plus urgents. J’anticipe les commandes et je signale les ruptures par écrit. Je ne réutilise jamais un matériel à usage unique. Si le soin ne peut pas être fait en sécurité, j’organise l’orientation vers une autre structure."
+      },
+      {
+        "question": "Une personne vous confie qu’elle subit des violences. Que faites-vous ?",
+        "advice": "Écoutez sans juger, protégez la confidentialité et suivez la procédure de prise en charge.",
+        "answer": "Je l’écoute dans un endroit discret, sans la presser ni la juger. Je lui dis que ce n’est pas sa faute et je vérifie si elle est en danger tout de suite. Je lui présente les services qui peuvent l’aider et j’avance avec son accord. S’il s’agit d’un enfant, j’applique la procédure de protection et je préviens mon responsable."
+      }
+    ]
+  },
+  {
+    "code": "EDUCATION_FORMATION",
+    "title": "Éducation et formation",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre maîtrise de la matière et votre clarté.",
+          "Votre autorité, juste et bienveillante.",
+          "Votre capacité à enseigner à une classe nombreuse, avec peu de moyens."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Une leçon courte que vous pouvez présenter devant le jury.",
+          "Le programme officiel du niveau visé.",
+          "Un exemple d’élève ou de participant que vous avez aidé à progresser."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Comment préparez-vous une leçon ?",
+        "advice": "Partez de l’objectif, puis donnez les étapes, l’exercice et la vérification.",
+        "answer": "Je pars du programme et j’écris ce que l’élève doit savoir faire à la fin. Je prévois un rappel, une découverte à partir d’un exemple de la vie courante, une règle courte, puis un exercice. Je termine par deux questions qui me montrent qui a compris."
+      },
+      {
+        "question": "Votre classe compte plus de 80 élèves. Comment faites-vous ?",
+        "advice": "Donnez des techniques concrètes : groupes, responsables, consignes courtes, déplacements dans la salle.",
+        "answer": "J’installe des règles simples dès le premier jour. Je fais travailler les élèves en petits groupes avec un responsable qui change chaque semaine. Je circule dans la classe et j’interroge aussi ceux du fond. Pour les corrections, j’utilise l’ardoise, qui me montre toutes les réponses d’un coup."
+      },
+      {
+        "question": "Un élève perturbe sans cesse le cours. Que faites-vous ?",
+        "advice": "Restez ferme et calme, sans humiliation ni violence. Cherchez la cause.",
+        "answer": "Je lui rappelle la règle calmement, puis je le vois seul après le cours. Souvent, il y a une difficulté scolaire ou familiale derrière. Je lui confie une responsabilité et je fixe avec lui un objectif. Si rien ne change, j’en parle à la direction et aux parents. Je n’utilise ni coups ni moqueries."
+      },
+      {
+        "question": "Comment aidez-vous les élèves en retard ?",
+        "advice": "Parlez de repérer tôt, d’adapter et de suivre les progrès.",
+        "answer": "Je fais un petit test au début pour savoir ce qui bloque. Je leur donne des exercices plus simples sur le même sujet, et je les place à côté d’un camarade qui explique bien. Je leur consacre quelques minutes pendant que les autres travaillent, et je note leurs progrès."
+      },
+      {
+        "question": "Vous formez des adultes. Qu’est-ce que cela change ?",
+        "advice": "Les adultes ont de l’expérience et veulent des résultats utiles. Montrez que vous partez de leurs besoins.",
+        "answer": "Je commence par leur demander ce qu’ils font déjà et ce qui leur pose problème. J’utilise leurs propres cas comme exercices et je parle moins qu’eux. À la fin, chacun note ce qu’il va appliquer dès son retour, et je prends des nouvelles quelques semaines plus tard."
+      }
+    ]
+  },
+  {
+    "code": "ONG_DEVELOPPEMENT",
+    "title": "ONG, humanitaire et développement",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre expérience de terrain et votre respect des communautés.",
+          "Votre maîtrise du cycle de projet, des rapports et du budget.",
+          "Votre éthique : protection des personnes, refus de la fraude."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Le mandat de l’organisation, ses valeurs, ses bailleurs et ses zones d’action.",
+          "Des exemples construits ainsi : situation, tâche, action, résultat. Beaucoup d’ONG interrogent de cette façon.",
+          "Votre position sur les déplacements, la sécurité et les langues locales."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Comment impliquez-vous une communauté dans un projet ?",
+        "advice": "Montrez que vous écoutez avant d’agir, et que vous incluez les femmes, les jeunes et les personnes les plus vulnérables.",
+        "answer": "Je rencontre d’abord les autorités coutumières et administratives, puis j’organise des échanges séparés avec les femmes, les jeunes et les personnes déplacées, car tous ne s’expriment pas en grande réunion. Nous choisissons ensemble les priorités et un comité de suivi. Je reviens présenter les résultats, y compris ce qui n’a pas marché."
+      },
+      {
+        "question": "Comment suivez-vous les résultats d’un projet ?",
+        "advice": "Parlez d’indicateurs simples, de collecte régulière, de vérification et de décisions prises.",
+        "answer": "Je pars du cadre logique et je garde peu d’indicateurs, bien définis. J’établis la situation de départ, un calendrier de collecte et des contrôles sur le terrain. Chaque mois, je compare le prévu et le réalisé. Quand un écart apparaît, je propose une correction au lieu d’attendre le rapport final."
+      },
+      {
+        "question": "Un proche du chef du village vous demande d’être ajouté à la liste des bénéficiaires. Que faites-vous ?",
+        "advice": "Le recruteur teste votre intégrité et votre diplomatie.",
+        "answer": "Je l’écoute avec respect et je lui rappelle les critères, qui ont été validés en assemblée. S’il pense y répondre, il peut être évalué comme tout le monde. Sinon, je refuse. J’informe mon responsable et je m’assure que chacun connaît le mécanisme de plainte."
+      },
+      {
+        "question": "La sécurité se dégrade dans votre zone. Comment réagissez-vous ?",
+        "advice": "La vie des équipes passe avant les activités. Montrez que vous respectez les consignes.",
+        "answer": "Je suspends les déplacements et j’informe aussitôt le responsable de la sécurité. J’applique les consignes et je vérifie que chaque membre de l’équipe est joignable. Ensuite, nous cherchons avec les partenaires locaux comment continuer une partie des activités sans exposer personne."
+      },
+      {
+        "question": "Comment gérez-vous un budget de projet ?",
+        "advice": "Parlez de prévision, de justificatifs, de suivi mensuel et de règles du bailleur.",
+        "answer": "Je relie chaque activité à une ligne du budget et je prévois les dépenses par trimestre. Tous les mois, je compare les dépenses au plan avec le service financier. Si une ligne risque d’être dépassée ou peu utilisée, je le signale tôt, car le bailleur doit souvent donner son accord avant tout changement."
+      }
+    ]
+  },
+  {
+    "code": "AGRICULTURE_ENVIRONNEMENT",
+    "title": "Agriculture, élevage et environnement",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre connaissance du terrain, des sols, des cultures ou des animaux.",
+          "Votre capacité à convaincre des producteurs expérimentés.",
+          "Votre goût pour le travail dehors et les déplacements."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Les cultures, les élevages et le climat de la zone du poste.",
+          "Les techniques utiles face à la sécheresse et à la dégradation des sols : zaï, demi-lunes, cordons pierreux, compost.",
+          "Vos résultats chiffrés : surface, rendement, nombre de producteurs suivis."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Comment convaincre un producteur d’essayer une nouvelle technique ?",
+        "advice": "Partez de son expérience. La démonstration vaut mieux que le discours.",
+        "answer": "Je commence par observer sa façon de faire et par lui demander ce qui l’inquiète. Je propose un essai sur une petite parcelle, à côté de la sienne. À la récolte, il compare lui-même. J’organise ensuite une visite pour que ses voisins posent leurs questions à lui, pas seulement à moi."
+      },
+      {
+        "question": "Les pluies s’arrêtent en pleine saison. Que conseillez-vous ?",
+        "advice": "Donnez des mesures réalistes, selon le stade de la culture et l’eau disponible.",
+        "answer": "Je vérifie d’abord le stade de la culture et l’humidité du sol. Je conseille de garder l’eau avec le paillage et le sarclage, et de réserver l’irrigation, s’il y en a, aux parcelles les plus prometteuses. Selon la date, on peut ressemer une variété à cycle court. Pour la suite, je prépare avec eux des ouvrages qui retiennent l’eau."
+      },
+      {
+        "question": "Plusieurs animaux d’un troupeau tombent malades. Que faites-vous ?",
+        "advice": "Isoler, prévenir le service vétérinaire, noter. Ne donnez pas un traitement au hasard.",
+        "answer": "Je fais isoler les animaux malades et j’arrête les mouvements du troupeau. Je note les signes, les dates et le nombre de bêtes touchées, puis je préviens le service vétérinaire. En attendant, je rappelle aux éleveurs de ne pas consommer ni vendre ces animaux, et de bien se laver les mains."
+      },
+      {
+        "question": "Comment réduisez-vous l’usage des pesticides ?",
+        "advice": "Parlez d’observation, de rotation et de protection des personnes. Restez réaliste.",
+        "answer": "Je conseille de surveiller les parcelles et de traiter seulement quand les dégâts le justifient. La rotation, les associations de cultures et les variétés résistantes réduisent déjà les attaques. Quand un traitement est nécessaire, je veille au produit homologué, à la dose, à la protection de l’applicateur et au délai avant la récolte."
+      },
+      {
+        "question": "Agriculteurs et éleveurs se disputent un passage. Comment intervenez-vous ?",
+        "advice": "Restez neutre et appuyez-vous sur les autorités et les règles locales.",
+        "answer": "J’écoute les deux parties sans prendre position et je me rends sur place. Je m’appuie sur les chefs coutumiers, les organisations d’éleveurs et la mairie. Nous cherchons un tracé et des dates de passage acceptés par tous, puis nous les faisons écrire et connaître. Si la tension monte, je préviens tout de suite les autorités."
+      }
+    ]
+  },
+  {
+    "code": "MINES_ENERGIE_INDUSTRIE",
+    "title": "Mines, énergie et industrie",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre respect absolu des règles de sécurité.",
+          "Vos compétences techniques et vos habilitations.",
+          "Votre adaptation au travail en équipe, de nuit ou loin de chez vous."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Vos certificats : habilitation électrique, permis, conduite d’engins, secourisme.",
+          "Les équipements que vous avez vraiment utilisés ou entretenus.",
+          "Les principaux risques du site et les moyens de s’en protéger."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Que faites-vous avant d’intervenir sur une machine ?",
+        "advice": "La consignation est la réponse attendue : arrêter, isoler, verrouiller, vérifier.",
+        "answer": "Je préviens les opérateurs, j’arrête la machine et je coupe toutes les énergies. Je pose mon cadenas et mon étiquette, puis je vérifie l’absence de tension ou de pression. Je porte mes équipements de protection. Je ne retire mon cadenas qu’à la fin, une fois tout le monde écarté."
+      },
+      {
+        "question": "Votre chef vous demande de travailler vite, sans protection. Comment réagissez-vous ?",
+        "advice": "Aucun délai ne justifie un accident. Soyez ferme et constructif.",
+        "answer": "Je lui explique le danger et je lui propose d’aller chercher l’équipement, ce qui prend quelques minutes. S’il insiste, je refuse de commencer et je préviens le responsable de la sécurité. Un accident arrêterait le chantier bien plus longtemps."
+      },
+      {
+        "question": "Une machine s’arrête sans raison visible. Comment cherchez-vous la panne ?",
+        "advice": "Montrez une méthode : sécuriser, questionner, vérifier du simple au complexe, noter.",
+        "answer": "Je sécurise la zone et je demande à l’opérateur ce qu’il a vu et entendu. Je contrôle l’alimentation, les sécurités et les capteurs avant de démonter quoi que ce soit. Je m’aide du schéma et de l’historique des pannes. Après la réparation, je fais un essai et je note la cause dans le registre."
+      },
+      {
+        "question": "Vous êtes témoin d’un accident. Quels sont vos premiers gestes ?",
+        "advice": "Protéger, alerter, secourir, dans cet ordre.",
+        "answer": "Je protège la zone pour éviter un deuxième accident, sans me mettre en danger. J’alerte les secours du site avec le lieu, la nature de l’accident et le nombre de blessés. Je donne ensuite les gestes de secours que je connais et je ne déplace pas la victime, sauf danger immédiat. Je reste jusqu’à l’arrivée des secours."
+      },
+      {
+        "question": "Êtes-vous prêt à vivre sur un site éloigné ?",
+        "advice": "Répondez franchement. Parlez de votre organisation familiale et de votre expérience.",
+        "answer": "Oui. J’en ai parlé avec ma famille et nous sommes organisés. J’ai déjà travaillé trois semaines sur site puis une semaine de repos. Je sais qu’il faut bien dormir, respecter les autres dans la base et signaler sa fatigue, parce qu’elle cause des accidents."
+      }
+    ]
+  },
+  {
+    "code": "BTP_ARCHITECTURE",
+    "title": "BTP, génie civil et architecture",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre lecture des plans et votre sens de la qualité.",
+          "Votre capacité à tenir un délai et un budget.",
+          "Votre autorité sur un chantier et votre souci de la sécurité."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Des photos ou un dossier de vos réalisations, avec votre rôle exact.",
+          "Les logiciels que vous maîtrisez : dessin, métré, planning.",
+          "Les contraintes locales : saison des pluies, matériaux, accès."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Comment contrôlez-vous la qualité du béton sur un chantier ?",
+        "advice": "Parlez des matériaux, du dosage, de l’eau, des essais et de la cure.",
+        "answer": "Je vérifie la propreté du sable et du gravier, la date et le stockage du ciment, puis le dosage prévu. Je surveille surtout l’eau, car on en ajoute souvent trop. Je fais un essai d’affaissement et des éprouvettes quand le marché le demande. Après le coulage, j’organise l’arrosage pendant plusieurs jours, à cause de la chaleur."
+      },
+      {
+        "question": "Le chantier prend du retard. Que faites-vous ?",
+        "advice": "Analysez la cause, réorganisez, informez tôt. Ne sacrifiez ni la qualité ni la sécurité.",
+        "answer": "Je compare l’avancement au planning pour trouver la tâche qui bloque les autres. Je vois si je peux renforcer une équipe, travailler sur deux zones ou avancer une commande. Je préviens tôt le maître d’ouvrage avec un nouveau calendrier réaliste. Je ne raccourcis pas les temps de séchage du béton."
+      },
+      {
+        "question": "Vous remarquez que l’exécution n’est pas conforme au plan. Comment réagissez-vous ?",
+        "advice": "Arrêtez la partie concernée, vérifiez, documentez et faites valider la correction.",
+        "answer": "J’arrête cette partie des travaux et je reprends les mesures avec le plan à jour, car l’équipe a parfois une ancienne version. Je prends des photos et je préviens le bureau d’études. Selon sa réponse, on corrige ou on démolit. Je note la décision dans le journal de chantier."
+      },
+      {
+        "question": "Comment faites-vous respecter la sécurité par les ouvriers ?",
+        "advice": "Montrez l’exemple, expliquez, vérifiez tous les jours et sachez arrêter un poste.",
+        "answer": "Je porte moi-même le casque et les chaussures. Chaque matin, je prends cinq minutes pour parler du risque du jour, dans la langue de l’équipe. Je contrôle les échafaudages et les fouilles avant la reprise. Si une personne n’a pas son équipement, elle ne monte pas."
+      },
+      {
+        "question": "Un client veut changer le projet alors que les travaux ont commencé. Que lui dites-vous ?",
+        "advice": "Écoutez, chiffrez, faites écrire. Ne donnez pas un accord oral.",
+        "answer": "Je l’écoute pour comprendre son besoin réel. J’étudie l’effet sur la structure, le coût et le délai, puis je lui remets une proposition chiffrée. Je continue le projet initial, ou je suspends la partie concernée, jusqu’à son accord écrit. Cela évite les litiges à la réception."
+      }
+    ]
+  },
+  {
+    "code": "TRANSPORT_LOGISTIQUE",
+    "title": "Transport, logistique et achats",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre ponctualité et votre fiabilité.",
+          "Votre organisation : stocks, livraisons, documents.",
+          "Votre honnêteté face aux fournisseurs et au carburant."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Votre permis, ses catégories et vos années de conduite, si le poste l’exige.",
+          "Les documents de transport, de douane ou d’achat que vous connaissez.",
+          "Un problème de livraison ou de stock que vous avez résolu."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Quels contrôles faites-vous avant de prendre la route ?",
+        "advice": "Citez une liste précise, puis les papiers et le chargement.",
+        "answer": "Je fais le tour du véhicule : pneus, roue de secours, feux, fuites. Je contrôle l’huile, l’eau, le liquide de frein et le carburant, puis je teste les freins. Je vérifie les papiers du véhicule et de la marchandise, l’arrimage et le poids. Je note tout dans le carnet de bord et je signale les défauts avant de partir."
+      },
+      {
+        "question": "Le stock physique ne correspond pas au stock enregistré. Que faites-vous ?",
+        "advice": "Recomptez, remontez les mouvements, signalez et corrigez la cause.",
+        "answer": "Je recompte avec une deuxième personne. Je reprends ensuite les bons d’entrée et de sortie depuis le dernier inventaire pour trouver l’erreur. Je présente l’écart à mon responsable avant toute correction. Si le problème revient, je propose des inventaires tournants chaque semaine et un accès limité au magasin."
+      },
+      {
+        "question": "Comment choisissez-vous un fournisseur ?",
+        "advice": "Le prix ne suffit pas. Parlez de comparaison écrite, de qualité, de délai et de transparence.",
+        "answer": "Je décris le besoin par écrit et je demande plusieurs offres, selon la procédure. Je les compare dans un tableau : prix total, qualité, délai, garantie, références. Le choix est validé par une autre personne que moi. Après la livraison, je note le fournisseur pour la prochaine fois."
+      },
+      {
+        "question": "Un fournisseur vous propose un cadeau. Comment réagissez-vous ?",
+        "advice": "Refusez poliment et signalez-le. Le recruteur teste votre intégrité.",
+        "answer": "Je le remercie et je refuse, en expliquant que nos règles ne le permettent pas et que son offre sera jugée comme les autres. J’en informe mon responsable le jour même. Si je suis en lien de famille avec un fournisseur, je le dis aussi et je me retire du choix."
+      },
+      {
+        "question": "Un camion tombe en panne avec une livraison urgente. Que faites-vous ?",
+        "advice": "Sécurité, information, solution de remplacement, dans cet ordre.",
+        "answer": "Je m’assure que le chauffeur et le chargement sont en sécurité et bien signalés. J’évalue avec lui la durée de la réparation. Si elle est longue, j’envoie un autre véhicule ou un transporteur partenaire. J’appelle le client avec une nouvelle heure réaliste, et je note la panne pour revoir l’entretien."
+      }
+    ]
+  },
+  {
+    "code": "COMMERCE_MARKETING",
+    "title": "Commerce, vente et marketing",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre aisance, votre écoute et votre persévérance.",
+          "Vos résultats : chiffres, clients gagnés, objectifs atteints.",
+          "Votre connaissance du marché et des concurrents."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Les produits de l’entreprise, leurs prix et ceux des concurrents. Visitez un point de vente si possible.",
+          "Deux ou trois résultats chiffrés et vrais.",
+          "Une mise en situation de vente, très fréquente."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Vendez-moi ce stylo.",
+        "advice": "Ne récitez pas ses qualités. Posez des questions, trouvez un besoin, puis concluez.",
+        "answer": "Bonjour. Vous arrive-t-il de signer des documents devant des clients ? Et votre stylo vous a-t-il déjà lâché à ce moment-là ? Celui-ci écrit au premier trait et son encre sèche vite, donc vos contrats restent propres. J’en ai des bleus et des noirs. Je vous en mets combien ?"
+      },
+      {
+        "question": "Un client trouve votre prix trop élevé. Que répondez-vous ?",
+        "advice": "Ne baissez pas le prix tout de suite. Comprenez la comparaison et montrez la valeur.",
+        "answer": "Je lui demande à quoi il compare. Souvent, l’autre produit n’a pas la même garantie ou la même durée de vie. Je lui montre ce que cela lui coûte par mois d’utilisation. Si le budget reste un vrai obstacle, je propose un modèle plus simple ou un paiement en plusieurs fois, si l’entreprise l’accepte."
+      },
+      {
+        "question": "Comment trouvez-vous de nouveaux clients ?",
+        "advice": "Citez plusieurs moyens et dites comment vous suivez vos contacts.",
+        "answer": "Je dresse la liste des quartiers et des commerces qui ont besoin du produit, et je fixe un nombre de visites par jour. Je demande une recommandation à chaque client satisfait. J’utilise aussi WhatsApp et Facebook. Je note chaque contact et la date de rappel, car beaucoup de ventes se font au deuxième ou au troisième passage."
+      },
+      {
+        "question": "Comment lanceriez-vous un produit avec un petit budget ?",
+        "advice": "Montrez une démarche : cible, message, canaux, mesure.",
+        "answer": "Je choisis une seule cible et je parle avec une dizaine de ces clients pour trouver le bon message. Je teste ensuite deux publications et une démonstration au marché. Je mesure le nombre de contacts et le coût de chaque vente, puis je mets le budget sur ce qui marche. Une radio locale peut compléter, si la cible l’écoute."
+      },
+      {
+        "question": "Parlez-nous d’une vente que vous avez perdue.",
+        "advice": "Assumez votre part et dites ce que vous avez changé depuis.",
+        "answer": "J’ai perdu une grosse commande parce que j’avais envoyé mon devis avec trois jours de retard. Le client avait déjà signé ailleurs. Depuis, j’annonce une date de réponse et je la tiens, même si c’est pour donner une première estimation. J’ai retravaillé avec ce client six mois plus tard."
+      }
+    ]
+  },
+  {
+    "code": "COMMUNICATION_CULTURE",
+    "title": "Communication, médias et culture",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre écriture et votre créativité.",
+          "Votre rigueur : sources vérifiées, droits respectés, délais tenus.",
+          "Votre connaissance du public et des réseaux."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Un dossier de vos meilleurs travaux : articles, visuels, vidéos, événements.",
+          "Un avis constructif sur la communication actuelle de l’organisme.",
+          "Un test possible : écrire un communiqué ou une publication en 30 minutes."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Que pensez-vous de notre communication actuelle ?",
+        "advice": "Dites d’abord ce qui marche, puis proposez une ou deux améliorations réalisables.",
+        "answer": "Vos photos de terrain sont fortes et donnent confiance. En revanche, vos textes sont longs pour un téléphone. Je proposerais une phrase d’accroche, trois lignes, puis un lien. J’ajouterais aussi de courtes vidéos en langue nationale, car une partie de votre public lit peu le français."
+      },
+      {
+        "question": "Comment vérifiez-vous une information avant de la publier ?",
+        "advice": "Source d’origine, recoupement, contexte, droit de réponse. En cas de doute, on ne publie pas.",
+        "answer": "Je remonte à la source d’origine et je cherche au moins une deuxième source indépendante. Pour une photo, je vérifie la date et le lieu, car d’anciennes images reviennent souvent. J’appelle la personne mise en cause. Si le doute demeure, je ne publie pas, même si d’autres l’ont déjà fait."
+      },
+      {
+        "question": "Une publication provoque de vives critiques. Que faites-vous ?",
+        "advice": "Ne supprimez pas en silence et ne vous énervez pas. Évaluez, informez, répondez.",
+        "answer": "J’informe mon responsable et je suspends les publications prévues. Je regarde si la critique est fondée. Si nous avons fait une erreur, nous la reconnaissons et nous corrigeons. Sinon, nous répondons une fois, calmement, avec des faits. Je garde des copies et je fais un bilan après."
+      },
+      {
+        "question": "Comment mesurez-vous la réussite d’une campagne ?",
+        "advice": "Reliez les chiffres à l’objectif. Le nombre de « J’aime » ne suffit pas.",
+        "answer": "Je fixe l’objectif avant de commencer, par exemple 200 inscriptions. Je suis le nombre de personnes touchées, les clics et surtout les inscriptions. Je compare les messages entre eux, puis j’écris une page de bilan : ce qui a marché, ce que cela a coûté, ce que nous changerons."
+      },
+      {
+        "question": "Vous organisez un événement et l’invité principal annule la veille. Que faites-vous ?",
+        "advice": "Montrez de l’anticipation et du sang-froid.",
+        "answer": "Je prévois toujours une personne de remplacement et un programme qui peut changer d’ordre. J’appelle le remplaçant, je propose à l’invité d’envoyer un message vidéo et je préviens l’animateur. J’informe le public simplement. L’important est que l’événement commence à l’heure."
+      }
+    ]
+  },
+  {
+    "code": "HOTELLERIE_SERVICES",
+    "title": "Hôtellerie, restauration et services",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre accueil, votre présentation et votre sourire.",
+          "Votre propreté et votre respect de l’hygiène.",
+          "Votre endurance et votre disponibilité le soir et le week-end."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Le type d’établissement, sa clientèle, sa carte ou ses services.",
+          "Quelques phrases d’accueil en français et en anglais.",
+          "Un essai possible : dresser une table, préparer un plat, faire une chambre."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Un client se plaint de sa chambre ou de son plat. Que faites-vous ?",
+        "advice": "Écoutez, excusez-vous, agissez vite et vérifiez ensuite qu’il est satisfait.",
+        "answer": "Je l’écoute sans me justifier et je m’excuse pour la gêne. Je propose tout de suite une solution : changer le plat ou trouver une autre chambre. Si la décision me dépasse, j’appelle mon responsable. Je reviens voir le client un peu plus tard et je note l’incident pour l’équipe."
+      },
+      {
+        "question": "Quelles règles d’hygiène appliquez-vous en cuisine ?",
+        "advice": "Citez des gestes précis : mains, séparation du cru et du cuit, froid, dates.",
+        "answer": "Je me lave les mains avant de commencer et après chaque tâche sale. Je sépare les aliments crus et cuits, avec des planches différentes. Je respecte la chaîne du froid, je note les dates et j’utilise d’abord les produits les plus anciens. Si je suis malade, je le signale avant de toucher aux aliments."
+      },
+      {
+        "question": "La salle est pleine et il manque un collègue. Comment vous organisez-vous ?",
+        "advice": "Priorités, communication avec la cuisine, information des clients, calme.",
+        "answer": "Je fais le point en une minute avec l’équipe et nous partageons les tables. Je salue tout de suite les clients qui arrivent et je leur annonce une attente réaliste. Je groupe mes trajets et j’aide aussi à débarrasser. Je garde le sourire, car l’attente passe mieux quand on s’occupe des gens."
+      },
+      {
+        "question": "Vous trouvez de l’argent dans une chambre. Que faites-vous ?",
+        "advice": "Une seule réponse convient : remettre et faire enregistrer immédiatement.",
+        "answer": "Je n’y touche pas plus que nécessaire et j’appelle ma responsable pour qu’elle constate. Nous l’enregistrons avec la date, le numéro de la chambre et le montant, puis nous le déposons au coffre. C’est elle qui prévient le client. Je ne le garde jamais sur moi, même pour quelques minutes."
+      },
+      {
+        "question": "Acceptez-vous de travailler la nuit, le week-end et les jours de fête ?",
+        "advice": "Soyez franc. Ne promettez pas une disponibilité que vous n’aurez pas.",
+        "answer": "Oui, je sais que ce sont les moments où les clients viennent le plus. J’ai une solution pour rentrer le soir et ma famille est d’accord. J’ai seulement besoin de connaître le planning quelques jours avant, et je peux dépanner un collègue si on me prévient."
+      }
+    ]
+  },
+  {
+    "code": "SECURITE_AUTRES",
+    "title": "Sécurité, défense et autres métiers",
+    "sections": [
+      {
+        "title": "Ce que le recruteur vérifie",
+        "items": [
+          "Votre sang-froid et votre honnêteté.",
+          "Votre ponctualité et votre respect des consignes.",
+          "Votre condition physique et votre présentation."
+        ]
+      },
+      {
+        "title": "À préparer",
+        "items": [
+          "Vos attestations : formation, secourisme, incendie, casier judiciaire si l’avis le demande.",
+          "Les épreuves physiques éventuelles : entraînez-vous plusieurs semaines avant.",
+          "Pour les autres métiers, les gestes et les outils de votre spécialité, avec un exemple de travail réussi."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Une personne refuse de montrer son badge et veut entrer. Que faites-vous ?",
+        "advice": "Restez poli et ferme. Appliquez la consigne, même si la personne se dit importante.",
+        "answer": "Je la salue et je lui explique que la règle vaut pour tout le monde. Je lui propose d’attendre pendant que j’appelle la personne qu’elle vient voir. Je ne la laisse pas passer sans accord. Si elle force le passage, j’alerte mon chef de poste sans me battre, et je note l’incident."
+      },
+      {
+        "question": "Vous découvrez un départ de feu. Quels sont vos gestes ?",
+        "advice": "Alerter d’abord, évacuer, puis attaquer le feu seulement s’il est petit et si vous avez une issue.",
+        "answer": "Je donne l’alerte et j’appelle les secours avec l’adresse exacte. Je fais évacuer vers le point de rassemblement. Si le feu est petit et que j’ai une issue derrière moi, j’utilise l’extincteur adapté. Pour un feu électrique, je fais couper le courant et je n’utilise pas d’eau. Je guide ensuite les pompiers."
+      },
+      {
+        "question": "Comment restez-vous vigilant pendant une longue garde de nuit ?",
+        "advice": "Parlez de repos avant la garde, de rondes variées et de relève.",
+        "answer": "Je dors dans la journée avant de prendre mon poste. Je fais mes rondes à des heures différentes, pour ne pas être prévisible, et je note chaque passage. Je mange léger et je n’utilise pas mon téléphone pour me distraire. Si je me sens mal, je préviens le chef de poste au lieu de quitter ma place."
+      },
+      {
+        "question": "Un collègue vole du matériel et vous demande de vous taire. Que faites-vous ?",
+        "advice": "Se taire, c’est devenir complice. Restez factuel.",
+        "answer": "Je lui dis que je ne peux pas le couvrir. Je rapporte à mon responsable ce que j’ai vu, avec l’heure et le lieu, sans rien ajouter. Je n’en parle pas aux autres. C’est difficile, mais on me confie la sécurité du site et cette confiance passe avant l’amitié."
+      },
+      {
+        "question": "Comment réagissez-vous face à une personne agressive ?",
+        "advice": "Le but est de faire baisser la tension. La force est le dernier recours, dans le cadre de la loi.",
+        "answer": "Je garde mes distances, je parle lentement et je laisse la personne s’exprimer. J’éloigne les gens autour et je demande discrètement du renfort. Je ne réponds pas aux insultes. Je n’interviens physiquement que si quelqu’un est en danger, de façon mesurée, puis je préviens les forces de l’ordre et j’écris mon rapport."
+      }
+    ]
+  }
+]

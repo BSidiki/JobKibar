@@ -27,7 +27,7 @@ Future<void> _openAndConfirm(
   }
 }
 
-/// Profil : identité, informations, CV, candidatures, recherches, abonnement et paramètres.
+/// Profil : identité, informations, CV, candidatures, entretiens, recherches, abonnement et paramètres.
 class AccountPage extends StatelessWidget {
   const AccountPage({
     super.key,
@@ -36,6 +36,7 @@ class AccountPage extends StatelessWidget {
     required this.onBack,
     required this.onPremium,
     required this.onCandidacies,
+    required this.onInterviews,
     required this.onSearches,
     required this.onSettings,
   });
@@ -45,6 +46,7 @@ class AccountPage extends StatelessWidget {
   final VoidCallback onBack;
   final Future<void> Function() onPremium;
   final VoidCallback onCandidacies;
+  final VoidCallback onInterviews;
   final VoidCallback onSearches;
   final VoidCallback onSettings;
 
@@ -126,6 +128,12 @@ class AccountPage extends StatelessWidget {
       title: l10n.candidacies,
       chevron: true,
       onTap: onCandidacies,
+    ),
+    SettingLine(
+      icon: JkIcons.school,
+      title: l10n.interviewGuides,
+      chevron: true,
+      onTap: onInterviews,
     ),
     SettingLine(
       icon: JkIcons.search,

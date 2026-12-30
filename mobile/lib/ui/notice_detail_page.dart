@@ -11,14 +11,12 @@ import 'brand/flag.dart';
 import 'brand/icons.dart';
 import 'campaign_card.dart';
 import 'network_ad_card.dart';
-import 'candidacy_page.dart';
 import 'document_page.dart';
 import 'favorite_button.dart';
 import 'formats.dart';
 import 'links.dart';
 import 'message_view.dart';
 import 'report_page.dart';
-import 'sign_in_page.dart';
 import 'theme.dart';
 
 class NoticeDetailPage extends StatefulWidget {
@@ -29,7 +27,7 @@ class NoticeDetailPage extends StatefulWidget {
     required this.noticeId,
     required this.openLink,
     required this.share,
-    required this.onPremium,
+    required this.onTrack,
     required this.ads,
     this.adNetwork,
   });
@@ -39,7 +37,9 @@ class NoticeDetailPage extends StatefulWidget {
   final String noticeId;
   final OpenLink openLink;
   final ShareText share;
-  final Future<void> Function() onPremium;
+
+  /// Ouvre le suivi de sa candidature à cet avis.
+  final ValueChanged<NoticeDetail> onTrack;
   final NetworkAds ads;
   final AdNetwork? adNetwork;
 
@@ -97,23 +97,6 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
     }
   }
 
-  Future<void> _track(NoticeDetail notice) async {
-    final account = widget.account;
-    if (!account.signedIn && !await askToSignIn(context, account)) return;
-    if (!mounted) return;
-    await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => CandidacyPage(
-          account: account,
-          noticeId: notice.id,
-          title: notice.title,
-          organizationName: notice.organization.name,
-          onPremium: widget.onPremium,
-        ),
-      ),
-    );
-  }
-
   void _read(NoticeDocument document) => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => DocumentPage(
@@ -158,7 +141,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
               networkAds: _networkAds,
               openLink: widget.openLink,
               onReport: _report,
-              onTrack: () => _track(notice),
+              onTrack: () => widget.onTrack(notice),
               onRead: _read,
               onDownload: _download,
             )

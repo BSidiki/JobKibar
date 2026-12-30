@@ -44,21 +44,9 @@ class ResumePage extends StatelessWidget {
   void _open(BuildContext context, PersonalFile file) =>
       Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (context) => Scaffold(
-            appBar: AppBar(title: Text(AppLocalizations.of(context).resume)),
-            body: SafeArea(
-              child: PdfViewer.data(
-                file.content,
-                sourceName: '${file.name} ${identityHashCode(file.content)}',
-                params: PdfViewerParams(
-                  backgroundColor: context.jk.chip,
-                  errorBannerBuilder: (context, _, _, _) => MessageView(
-                    icon: JkIcons.filePdf,
-                    text: AppLocalizations.of(context).deviceFailed,
-                  ),
-                ),
-              ),
-            ),
+          builder: (context) => PersonalPdfPage(
+            title: AppLocalizations.of(context).resume,
+            file: file,
           ),
         ),
       );
@@ -157,6 +145,53 @@ class ResumePage extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// PDF gardé sur le téléphone, ouvert dans l'application.
+class PersonalPdfPage extends StatelessWidget {
+  const PersonalPdfPage({
+    super.key,
+    required this.title,
+    required this.file,
+    this.files,
+  });
+
+  final String title;
+  final PersonalFile file;
+
+  /// Permet de partager le fichier ; `null` si la page précédente le propose déjà.
+  final PersonalFiles? files;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          if (files case final files?)
+            IconButton(
+              tooltip: l10n.resumeShare,
+              onPressed: () => tryWithFile(context, () => files.sharePdf(file)),
+              icon: const JkIcon(JkIcons.share),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: PdfViewer.data(
+          file.content,
+          sourceName: '${file.name} ${identityHashCode(file.content)}',
+          params: PdfViewerParams(
+            backgroundColor: context.jk.chip,
+            errorBannerBuilder: (context, _, _, _) => MessageView(
+              icon: JkIcons.filePdf,
+              text: AppLocalizations.of(context).deviceFailed,
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -7,7 +7,11 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Candidature suivie par un candidat, avec la date de chaque étape franchie. */
 @Entity
@@ -37,10 +41,21 @@ public class Candidacy extends AuditableEntity {
     @Column(name = "interview_on")
     private LocalDate interviewOn;
 
+    @Column(name = "interview_time")
+    private LocalTime interviewTime;
+
+    /** Adresse, numéro de téléphone ou lien vidéo. */
+    @Column(name = "interview_place")
+    private String interviewPlace;
+
     @Column(name = "answered_on")
     private LocalDate answeredOn;
 
     private String note;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false)
+    private List<CandidacyReply> replies = List.of();
 
     protected Candidacy() {
     }
@@ -58,12 +73,12 @@ public class Candidacy extends AuditableEntity {
         switch (status) {
             case A_ENVOYER -> {
                 sentOn = null;
-                interviewOn = null;
+                clearInterview();
                 answeredOn = null;
             }
             case ENVOYEE -> {
                 sentOn = date;
-                interviewOn = null;
+                clearInterview();
                 answeredOn = null;
             }
             case ENTRETIEN -> {
@@ -72,6 +87,21 @@ public class Candidacy extends AuditableEntity {
             }
             case ACCEPTEE, REFUSEE -> answeredOn = date;
         }
+    }
+
+    private void clearInterview() {
+        interviewOn = null;
+        interviewTime = null;
+        interviewPlace = null;
+    }
+
+    public void setInterviewDetails(LocalTime time, String place) {
+        interviewTime = time;
+        interviewPlace = place;
+    }
+
+    public void setReplies(List<CandidacyReply> replies) {
+        this.replies = replies;
     }
 
     public void setNote(String note) {
@@ -102,11 +132,23 @@ public class Candidacy extends AuditableEntity {
         return interviewOn;
     }
 
+    public LocalTime getInterviewTime() {
+        return interviewTime;
+    }
+
+    public String getInterviewPlace() {
+        return interviewPlace;
+    }
+
     public LocalDate getAnsweredOn() {
         return answeredOn;
     }
 
     public String getNote() {
         return note;
+    }
+
+    public List<CandidacyReply> getReplies() {
+        return replies;
     }
 }

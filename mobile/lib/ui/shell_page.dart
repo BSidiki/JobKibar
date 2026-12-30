@@ -12,10 +12,12 @@ import '../data/notice_query.dart';
 import '../data/personal_files.dart';
 import '../l10n/app_localizations.dart';
 import 'account_page.dart';
-import 'candidacies_page.dart';
 import 'brand/icons.dart';
+import 'candidacies_page.dart';
+import 'candidacy_page.dart';
 import 'favorites_page.dart';
 import 'home_page.dart';
+import 'interview_pages.dart';
 import 'links.dart';
 import 'notice_detail_page.dart';
 import 'notice_list_page.dart';
@@ -205,7 +207,12 @@ class _ShellPageState extends State<ShellPage> {
           noticeId: id,
           openLink: widget.openLink,
           share: widget.share,
-          onPremium: _openPremium,
+          onTrack: (notice) => _openCandidacy(
+            noticeId: notice.id,
+            title: notice.title,
+            organizationName: notice.organization.name,
+            fromNotice: true,
+          ),
           ads: _ads,
           adNetwork: widget.adNetwork,
         ),
@@ -272,6 +279,11 @@ class _ShellPageState extends State<ShellPage> {
               _search(query);
             },
             onPremium: _openPremium,
+            onCandidacy: (application) => _openCandidacy(
+              noticeId: application.noticeId,
+              title: application.title,
+              organizationName: application.organizationName,
+            ),
           ),
         ),
       ),
@@ -342,7 +354,51 @@ class _ShellPageState extends State<ShellPage> {
         builder: (_) => CandidaciesPage(
           account: widget.account,
           onPremium: _openPremium,
-          onNotice: _openNoticeId,
+          onOpen: (candidacy) => _openCandidacy(
+            noticeId: candidacy.noticeId,
+            title: candidacy.title,
+            organizationName: candidacy.organizationName,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Renvoie vrai si le suivi a changé.
+  Future<bool> _openCandidacy({
+    required String noticeId,
+    required String title,
+    required String organizationName,
+    bool fromNotice = false,
+  }) async {
+    if (!await _signedIn() || !mounted) return false;
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CandidacyPage(
+          account: widget.account,
+          files: widget.files,
+          noticeId: noticeId,
+          title: title,
+          organizationName: organizationName,
+          onPremium: _openPremium,
+          onInterview: _openInterviews,
+          onNotice: fromNotice ? null : _openNoticeId,
+        ),
+      ),
+    );
+    return changed ?? false;
+  }
+
+  /// [category] : catégorie de l'offre dont on prépare l'entretien.
+  Future<void> _openInterviews([String? category]) async {
+    if (!await _signedIn() || !mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => InterviewGuidesPage(
+          account: widget.account,
+          files: widget.files,
+          onPremium: _openPremium,
+          category: category,
         ),
       ),
     );
@@ -439,6 +495,7 @@ class _ShellPageState extends State<ShellPage> {
       files: widget.files,
       onPremium: _openPremium,
       onCandidacies: _openCandidacies,
+      onInterviews: _openInterviews,
       onSearches: _openSearches,
       onSettings: _openSettings,
     ),

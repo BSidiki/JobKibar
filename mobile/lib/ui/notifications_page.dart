@@ -24,6 +24,7 @@ class NotificationsPage extends StatefulWidget {
     required this.onNotice,
     required this.onSearch,
     required this.onPremium,
+    required this.onCandidacy,
   });
 
   final AccountController account;
@@ -31,6 +32,9 @@ class NotificationsPage extends StatefulWidget {
   final ValueChanged<String> onNotice;
   final ValueChanged<NoticeQuery> onSearch;
   final VoidCallback onPremium;
+
+  /// Ouvre le suivi d'une candidature.
+  final Future<void> Function(TrackedApplication application) onCandidacy;
 
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
@@ -91,16 +95,29 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (mounted) await _load();
   }
 
+  Future<void> _openCandidacy(TrackedApplication application) async {
+    await widget.onCandidacy(application);
+    // Une candidature marquée comme envoyée n'est plus rappelée.
+    if (mounted && widget.account.signedIn) await _load();
+  }
+
   /// Tout ce qui porte sur une offre ; « Mes alertes » n'en garde que ce qui vient des recherches enregistrées.
   bool _isShown(CandidateNotification notification) => switch (_section) {
     _Section.all => true,
-    _Section.notices => notification.notice != null || notification.count > 0,
+    _Section.notices =>
+      notification.notice != null ||
+          notification.count > 0 ||
+          notification.application != null,
     _Section.alerts => notification.search != null,
   };
 
   void _open(CandidateNotification notification) {
     if (notification.notice case final notice?) {
       widget.onNotice(notice.id);
+      return;
+    }
+    if (notification.application case final application?) {
+      _openCandidacy(application);
       return;
     }
     switch (notification.kind) {
@@ -281,6 +298,16 @@ class _NotificationTile extends StatelessWidget {
       NotificationKind.newNotice ||
       NotificationKind.newNotices => (JkIcons.bell, context.jk.novelty, true),
       NotificationKind.deadline => (JkIcons.clock, context.jk.reminder, false),
+      NotificationKind.toSend => (
+        JkIcons.clipboard,
+        context.jk.reminder,
+        false,
+      ),
+      NotificationKind.interviewSoon => (
+        JkIcons.calendar,
+        context.jk.reminder,
+        false,
+      ),
       NotificationKind.corrected || NotificationKind.documentsChanged => (
         JkIcons.info,
         context.jk.info,
@@ -305,6 +332,7 @@ class _NotificationTile extends StatelessWidget {
 
   (String, String) _describe(AppLocalizations l10n) {
     final notice = notification.notice;
+    final application = notification.application;
     final title = notice == null
         ? ''
         : notice.isTranslatedInto(l10n.localeName)
@@ -338,6 +366,23 @@ class _NotificationTile extends StatelessWidget {
           final deadline? => daysLeft(deadline, DateTime.now()),
           null => 0,
         }, title),
+      ),
+      NotificationKind.toSend => (
+        l10n.notifyToSend,
+        l10n.notifyToSendText(switch (application?.deadline) {
+          final deadline? => daysLeft(deadline, DateTime.now()),
+          null => 0,
+        }, application?.title ?? ''),
+      ),
+      NotificationKind.interviewSoon => (
+        l10n.notifyInterview,
+        l10n.notifyInterviewText(
+          application?.title ?? '',
+          switch (application?.interviewOn) {
+            final day? => formatDateTime(l10n, day, application?.interviewTime),
+            null => '',
+          },
+        ),
       ),
       NotificationKind.corrected => (
         l10n.notifyUpdated,

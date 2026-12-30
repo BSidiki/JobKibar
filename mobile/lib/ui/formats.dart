@@ -34,6 +34,25 @@ String candidacyStatusLabel(AppLocalizations l10n, CandidacyStatus status) =>
       CandidacyStatus.refused => l10n.candidacyRefused,
     };
 
+String replyKindLabel(AppLocalizations l10n, ReplyKind kind) => switch (kind) {
+  ReplyKind.received => l10n.replyAcknowledged,
+  ReplyKind.documents => l10n.replyDocuments,
+  ReplyKind.invitation => l10n.replyInvitation,
+  ReplyKind.accepted => l10n.replyAccepted,
+  ReplyKind.refused => l10n.replyRefused,
+  ReplyKind.other => l10n.replyOther,
+};
+
+/// Heure « 09:30 » de l'API, écrite selon la langue.
+String formatTime(AppLocalizations l10n, String time) =>
+    DateFormat.jm(l10n.localeName).format(DateTime.parse('2000-01-01 $time'));
+
+/// Jour, et heure si elle est connue.
+String formatDateTime(AppLocalizations l10n, DateTime date, String? time) =>
+    time == null
+    ? formatDate(l10n, date)
+    : l10n.candidacyDateTime(formatDate(l10n, date), formatTime(l10n, time));
+
 String sectorLabel(AppLocalizations l10n, OrganizationSector sector) =>
     switch (sector) {
       OrganizationSector.administration => l10n.sectorAdministration,
@@ -111,6 +130,15 @@ String deadlineSentence(
   final days = daysLeft(deadline, now ?? DateTime.now());
   return days == 0 ? l10n.deadlineToday : l10n.deadlineInDays(days, date);
 }
+
+/// Date limite de l'avis d'une candidature, ou `null` s'il n'en a pas.
+String? candidacyDeadline(AppLocalizations l10n, Candidacy candidacy) =>
+    switch (candidacy.deadline) {
+      null => null,
+      final deadline when daysLeft(deadline, DateTime.now()) < 0 =>
+        l10n.candidacyDeadlinePassed(formatDate(l10n, deadline)),
+      final deadline => deadlineSentence(l10n, deadline),
+    };
 
 /// Temps écoulé : minutes, heures, hier, jours, puis la date au-delà d'une semaine.
 String elapsedLabel(AppLocalizations l10n, DateTime at, DateTime now) {

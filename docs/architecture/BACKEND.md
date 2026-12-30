@@ -35,6 +35,7 @@ Package racine : `bf.jobkibar`.
 | `translation` | Traduction d'un avis dans l'autre langue, relue par un administrateur |
 | `notification` | Recherches enregistrées et alertes par e-mail |
 | `candidacy` | Suivi par un abonné Premium de ses propres candidatures |
+| `interview` | Fiches de préparation aux entretiens, écrites d'avance |
 | `subscription` | Formules Premium et périodes achetées ; seul juge de l'accès Premium |
 | `payment` | Paiements, prestataires Mobile Money, simulateur et dépôts directs |
 | `advertising` | Annonceurs, campagnes publicitaires vendues directement, sélection à afficher et comptage |
@@ -87,6 +88,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V26__create_platform_settings` | `platform_settings` (une seule ligne), index des comptes par date d'inscription |
 | `V27__add_deposits` | `deposit_account`, `deposit`, `deposit_sender`, `platform_settings.wave_enabled` |
 | `V28__add_deposit_ussd_code` | `deposit_account.ussd_code`, `deposit.ussd_code` |
+| `V29__complete_candidacy` | `candidacy.interview_time`, `candidacy.interview_place`, `candidacy.replies` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -281,7 +283,17 @@ recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregist
 - Le titre et l'organisme sont copiés au début du suivi, car un avis retiré n'est plus public. Un avis non public ne peut pas entrer
   dans le suivi, mais une candidature déjà suivie se met toujours à jour.
 - Chaque étape garde sa date. Revenir à une étape efface les dates des suivantes.
+- La date limite et la catégorie viennent de l'avis à chaque lecture : une prolongation se voit sans rien recopier.
+- Les réponses reçues sont notées par la personne et gardées en JSON dans la candidature : elles ne se cherchent jamais seules.
+- Les documents envoyés ne quittent pas le téléphone. Le serveur ne les connaît pas.
 - Ces données appartiennent au candidat : elles ne sont ni journalisées ni visibles dans l'administration, et s'effacent avec le compte.
+
+## Fiches d'entretien
+
+- Les textes sont dans `resources/interview/guides_fr.json` et `guides_en.json` : une fiche `GENERAL` et une par catégorie d'avis,
+  avec les mêmes codes dans les deux langues. Corriger un texte demande une nouvelle version de l'API, pas de l'application.
+- `GENERAL` est ouverte à tout compte candidat. Les autres fiches ne donnent que leur titre sans abonnement en cours : leur contenu
+  n'est pas envoyé.
 
 ## Notifications dans l'application
 
@@ -291,7 +303,8 @@ corriger quand un avis est retiré. Seule la date de dernière consultation est 
 - Sources : recherches dont l'alerte est active, organismes suivis, avis favoris, abonnement et adresse à vérifier. Un avis qui
   répond à plusieurs d'entre elles n'est annoncé qu'une fois.
 - À partir de trois offres le même jour pour une même recherche ou un même organisme, une seule notification les regroupe.
-- Un favori proche de sa fin est rappelé trois jours avant, puis le dernier jour.
+- Un favori proche de sa fin est rappelé trois jours avant, puis le dernier jour. Il ne l'est plus si sa candidature est partie.
+- Pour un abonné Premium, une candidature à envoyer et un entretien sont rappelés au même rythme.
 - `notification` interroge les services des autres modules (`PremiumAccess`, par exemple), jamais leurs tables.
 
 ## Premium et paiement

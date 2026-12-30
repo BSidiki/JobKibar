@@ -1,5 +1,9 @@
 package bf.jobkibar.notification.application;
 
+import bf.jobkibar.candidacy.application.CandidacyResponse;
+import bf.jobkibar.candidacy.application.CandidacyService;
+import bf.jobkibar.candidacy.application.CandidacyService.Candidacies;
+import bf.jobkibar.candidacy.domain.CandidacyStatus;
 import bf.jobkibar.identity.application.UserDirectory;
 import bf.jobkibar.notification.application.CandidateNotification.Type;
 import bf.jobkibar.notification.domain.AlertRecipient;
@@ -28,6 +32,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -35,8 +40,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Notifications lues dans l'application. Rien n'est enregistré : chacune se déduit de l'état actuel des avis, des favoris
- * et de l'abonnement. Un avis retiré ou expiré n'en laisse donc aucune. Indépendant des e-mails d'alerte.
+ * Notifications lues dans l'application. Rien n'est enregistré : chacune se déduit de l'état actuel des avis, des favoris,
+ * des candidatures suivies et de l'abonnement. Un avis retiré ou expiré n'en laisse donc aucune. Indépendant des e-mails d'alerte.
  */
 @Service
 @Transactional(readOnly = true)
@@ -54,6 +59,7 @@ public class NotificationService {
     private final PublicNoticeService notices;
     private final FavoriteService favorites;
     private final FavoriteOrganizationService organizations;
+    private final CandidacyService candidacies;
     private final PremiumAccess premium;
     private final DepositService deposits;
     private final UserDirectory users;
@@ -61,12 +67,14 @@ public class NotificationService {
 
     NotificationService(SavedSearchRepository searches, AlertRecipientRepository recipients,
             PublicNoticeService notices, FavoriteService favorites, FavoriteOrganizationService organizations,
-            PremiumAccess premium, DepositService deposits, UserDirectory users, Clock clock) {
+            CandidacyService candidacies, PremiumAccess premium, DepositService deposits, UserDirectory users,
+            Clock clock) {
         this.searches = searches;
         this.recipients = recipients;
         this.notices = notices;
         this.favorites = favorites;
         this.organizations = organizations;
+        this.candidacies = candidacies;
         this.premium = premium;
         this.deposits = deposits;
         this.users = users;
@@ -86,7 +94,9 @@ public class NotificationService {
                     favorite.correctedAt(), favorite.notice()));
         }
         if (settings.deadlineReminders()) {
-            watched.forEach(favorite -> remind(feed, favorite));
+            Set<UUID> followed = remindApplications(feed, userId);
+            watched.stream().filter(favorite -> !followed.contains(favorite.notice().id()))
+                    .forEach(favorite -> remind(feed, favorite));
         }
         // Un avis déjà gardé n'est pas une nouvelle offre, même publié de nouveau.
         Set<UUID> known = watched.stream().map(favorite -> favorite.notice().id())
@@ -119,13 +129,43 @@ public class NotificationService {
     }
 
     private void remind(Feed feed, WatchedNotice favorite) {
-        LocalDate deadline = favorite.notice().deadline();
-        LocalDate today = LocalDate.now(clock);
-        if (deadline == null || deadline.minusDays(REMINDER_DAYS).isAfter(today)) {
-            return;
+        reminderOf(favorite.notice().deadline()).ifPresent(due -> feed.add(Type.DATE_LIMITE,
+                due.isAfter(favorite.addedAt()) ? due : favorite.addedAt(), favorite.notice()));
+    }
+
+    /**
+     * Rappelle les candidatures à envoyer et les entretiens d'un abonné Premium.
+     *
+     * @return avis dont la date limite n'est plus à rappeler comme favori : déjà rappelée ici, ou candidature envoyée
+     */
+    private Set<UUID> remindApplications(Feed feed, UUID userId) {
+        Candidacies followed = candidacies.list(userId);
+        Set<UUID> handled = new HashSet<>();
+        for (CandidacyResponse candidacy : followed.applications()) {
+            if (candidacy.status() != CandidacyStatus.A_ENVOYER || followed.editable()) {
+                handled.add(candidacy.noticeId());
+            }
+            if (!followed.editable()) {
+                continue;
+            }
+            if (candidacy.status() == CandidacyStatus.A_ENVOYER && candidacy.open()) {
+                reminderOf(candidacy.deadline())
+                        .ifPresent(due -> feed.addApplication(Type.CANDIDATURE_A_ENVOYER, due, candidacy));
+            } else if (candidacy.status() == CandidacyStatus.ENTRETIEN) {
+                reminderOf(candidacy.interviewOn())
+                        .ifPresent(due -> feed.addApplication(Type.ENTRETIEN_PROCHE, due, candidacy));
+            }
         }
-        Instant due = startOf(deadline.equals(today) ? today : deadline.minusDays(REMINDER_DAYS));
-        feed.add(Type.DATE_LIMITE, due.isAfter(favorite.addedAt()) ? due : favorite.addedAt(), favorite.notice());
+        return handled;
+    }
+
+    /** Moment du dernier rappel dû avant ce jour ; vide s'il est trop tôt, ou si ce jour est passé. */
+    private Optional<Instant> reminderOf(LocalDate day) {
+        LocalDate today = LocalDate.now(clock);
+        if (day == null || day.isBefore(today) || day.minusDays(REMINDER_DAYS).isAfter(today)) {
+            return Optional.empty();
+        }
+        return Optional.of(startOf(day.equals(today) ? today : day.minusDays(REMINDER_DAYS)));
     }
 
     /** Un avis qui répond à plusieurs recherches n'est annoncé que pour la première. */
@@ -193,12 +233,20 @@ public class NotificationService {
         }
 
         void add(Type type, Instant at, PublicNoticeSummary notice) {
-            entries.add(new CandidateNotification(type, at, isUnseen(at), notice, null, null, null, null));
+            entries.add(new CandidateNotification(type, at, isUnseen(at), notice, null, null, null, null, null));
+        }
+
+        void addApplication(Type type, Instant at, CandidacyResponse candidacy) {
+            entries.add(new CandidateNotification(type, at, isUnseen(at), null, null, null, null, null,
+                    new CandidateNotification.Application(candidacy.noticeId(), candidacy.title(),
+                            candidacy.organizationName(), candidacy.deadline(), candidacy.interviewOn(),
+                            candidacy.interviewTime())));
         }
 
         void addPremium(Type type, Instant at, Instant until) {
             if (at.isAfter(oldest)) {
-                entries.add(new CandidateNotification(type, at, isUnseen(at), null, null, null, null, until));
+                entries.add(new CandidateNotification(type, at, isUnseen(at), null, null, null, null, until,
+                        null));
             }
         }
 
@@ -207,12 +255,12 @@ public class NotificationService {
                 PublicOrganizationResponse organization) {
             if (sameDay.size() < GROUPED_FROM) {
                 sameDay.forEach(notice -> entries.add(new CandidateNotification(Type.NOUVELLE_OFFRE,
-                        notice.publishedAt(), isUnseen(notice.publishedAt()), notice, null, search, organization, null)));
+                        notice.publishedAt(), isUnseen(notice.publishedAt()), notice, null, search, organization, null, null)));
                 return;
             }
             Instant at = sameDay.getFirst().publishedAt();
             entries.add(new CandidateNotification(Type.NOUVELLES_OFFRES, at, isUnseen(at), null, sameDay.size(),
-                    search, organization, null));
+                    search, organization, null, null));
         }
 
         CandidateNotifications build() {

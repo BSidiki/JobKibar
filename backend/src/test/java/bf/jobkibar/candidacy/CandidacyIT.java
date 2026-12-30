@@ -1,5 +1,6 @@
 package bf.jobkibar.candidacy;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -10,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import bf.jobkibar.common.security.Roles;
 import bf.jobkibar.support.IntegrationTest;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -118,6 +120,63 @@ class CandidacyIT extends IntegrationTest {
         }
         save(noticeId, "A_ENVOYER", null, "x".repeat(1001)).andExpect(status().isBadRequest());
         list().andExpect(jsonPath("$.applications", hasSize(0)));
+    }
+
+    private ResultActions saveInterview(LocalDate day, String details) throws Exception {
+        return call(json(put(APPLICATIONS + "/" + noticeId),
+                "{\"status\": \"ENTRETIEN\", \"date\": \"" + day + "\"" + details + "}"), bearer);
+    }
+
+    @Test
+    @DisplayName("L'entretien garde son heure et son lieu, et les messages reçus se rangent par date")
+    void keepsInterviewAndReplies() throws Exception {
+        makePremium(email);
+        LocalDate today = LocalDate.now();
+        saveInterview(today.plusDays(2), ", \"interviewTime\": \"09:30\", \"interviewPlace\": \" Siège, salle 2 \", "
+                + "\"replies\": [{\"kind\": \"CONVOCATION\", \"receivedOn\": \"" + today + "\", \"message\": \" \"}, "
+                + "{\"kind\": \"ACCUSE_RECEPTION\", \"receivedOn\": \"" + today.minusDays(3)
+                + "\", \"message\": \" Dossier 12 \"}]").andExpect(status().isNoContent());
+        list().andExpect(jsonPath("$.applications[0].interviewTime").value("09:30"))
+                .andExpect(jsonPath("$.applications[0].interviewPlace").value("Siège, salle 2"))
+                .andExpect(jsonPath("$.applications[0].categoryCode").value("SANTE_SOCIAL"))
+                .andExpect(jsonPath("$.applications[0].replies[*].kind", contains("ACCUSE_RECEPTION", "CONVOCATION")))
+                .andExpect(jsonPath("$.applications[0].replies[0].receivedOn").value(today.minusDays(3).toString()))
+                .andExpect(jsonPath("$.applications[0].replies[0].message").value("Dossier 12"));
+
+        // Sans la liste des messages, elle ne change pas ; la réponse finale garde l'entretien.
+        save(noticeId, "ACCEPTEE", today, "").andExpect(status().isNoContent());
+        list().andExpect(jsonPath("$.applications[0].replies", hasSize(2)))
+                .andExpect(jsonPath("$.applications[0].interviewTime").value("09:30"));
+        save(noticeId, "ENVOYEE", today, "").andExpect(status().isNoContent());
+        list().andExpect(jsonPath("$.applications[0].interviewTime").isEmpty())
+                .andExpect(jsonPath("$.applications[0].interviewPlace").isEmpty());
+
+        String reply = "{\"kind\": \"AUTRE\", \"receivedOn\": \"%s\"}";
+        for (String refused : new String[] {
+                reply.formatted(today.plusDays(3)), "{\"kind\": \"AUTRE\"}", "null",
+                String.join(",", Collections.nCopies(21, reply.formatted(today)))}) {
+            saveInterview(today, ", \"replies\": [" + refused + "]").andExpect(status().isBadRequest());
+        }
+        saveInterview(today, ", \"replies\": []").andExpect(status().isNoContent());
+        list().andExpect(jsonPath("$.applications[0].replies", hasSize(0)));
+    }
+
+    @Test
+    @DisplayName("La date limite suit celle de l'avis, reste après son expiration et disparaît s'il est retiré")
+    void followsTheDeadline() throws Exception {
+        makePremium(email);
+        save(noticeId, "A_ENVOYER", null, "").andExpect(status().isNoContent());
+        list().andExpect(jsonPath("$.applications[0].deadline").isEmpty());
+        UUID id = UUID.fromString(noticeId);
+        jdbc.update("update recruitment_notice set deadline = current_date + 9 where id = ?", id);
+        list().andExpect(jsonPath("$.applications[0].deadline").value(LocalDate.now().plusDays(9).toString()))
+                .andExpect(jsonPath("$.applications[0].open").value(true));
+        jdbc.update("update recruitment_notice set deadline = current_date - 1, status = 'EXPIRE' where id = ?", id);
+        list().andExpect(jsonPath("$.applications[0].deadline").value(LocalDate.now().minusDays(1).toString()))
+                .andExpect(jsonPath("$.applications[0].open").value(false));
+        jdbc.update("update recruitment_notice set status = 'SUSPENDU' where id = ?", id);
+        list().andExpect(jsonPath("$.applications[0].deadline").isEmpty())
+                .andExpect(jsonPath("$.applications[0].categoryCode").isEmpty());
     }
 
     @Test

@@ -108,6 +108,43 @@ void main() {
     expect(find.byKey(const ValueKey('non-lue')), findsNothing);
   });
 
+  testWidgets('les rappels du suivi mènent à la candidature', (tester) async {
+    final application = {
+      'noticeId': '1',
+      'title': 'Avis numéro 1',
+      'organizationName': 'Clinique Exemple',
+    };
+    String day(int days) => DateTime.now()
+        .toUtc()
+        .add(Duration(days: days))
+        .toIso8601String()
+        .substring(0, 10);
+    api
+      ..premiumUntil = '2099-02-15T12:00:00Z'
+      ..notifications.addAll([
+        FakeApi.notification('CANDIDATURE_A_ENVOYER', {
+          'application': {...application, 'deadline': day(1)},
+        }),
+        FakeApi.notification('ENTRETIEN_PROCHE', {
+          'application': {
+            ...application,
+            'interviewOn': '2099-01-08',
+            'interviewTime': '14:30',
+          },
+        }),
+      ]);
+    await pumpApp(tester);
+    await tap(tester, find.byTooltip(RegExp('^Notifications')));
+    expect(
+      find.text('Il reste 1 jour pour « Avis numéro 1 ».'),
+      findsOneWidget,
+    );
+    expect(find.text('Avis numéro 1 : 8 janv. 2099 à 14:30.'), findsOneWidget);
+    await tap(tester, find.text('Offres'));
+    await tap(tester, find.text('Entretien proche'));
+    expect(find.text('Ma candidature'), findsOneWidget);
+  });
+
   testWidgets('chaque sorte se lit, se trie et mène au bon endroit', (
     tester,
   ) async {

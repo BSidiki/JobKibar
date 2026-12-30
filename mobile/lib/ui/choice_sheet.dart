@@ -9,7 +9,7 @@ Future<T?> chooseOne<T extends Object>(
   BuildContext context, {
   required String title,
   required List<(T, String)> choices,
-  required T selected,
+  T? selected,
 }) => _open(
   context,
   (context) => _Sheet(

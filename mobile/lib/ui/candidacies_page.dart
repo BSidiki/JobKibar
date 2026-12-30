@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/account_controller.dart';
@@ -5,7 +6,7 @@ import '../data/api_client.dart';
 import '../data/candidacy.dart';
 import '../l10n/app_localizations.dart';
 import 'brand/icons.dart';
-import 'candidacy_page.dart';
+import 'candidacy_page.dart' show CandidacyPremiumView;
 import 'formats.dart';
 import 'message_view.dart';
 import 'tab_parts.dart';
@@ -17,14 +18,14 @@ class CandidaciesPage extends StatefulWidget {
     super.key,
     required this.account,
     required this.onPremium,
-    required this.onNotice,
+    required this.onOpen,
   });
 
   final AccountController account;
   final Future<void> Function() onPremium;
 
-  /// Ouvre l'avis qui porte cet identifiant.
-  final ValueChanged<String> onNotice;
+  /// Ouvre une candidature ; renvoie vrai si elle a changé.
+  final Future<bool> Function(Candidacy candidacy) onOpen;
 
   @override
   State<CandidaciesPage> createState() => _CandidaciesPageState();
@@ -69,24 +70,26 @@ class _CandidaciesPageState extends State<CandidaciesPage> {
   }
 
   Future<void> _open(Candidacy candidacy) async {
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => CandidacyPage(
-          account: widget.account,
-          noticeId: candidacy.noticeId,
-          title: candidacy.title,
-          organizationName: candidacy.organizationName,
-          onPremium: widget.onPremium,
-          onNotice: widget.onNotice,
-        ),
-      ),
-    );
-    if ((changed ?? false) && mounted) await _load();
+    if (await widget.onOpen(candidacy) && mounted) await _load();
   }
 
   Future<void> _openPremium() async {
     await widget.onPremium();
     if (mounted) await _load();
+  }
+
+  /// Les prochaines échéances d'abord, puis le reste dans l'ordre du serveur : le tri de `collection` est stable.
+  static int _byNextDate(Candidacy a, Candidacy b) {
+    DateTime? upcoming(Candidacy candidacy) => switch (candidacy.nextDate) {
+      final day? when daysLeft(day, DateTime.now()) >= 0 => day,
+      _ => null,
+    };
+    return switch ((upcoming(a), upcoming(b))) {
+      (final first?, final second?) => first.compareTo(second),
+      (_?, null) => -1,
+      (null, _?) => 1,
+      (null, null) => 0,
+    };
   }
 
   @override
@@ -123,7 +126,7 @@ class _CandidaciesPageState extends State<CandidaciesPage> {
         : [
             for (final candidacy in loaded.all)
               if (!candidacy.status.closed) candidacy,
-          ];
+          ].sorted(_byNextDate);
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -185,7 +188,26 @@ class _CandidacyCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final status = candidacy.status;
-    final date = candidacy.dateOf(status);
+    final (date, urgent) = switch (status) {
+      CandidacyStatus.toSend => (
+        candidacyDeadline(l10n, candidacy),
+        isUrgent(candidacy.deadline),
+      ),
+      CandidacyStatus.interview => (
+        switch (candidacy.interviewOn) {
+          final day? => formatDateTime(l10n, day, candidacy.interviewTime),
+          null => null,
+        },
+        isUrgent(candidacy.interviewOn),
+      ),
+      _ => (
+        switch (candidacy.dateOf(status)) {
+          final day? => formatDate(l10n, day),
+          null => null,
+        },
+        false,
+      ),
+    };
     return ListCard(
       child: InkWell(
         onTap: onTap,
@@ -214,8 +236,10 @@ class _CandidacyCard extends StatelessWidget {
                         _StatusChip(status),
                         if (date != null)
                           Text(
-                            formatDate(l10n, date),
-                            style: theme.textTheme.bodyMedium,
+                            date,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: urgent ? context.jk.red : null,
+                            ),
                           ),
                       ],
                     ),
