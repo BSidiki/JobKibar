@@ -27,6 +27,10 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | PUT, DELETE | `/api/v1/candidate/saved-searches/{id}` | Candidat |
 | GET | `/api/v1/candidate/applications` | Candidat |
 | PUT, DELETE | `/api/v1/candidate/applications/{noticeId}` | Candidat ; `PUT` pour un abonné Premium |
+| GET | `/api/v1/public/assistance` | Public ; `{"letters": true}` si l'aide à la rédaction est configurée |
+| GET | `/api/v1/candidate/assistance` | Candidat ; aide ouverte ou non, accord, lettres du mois |
+| PUT, DELETE | `/api/v1/candidate/assistance/consent` | Candidat ; donner ou retirer son accord |
+| POST | `/api/v1/candidate/assistance/letters` | Abonné Premium ayant donné son accord |
 | GET | `/api/v1/candidate/interview-guides?language=fr` | Candidat ; contenu des fiches de métier pour un abonné Premium |
 | GET | `/api/v1/candidate/premium` | Candidat |
 | POST | `/api/v1/candidate/premium/payments` | Candidat |
@@ -238,6 +242,36 @@ Réponse 204, ou :
 - 404 si l'avis n'est pas public et n'était pas encore suivi, 409 au-delà de 300 candidatures.
 
 `DELETE` répond toujours 204.
+
+### Lettres de motivation
+
+`GET /api/v1/candidate/assistance` :
+
+```json
+{"open": true, "consent": false, "recipientFr": "…", "recipientEn": "…", "letterLimit": 10, "lettersUsed": 0}
+```
+
+- `open` est faux si aucun prestataire n'est configuré ou si la dépense du mois est atteinte.
+- `recipientFr` et `recipientEn` nomment qui reçoit les textes : à montrer avant de demander l'accord.
+- `PUT …/consent` reçoit `{"textVersion": "2026-12-30"}`, la version du texte montré. L'accord vaut pour le prestataire actuel : en
+  changer en demande un nouveau.
+
+`POST /api/v1/candidate/assistance/letters` peut prendre une minute et demie :
+
+```json
+{"noticeId": "…", "language": "FR", "style": "CLASSIQUE", "cv": "Comptable\n…", "note": "Disponible tout de suite"}
+```
+
+`style` vaut `CLASSIQUE`, `MODERNE` ou `CONCIS`. `cv` (12 000 caractères au plus) est du texte dont le client a retiré le nom, les
+coordonnées et les références ; `note` (600) est facultative. Réponse :
+
+```json
+{"subject": "…", "body": "Madame, Monsieur,\n\n…", "missing": ["Permis B"], "letterLimit": 10, "lettersUsed": 1}
+```
+
+`body` ne contient ni en-tête ni signature. `missing` liste ce que l'offre demande et que le parcours ne montre pas. Refus : 403
+`PREMIUM_REQUIRED`, 404 si l'avis n'est pas public, 409 sans accord ou si le prestataire refuse la demande (la lettre est alors
+comptée), 429 si la limite du mois est atteinte, 503 si l'aide est fermée ou en panne (la lettre n'est pas comptée).
 
 ### Fiches d'entretien
 
@@ -688,4 +722,4 @@ sur `code`, qui est stable.
 | 409 | `CONFLICT` | Doublon, contrainte d'intégrité, version périmée, action impossible au statut actuel, avis déjà très signalé, 200 favoris ou limite de recherches enregistrées atteints, prix d'une formule changé |
 | 429 | `TOO_MANY_REQUESTS` | Trop de requêtes publiques, d'échecs de connexion, d'inscriptions, de signalements ou d'achats commencés, ou limite quotidienne de la collecte atteinte ; voir `Retry-After` |
 | 500 | `INTERNAL_ERROR` | Erreur interne, détaillée uniquement dans les journaux |
-| 503 | `SERVICE_UNAVAILABLE` | Stockage des PDF ou service de paiement injoignable ou non configuré |
+| 503 | `SERVICE_UNAVAILABLE` | Stockage des PDF, service de paiement ou aide à la rédaction injoignable ou non configuré |

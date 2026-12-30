@@ -1,0 +1,178 @@
+import '../cv/cv_sheet.dart';
+import 'cv.dart';
+import 'models.dart';
+
+/// Version du texte d'accord, conservée par le serveur avec sa date. À changer avec son contenu.
+const letterConsentVersion = '2026-12-30';
+
+abstract final class LetterLimits {
+  /// Limites du serveur.
+  static const cv = 12000;
+  static const note = 600;
+
+  /// Lettre corrigée par la personne.
+  static const subject = 200;
+  static const body = 6000;
+}
+
+enum LetterStyle {
+  classic('CLASSIQUE'),
+  modern('MODERNE'),
+  concise('CONCIS');
+
+  const LetterStyle(this.code);
+
+  final String code;
+}
+
+/// Ce que le serveur sait de l'aide à la rédaction pour ce compte.
+class LetterHelp {
+  LetterHelp.fromJson(Json json)
+    : open = json['open'] as bool,
+      consent = json['consent'] as bool,
+      _recipientFr = json['recipientFr'] as String? ?? '',
+      _recipientEn = json['recipientEn'] as String? ?? '',
+      left = (json['letterLimit'] as int) - (json['lettersUsed'] as int);
+
+  /// Faux si l'aide est fermée, par exemple parce que la dépense du mois est atteinte.
+  final bool open;
+
+  /// Vrai si la personne accepte l'envoi de ses textes à ce prestataire.
+  final bool consent;
+
+  /// Lettres encore possibles ce mois-ci.
+  final int left;
+
+  final String _recipientFr;
+  final String _recipientEn;
+
+  /// Qui reçoit les textes.
+  String recipient(String language) =>
+      language == 'en' ? _recipientEn : _recipientFr;
+}
+
+/// Demande de lettre. [cv] vient de [cvForLetter].
+class LetterOrder {
+  const LetterOrder({
+    required this.noticeId,
+    required this.language,
+    required this.style,
+    required this.cv,
+    this.note = '',
+  });
+
+  final String noticeId;
+  final CvLanguage language;
+  final LetterStyle style;
+  final String cv;
+  final String note;
+
+  Json toJson() => {
+    'noticeId': noticeId,
+    'language': language.name.toUpperCase(),
+    'style': style.code,
+    'cv': cv,
+    'note': note,
+  };
+}
+
+/// Lettre reçue puis corrigée, gardée sur ce téléphone seulement.
+class Letter {
+  Letter.written(LetterOrder order, Json json)
+    : subject = json['subject'] as String,
+      body = json['body'] as String,
+      missing = _texts(json['missing']),
+      language = order.language;
+
+  Letter.fromJson(Json json)
+    : subject = json['subject'] as String,
+      body = json['body'] as String,
+      missing = _texts(json['missing']),
+      language = CvLanguage.values.byName(json['language'] as String);
+
+  static List<String> _texts(Object? json) => (json! as List).cast<String>();
+
+  String subject;
+
+  /// Salutation, paragraphes et formule finale, sans signature.
+  String body;
+
+  /// Ce que l'offre demande et que le CV ne montre pas.
+  final List<String> missing;
+  final CvLanguage language;
+
+  Json toJson() => {
+    'subject': subject,
+    'body': body,
+    'missing': missing,
+    'language': language.name,
+  };
+}
+
+/// Vrai si le CV dit assez pour écrire une lettre.
+bool cvSuitsLetter(Cv? cv) =>
+    cv != null &&
+    [...cv.experiences, ...cv.educations].any((entry) => !entry.isEmpty);
+
+/// Partie du CV envoyée au prestataire : ni nom, ni coordonnées, ni photo, ni informations personnelles, ni références.
+String cvForLetter(Cv cv, CvLanguage language) {
+  final sheet = CvSheet(cv, language);
+  final labels = sheet.labels;
+  final text = [
+    sheet.headline,
+    for (final (title, lines) in [
+      (labels.summary, [sheet.summary]),
+      (labels.experiences, _blocks(sheet.experiences)),
+      (labels.educations, _blocks(sheet.educations)),
+      (labels.skills, sheet.skills),
+      (
+        labels.languages,
+        [for (final (name, level) in sheet.languages) '$name : $level'],
+      ),
+    ])
+      if (lines.any((line) => line.isNotEmpty)) '$title\n${lines.join('\n')}',
+  ].where((part) => part.isNotEmpty).join('\n\n');
+  final safe = withoutIdentity(text, cv.name);
+  return safe.length <= LetterLimits.cv
+      ? safe
+      : safe.substring(0, LetterLimits.cv);
+}
+
+List<String> _blocks(List<CvBlock> blocks) => [
+  for (final block in blocks)
+    [
+      [
+        block.title,
+        block.place,
+        block.period,
+      ].where((part) => part.isNotEmpty).join(', '),
+      for (final detail in block.details) '- $detail',
+    ].join('\n'),
+];
+
+/// Retire d'un texte libre les adresses e-mail, les liens, les numéros de téléphone et le nom de la personne.
+String withoutIdentity(String text, String name) {
+  var safe = text
+      .replaceAll(RegExp(r'[^\s@,;:()<>]+@[^\s@,;:()<>]+'), '…')
+      .replaceAll(RegExp(r'(https?://|www\.)\S+', caseSensitive: false), '…')
+      // Avec un indicatif, huit chiffres collés, ou quatre paires séparées de la même façon : jamais « 2019 - 2022 ».
+      .replaceAll(RegExp(r'(\+|\b00)\d([ .\-]?\d){6,14}'), '…')
+      .replaceAll(RegExp(r'\b\d{8}\b'), '…')
+      .replaceAll(RegExp(r'\b\d{2}([ .\-])\d{2}\1\d{2}\1\d{2}\b'), '…');
+  final words = [
+    for (final word in name.trim().split(RegExp(r'\s+')))
+      if (word.length > 2) RegExp.escape(word),
+  ];
+  if (words.isNotEmpty) {
+    // \b ne connaît pas les lettres accentuées.
+    safe = safe.replaceAll(
+      RegExp(
+        '(?<![\\p{L}\\p{N}])(${words.join('|')})(?![\\p{L}\\p{N}])',
+        caseSensitive: false,
+        unicode: true,
+      ),
+      '…',
+    );
+  }
+  return safe;
+}

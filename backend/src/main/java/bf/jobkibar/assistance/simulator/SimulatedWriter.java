@@ -1,0 +1,63 @@
+package bf.jobkibar.assistance.simulator;
+
+import bf.jobkibar.assistance.application.LetterStyle;
+import bf.jobkibar.assistance.application.WritingProvider;
+import bf.jobkibar.recruitment.domain.NoticeLanguage;
+import java.util.List;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
+
+/**
+ * Faux prestataire : rien ne sort de ce serveur et rien n'est facturé. N'existe que sur un poste de développement et dans
+ * les tests, jamais en production. La lettre est toujours la même, au poste, à l'organisme et au style près.
+ */
+@Component
+@Profile("dev | test")
+public class SimulatedWriter implements WritingProvider {
+
+    public static final String CODE = "simulateur";
+
+    /** Coût fictif, du même ordre que celui d'une vraie lettre. */
+    public static final long COST_MICROS = 2_000;
+
+    @Override
+    public String code() {
+        return CODE;
+    }
+
+    @Override
+    public Recipient recipient() {
+        return new Recipient("un simulateur d’essai. Rien ne quitte le serveur de JobKibar.",
+                "a test simulator. Nothing leaves the JobKibar server.");
+    }
+
+    @Override
+    public Written writeLetter(LetterOrder order) {
+        return new Written(order.language() == NoticeLanguage.EN ? english(order) : french(order), COST_MICROS);
+    }
+
+    private static Letter french(LetterOrder order) {
+        String first = "[Lettre d’essai, style " + switch (order.style()) {
+            case CLASSIQUE -> "classique";
+            case MODERNE -> "moderne";
+            case CONCIS -> "concis";
+        } + "] Votre offre pour le poste « " + order.jobTitle() + " » a retenu toute mon attention.";
+        return new Letter("Candidature au poste : " + order.jobTitle(), "Madame, Monsieur,",
+                order.style() == LetterStyle.CONCIS
+                        ? List.of(first, "Mon parcours, joint à ce message, répond à vos besoins.")
+                        : List.of(first, "Le texte définitif reliera ici votre expérience et vos compétences aux "
+                                + "missions décrites dans l’offre.",
+                                "Rejoindre " + order.organization() + " serait pour moi l’occasion de mettre ce parcours "
+                                        + "au service de vos projets. Je reste disponible pour un entretien."),
+                "Je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.",
+                List.of("Exemple : votre CV ne précise pas votre niveau d’anglais."));
+    }
+
+    private static Letter english(LetterOrder order) {
+        return new Letter("Application for the position: " + order.jobTitle(), "Dear Hiring Manager,",
+                List.of("[Test letter] I am writing to apply for the position of " + order.jobTitle() + " at "
+                        + order.organization() + ".", "The final text will link your experience and skills to the "
+                        + "duties described in the notice."),
+                "Yours faithfully,", List.of("Example: your CV does not state your level of French."));
+    }
+}

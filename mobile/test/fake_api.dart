@@ -101,6 +101,16 @@ class FakeApi {
   /// Recherches enregistrées, telles que le serveur les renvoie.
   final List<Map<String, Object?>> searches = [];
 
+  /// Aide à la rédaction : proposée, ouverte, acceptée, et lettres demandées telles que reçues. Trois par mois.
+  bool lettersOffered = false;
+  bool lettersOpen = true;
+  bool letterConsent = false;
+  int lettersUsed = 0;
+  final List<Map<String, Object?>> letterOrders = [];
+
+  /// Statut imposé à la prochaine rédaction.
+  int? letterStatus;
+
   /// Abonnement Premium renvoyé par le serveur.
   String? premiumUntil;
   bool premiumOnSale = true;
@@ -207,6 +217,9 @@ class FakeApi {
         http.Response('{}', 404),
       ['api', 'v1', 'public', 'campaigns', _, 'images', _] =>
         http.Response.bytes(_pixel, 200),
+      ['api', 'v1', 'public', 'assistance'] => _json({
+        'letters': lettersOffered,
+      }),
       ['api', 'v1', 'public', 'premium', 'plans'] => _page(uri, [
         _plan('plan-1', 1, 30, 500),
         _plan('plan-3', 3, 90, 1200),
@@ -494,6 +507,30 @@ class FakeApi {
           _guide('ADMINISTRATION', 'Administration', premium: true),
           _guide('SANTE_SOCIAL', 'Santé et action sociale', premium: true),
         ]);
+      case ['candidate', 'assistance']:
+        return _json({
+          'open': lettersOpen,
+          'consent': letterConsent,
+          'recipientFr': 'un prestataire d’essai.',
+          'recipientEn': 'a test provider.',
+          'letterLimit': 3,
+          'lettersUsed': lettersUsed,
+        });
+      case ['candidate', 'assistance', 'consent']:
+        letterConsent = request.method == 'PUT';
+        return http.Response('', 204);
+      case ['candidate', 'assistance', 'letters']:
+        if (letterStatus case final status?) return http.Response('{}', status);
+        letterOrders.add(body!.cast<String, Object?>());
+        lettersUsed++;
+        return _json({
+          'subject': 'Candidature au poste d’infirmier',
+          'body':
+              'Madame, Monsieur,\n\nTexte reçu $lettersUsed.\n\nCordialement,',
+          'missing': ['Permis de conduire'],
+          'letterLimit': 3,
+          'lettersUsed': lettersUsed,
+        });
       case ['candidate', 'saved-searches']:
         if (request.method == 'GET') return _page(request.url, searches);
         if (searches.length == 10) return http.Response('{}', 409);

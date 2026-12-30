@@ -35,6 +35,7 @@ Package racine : `bf.jobkibar`.
 | `translation` | Traduction d'un avis dans l'autre langue, relue par un administrateur |
 | `notification` | Recherches enregistrées et alertes par e-mail |
 | `candidacy` | Suivi par un abonné Premium de ses propres candidatures |
+| `assistance` | Lettres de motivation rédigées par intelligence artificielle, sans conserver les textes |
 | `interview` | Fiches de préparation aux entretiens, écrites d'avance |
 | `subscription` | Formules Premium et périodes achetées ; seul juge de l'accès Premium |
 | `payment` | Paiements, prestataires Mobile Money, simulateur et dépôts directs |
@@ -89,6 +90,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V27__add_deposits` | `deposit_account`, `deposit`, `deposit_sender`, `platform_settings.wave_enabled` |
 | `V28__add_deposit_ussd_code` | `deposit_account.ussd_code`, `deposit.ussd_code` |
 | `V29__complete_candidacy` | `candidacy.interview_time`, `candidacy.interview_place`, `candidacy.replies` |
+| `V30__create_assistance` | `assistance_consent`, `assistance_usage`, `assistance_spending` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -287,6 +289,28 @@ recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregist
 - Les réponses reçues sont notées par la personne et gardées en JSON dans la candidature : elles ne se cherchent jamais seules.
 - Les documents envoyés ne quittent pas le téléphone. Le serveur ne les connaît pas.
 - Ces données appartiennent au candidat : elles ne sont ni journalisées ni visibles dans l'administration, et s'effacent avec le compte.
+
+## Aide à la rédaction
+
+- `AssistanceService` vérifie dans l'ordre : prestataire et plafond de dépense, abonnement, accord, avis public, limite du mois
+  (`jobkibar.assistance.letters-per-month`, 10). Il ne garde aucune connexion à la base pendant l'appel, qui peut durer 90 secondes, et
+  n'en lance pas plus de 20 à la fois.
+- **Rien n'est conservé** : ni CV, ni lettre, ni texte dans les journaux. La base garde l'accord (date, version, prestataire, retrait),
+  un compteur par candidat et la dépense totale du mois. L'application retire l'identité du CV avant l'envoi, et l'ajoute au PDF.
+- Une lettre est comptée avant l'appel et rendue si le prestataire est en panne. Un refus du prestataire reste compté : répété, il
+  épuiserait le plafond commun.
+- `JOBKIBAR_AI_MONTHLY_BUDGET` (20 dollars) ferme l'aide à tous jusqu'au mois suivant. Les appels déjà commencés se terminent : le
+  dépassement possible est de quelques centimes. Fixer aussi une limite de dépense chez le prestataire.
+- L'offre et le CV sont des textes extérieurs : ils sont placés entre balises, et la consigne interdit d'obéir à leur contenu, d'inventer
+  et de taire ce qui manque. La personne relit toujours la lettre.
+- Tant qu'aucun prestataire n'est configuré, ni l'application ni la page d'achat n'annoncent les lettres (`/public/assistance`).
+
+### Changer de prestataire d'intelligence artificielle
+
+Écrire un composant Spring qui implémente `WritingProvider` et donner son `code()` à `JOBKIBAR_AI_PROVIDER`. Chaque candidat devra
+donner un nouvel accord. `claude` (Claude Haiku, client officiel d'Anthropic) demande `JOBKIBAR_AI_CLAUDE_KEY`. `simulateur` n'existe
+qu'avec les profils `dev` et `test` : en production, l'API refuse de démarrer si on le demande. Le tarif du modèle est dans
+`ClaudeWriter` : le vérifier avant d'en changer.
 
 ## Fiches d'entretien
 

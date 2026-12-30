@@ -246,6 +246,9 @@ Ne **jamais** lancer `docker compose down --volumes` : cette option efface la ba
 - Paiement en ligne de Premium : laisser `JOBKIBAR_PAYMENT_PROVIDER` vide tant qu'aucun prestataire réel n'est intégré. La page
   `https://DOMAINE/premium/` vend par dépôt direct dès qu'un numéro est ajouté dans l'administration, **Numéros de dépôt**. Sans
   numéro, elle annonce que l'achat n'est pas ouvert.
+- Lettres de motivation : laisser `JOBKIBAR_AI_PROVIDER` vide avant d'avoir la réponse de la CIL sur l'envoi de textes de CV à
+  l'étranger, et celle d'Anthropic sur l'usage des crédits du forfait Max pour une application vendue. Ensuite : `claude`, une clé
+  réservée à JobKibar et une limite de dépense dans son espace de travail. Tant que c'est vide, rien ne les annonce.
 - Seconde copie des PDF, si le fournisseur de leur bucket venait à les perdre.
 - Alerte automatique en cas d'échec de sauvegarde : seul l'état `unhealthy` le signale.
 - Protection des sauvegardes contre un serveur piraté : la clé S3 du serveur permet aussi de les effacer.

@@ -18,6 +18,7 @@ import 'candidacy_page.dart';
 import 'favorites_page.dart';
 import 'home_page.dart';
 import 'interview_pages.dart';
+import 'letter_pages.dart';
 import 'links.dart';
 import 'notice_detail_page.dart';
 import 'notice_list_page.dart';
@@ -213,6 +214,7 @@ class _ShellPageState extends State<ShellPage> {
             organizationName: notice.organization.name,
             fromNotice: true,
           ),
+          onLetter: _openLetter,
           ads: _ads,
           adNetwork: widget.adNetwork,
         ),
@@ -387,6 +389,20 @@ class _ShellPageState extends State<ShellPage> {
       ),
     );
     return changed ?? false;
+  }
+
+  Future<void> _openLetter(NoticeDetail notice) async {
+    if (!await _signedIn() || !mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => LetterPage(
+          account: widget.account,
+          files: widget.files,
+          notice: notice,
+          onPremium: _openPremium,
+        ),
+      ),
+    );
   }
 
   /// [category] : catégorie de l'offre dont on prépare l'entretien.

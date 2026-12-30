@@ -7,6 +7,7 @@ import 'api_client.dart';
 import 'campaign.dart';
 import 'candidacy.dart';
 import 'interview_guide.dart';
+import 'letter.dart';
 import 'models.dart';
 import 'notice_query.dart';
 import 'notifications.dart';
@@ -37,6 +38,7 @@ class AccountController extends ChangeNotifier {
   String? _refreshToken;
   String? _accessToken;
   DateTime? _accessExpiry;
+  bool _writesLetters = false;
   Future<String>? _renewal;
   Set<String> _favorites = const {};
   Set<String> _followed = const {};
@@ -378,6 +380,28 @@ class AccountController extends ChangeNotifier {
 
   Future<void> removeCandidacy(String noticeId) =>
       _authorized((token) => _api.removeCandidacy(token, noticeId));
+
+  /// Vrai si le serveur sait rédiger des lettres. Faux tant qu'il n'a pas répondu : rien n'est alors proposé.
+  bool get writesLetters => _writesLetters;
+
+  /// Un échec est sans conséquence : la question est reposée à la prochaine occasion.
+  Future<void> loadLetterOffer() async {
+    if (_writesLetters) return;
+    try {
+      _writesLetters = await _api.writesLetters();
+    } on ApiException {
+      return;
+    }
+    if (_writesLetters) _notify();
+  }
+
+  Future<LetterHelp> letterHelp() => _authorized(_api.letterHelp);
+
+  Future<void> setLetterConsent(bool given) =>
+      _authorized((token) => _api.setLetterConsent(token, given));
+
+  Future<Letter> writeLetter(LetterOrder order) =>
+      _authorized((token) => _api.writeLetter(token, order));
 
   Future<({List<InterviewGuide> guides, Uint8List content})> interviewGuides(
     String language,

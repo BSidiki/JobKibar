@@ -28,6 +28,7 @@ class NoticeDetailPage extends StatefulWidget {
     required this.openLink,
     required this.share,
     required this.onTrack,
+    required this.onLetter,
     required this.ads,
     this.adNetwork,
   });
@@ -40,6 +41,9 @@ class NoticeDetailPage extends StatefulWidget {
 
   /// Ouvre le suivi de sa candidature à cet avis.
   final ValueChanged<NoticeDetail> onTrack;
+
+  /// Ouvre la lettre de motivation pour cet avis.
+  final ValueChanged<NoticeDetail> onLetter;
   final NetworkAds ads;
   final AdNetwork? adNetwork;
 
@@ -73,6 +77,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
 
   Future<void> _load() async {
     setState(() => _failure = null);
+    widget.account.loadLetterOffer();
     try {
       final notice = await widget.api.notice(widget.noticeId);
       if (!mounted) return;
@@ -142,6 +147,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
               openLink: widget.openLink,
               onReport: _report,
               onTrack: () => widget.onTrack(notice),
+              onLetter: () => widget.onLetter(notice),
               onRead: _read,
               onDownload: _download,
             )
@@ -336,6 +342,7 @@ class _NoticeBody extends StatefulWidget {
     required this.openLink,
     required this.onReport,
     required this.onTrack,
+    required this.onLetter,
     required this.onRead,
     required this.onDownload,
   });
@@ -347,6 +354,7 @@ class _NoticeBody extends StatefulWidget {
   final OpenLink openLink;
   final VoidCallback onReport;
   final VoidCallback onTrack;
+  final VoidCallback onLetter;
   final ValueChanged<NoticeDocument> onRead;
   final ValueChanged<NoticeDocument> onDownload;
 
@@ -521,6 +529,23 @@ class _NoticeBodyState extends State<_NoticeBody> {
       const SizedBox(height: 10),
       _buildFollow(),
       const SizedBox(height: 10),
+      ListenableBuilder(
+        listenable: widget.account,
+        builder: (context, _) => widget.account.writesLetters
+            ? Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: OutlinedButton.icon(
+                  onPressed: widget.onLetter,
+                  icon: JkIcon(
+                    JkIcons.fileText,
+                    size: 22,
+                    color: context.jk.primary,
+                  ),
+                  label: Text(l10n.letterWrite, textAlign: TextAlign.center),
+                ),
+              )
+            : const SizedBox.shrink(),
+      ),
       OutlinedButton.icon(
         onPressed: widget.onTrack,
         icon: JkIcon(

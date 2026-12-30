@@ -109,6 +109,11 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
   encore lire et effacer son suivi.
 - **Dossier envoyé** : jusqu'à dix PDF par candidature (CV créé dans l'application, CV importé ou autre fichier), gardés sur le
   téléphone seulement, avec les mêmes règles que la photo et le CV. Ils ne suivent pas la personne sur un autre téléphone.
+- **Lettres de motivation** (`ui/letter_pages.dart`) : depuis une offre, avec Premium, si le serveur les propose. Un accord est demandé
+  avant le premier envoi et se retire sur la même page. `cvForLetter` n'envoie que le métier, le profil, les expériences, les
+  formations, les compétences et les langues ; il en retire le nom, les adresses, les liens et les numéros, et la personne peut lire ce qui
+  part. La lettre se corrige, se copie et s'imprime en PDF ; le téléphone y ajoute l'en-tête et la signature. Elle reste sur ce
+  téléphone, une par offre, et se relit après l'abonnement.
 - **Fiches d'entretien** (`ui/interview_pages.dart`) : écrites d'avance et servies par l'API, sans IA. La fiche générale est ouverte à
   tout compte, celles des métiers à Premium. La réponse d'exemple reste cachée tant que la question n'est pas touchée. Les fiches déjà
   reçues se lisent hors ligne.

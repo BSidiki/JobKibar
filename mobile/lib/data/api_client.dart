@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'campaign.dart';
 import 'candidacy.dart';
 import 'interview_guide.dart';
+import 'letter.dart';
 import 'models.dart';
 import 'notice_query.dart';
 import 'notifications.dart';
@@ -107,6 +108,10 @@ class ApiClient {
 
   Future<NoticeDetail> notice(String id) =>
       _get(['notices', id], const {}, NoticeDetail.fromJson);
+
+  /// Vrai si ce serveur sait rédiger des lettres.
+  Future<bool> writesLetters() =>
+      _get(['assistance'], const {}, (json) => json['letters'] == true);
 
   /// Page web où Premium s'achète, servie à côté de l'API.
   Uri get premiumPage => baseUrl.replace(
@@ -677,6 +682,30 @@ class ApiClient {
     throw ApiException(
       _failureOf(response.statusCode),
       reason: response.statusCode == 400 ? _reasonOf(response) : null,
+    );
+  }
+
+  Future<LetterHelp> letterHelp(String token) async => _parse(
+    await _call('GET', ['candidate', 'assistance'], token: token),
+    LetterHelp.fromJson,
+  );
+
+  Future<void> setLetterConsent(String token, bool given) => _call(
+    given ? 'PUT' : 'DELETE',
+    ['candidate', 'assistance', 'consent'],
+    token: token,
+    body: given ? const {'textVersion': letterConsentVersion} : null,
+  );
+
+  /// La rédaction prend souvent une demi-minute : l'attente permise est plus longue.
+  Future<Letter> writeLetter(String token, LetterOrder order) async {
+    final request =
+        http.Request('POST', _uri(['candidate', 'assistance', 'letters']))
+          ..headers['Content-Type'] = 'application/json'
+          ..body = jsonEncode(order);
+    return _parse(
+      await _send(request, token, timeout * 5),
+      (json) => Letter.written(order, json),
     );
   }
 

@@ -17,3 +17,6 @@ jobkibar:
   payment:
     provider: simulateur
     cron: "-"
+  assistance:
+    provider: simulateur
+    letters-per-month: 3
