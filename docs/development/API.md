@@ -315,9 +315,11 @@ Un annonceur a un `name`, et des champs facultatifs : `contactName`, `contactPho
 `BANQUE`, `INSTITUTION`, `MINISTERE`, `ONG`) et `countryCode`. PUT remplace tout : un champ absent est effacé.
 
 
-`GET /api/v1/public/campaigns?placement=LISTE&country=BF&country=ML` renvoie `{"campaigns": [...]}`, cinq au plus. `placement` vaut
+`GET /api/v1/public/campaigns?placement=LISTE&country=BF&country=ML` renvoie
+`{"campaigns": [...], "networkAds": true}`, cinq campagnes au plus. `placement` vaut
 `LISTE` ou `FICHE` ; sans `country`, tous les pays comptent. Un candidat connecté utilise `/api/v1/candidate/campaigns`, avec les mêmes
-paramètres. Le client affiche toujours la mention « Publicité ».
+paramètres. Le client affiche toujours la mention « Publicité ». Si `networkAds` vaut `false` (publicités coupées dans les
+paramètres, ou abonné Premium), il n'affiche pas non plus les annonces d'une régie comme AdMob.
 
 `POST .../{id}/views` et `POST .../{id}/clicks` n'ont pas de corps. Réponse 204, ou 404 si la campagne n'est pas en cours.
 
@@ -542,7 +544,7 @@ supprimé : il ne doit contenir ni nom ni coordonnées. `/reactivate` rend l'acc
 
 | Champ | Effet de `false` |
 |---|---|
-| `advertisingEnabled` | Aucune campagne n'est diffusée, même en cours |
+| `advertisingEnabled` | Aucune campagne n'est diffusée, même en cours, et `networkAds` vaut `false` |
 | `alertEmailsEnabled` | Les alertes de nouveaux avis ne partent plus ; les codes de sécurité partent toujours |
 | `orangeMoneyEnabled`, `moovMoneyEnabled`, `corisMoneyEnabled` | Le moyen de paiement n'est plus proposé ; sans aucun, l'achat est fermé |
 
@@ -589,7 +591,7 @@ réponse est 429 `TOO_MANY_REQUESTS`, et `Retry-After` indique les secondes à a
 | `page` | Numéro de page, à partir de 0 |
 | `size` | Taille, 20 par défaut, 100 au maximum |
 | `sort` | Champ et sens, par exemple `sort=nameFr,desc` |
-| `q` | Fragment du nom ou du sigle (organismes), du nom (sources), sans tenir compte de la casse |
+| `q` | Fragment du nom ou du sigle (organismes), du nom (sources), sans tenir compte de la casse ni des accents |
 | `countryId`, `active` | Filtres des organismes et des sources |
 | `organizationId` | Filtre des sources |
 

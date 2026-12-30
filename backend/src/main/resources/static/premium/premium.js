@@ -241,6 +241,7 @@ function render() {
   element('message').textContent = message ? words[message] : '';
   element('back').hidden = !screen || screen === 'offer' || screen === 'confirmation';
   element('title').textContent = words[TITLES[screen ?? 'offer']] ?? '';
+  element('title').hidden = !element('title').textContent;
   element('email').hidden = !session;
   element('email').textContent = session?.email ?? '';
   element('sign-out').hidden = !session;

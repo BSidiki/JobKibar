@@ -25,7 +25,7 @@ const COUNTRY_COLORS: Record<string, string> = { BF: '#c50011', ML: '#fcc104', N
       </div>
     } @else if (resource.hasValue()) {
       @let data = resource.value();
-      <div class="kpis">
+      <div class="stats">
         <app-kpi-card
           icon="briefcase"
           tone="green"
@@ -66,12 +66,6 @@ const COUNTRY_COLORS: Record<string, string> = { BF: '#c50011', ML: '#fcc104', N
     }
   `,
   styles: `
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-      gap: 1rem;
-      margin-bottom: 1.25rem;
-    }
     .charts {
       display: grid;
       grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);

@@ -56,6 +56,20 @@ import { IconName } from '../shared/icon-paths';
     .flat {
       color: var(--muted);
     }
+    @media (max-width: 40rem) {
+      :host {
+        gap: 0.55rem;
+        padding: 0.75rem 0.6rem;
+      }
+      .tile {
+        padding: 0.45rem;
+        font-size: 1.2rem;
+        border-radius: 9px;
+      }
+      strong {
+        font-size: 1.25rem;
+      }
+    }
   `,
   host: { '[class]': "'tone-' + tone()", title: 'Évolution sur 30 jours' },
 })

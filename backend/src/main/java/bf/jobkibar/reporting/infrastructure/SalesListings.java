@@ -105,11 +105,11 @@ public class SalesListings {
         return new PageImpl<>(rows, pageable, total);
     }
 
-    /** Recherche littérale : {@code %} et {@code _} n'ont pas de sens particulier. */
+    /** Recherche littérale : {@code %} et {@code _} n'ont pas de sens particulier. La casse et les accents non plus. */
     private static String contains(String... columns) {
         List<String> tests = new ArrayList<>();
         for (String column : columns) {
-            tests.add("position(lower(:q) in lower(" + column + ")) > 0");
+            tests.add("position(normalize_search(:q) in normalize_search(" + column + ")) > 0");
         }
         return "(" + String.join(" or ", tests) + ")";
     }

@@ -143,7 +143,9 @@ class CommercialReportIT extends IntegrationTest {
             call(get(SUBSCRIPTIONS).param("q", mark).param("state", state), bearer).andExpect(status().isOk())
                     .andExpect(jsonPath("$.content[*].state", contains(state)));
         }
-        call(get(SUBSCRIPTIONS).param("q", mark), bearer).andExpect(jsonPath("$.totalElements").value(5));
+        for (String text : List.of(mark, mark.replace("é", "e").toUpperCase())) {
+            call(get(SUBSCRIPTIONS).param("q", text), bearer).andExpect(jsonPath("$.totalElements").value(5));
+        }
     }
 
     @Test

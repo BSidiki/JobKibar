@@ -87,7 +87,7 @@ import { PERIODS, periodOf } from './period';
             <tbody>
               @for (item of result.content; track item.reference) {
                 <tr>
-                  <td data-label="Référence" class="date">
+                  <td data-label="Référence" class="reference">
                     {{ item.reference }}
                     @if (item.simulated) {
                       <span class="badge tone-grey" title="Aucun argent n’a circulé">Simulé</span>
@@ -101,7 +101,7 @@ import { PERIODS, periodOf } from './period';
                   </td>
                   <td data-label="Opérateur"><app-method-badge [method]="item.method" /></td>
                   <td data-label="Montant" class="date">{{ item.amount | money }}</td>
-                  <td data-label="Formule">{{ item.plan ?? '–' }}</td>
+                  <td data-label="Formule" class="date">{{ item.plan ?? '–' }}</td>
                   <td data-label="Statut">
                     <span [class]="'badge tone-' + views[item.status].tone">{{
                       views[item.status].label
@@ -138,6 +138,15 @@ import { PERIODS, periodOf } from './period';
     }
     .title {
       width: auto;
+      min-width: 13rem;
+    }
+    .reference {
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 48rem) {
+      .title {
+        min-width: 0;
+      }
     }
   `,
 })

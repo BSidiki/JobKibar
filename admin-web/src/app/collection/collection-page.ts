@@ -66,12 +66,6 @@ import { SourceStates } from './source-states';
     <app-reference-links />
   `,
   styles: `
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-      gap: 1rem;
-      margin-bottom: 1.25rem;
-    }
     .columns {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 23.5rem;

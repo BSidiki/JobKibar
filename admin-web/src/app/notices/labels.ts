@@ -44,7 +44,7 @@ export const FIELD_LABELS: Record<string, string> = {
   language: 'Langue du texte',
   organizationId: 'Organisme',
   countryId: 'Pays',
-  categoryId: 'Catégorie',
+  categoryId: 'Domaine',
   sourceId: 'Source',
   sourceUrl: 'Lien vers l’avis d’origine',
   publicationDate: 'Date de publication',

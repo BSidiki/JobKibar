@@ -174,6 +174,27 @@ describe('Import d’une liste d’offres', () => {
     expect(submit().disabled).toBe(false);
   });
 
+  it('garde la liste et ses résultats d’une page à l’autre, jusqu’à ce qu’on la vide', async () => {
+    await write("Titre : Offre\nOrganisme : ALIMA\nAvis d'origine : https://a.test/1");
+    await match();
+    submit().click();
+    backend.expectOne(IMPORT).flush({ outcome: 'CREATED', noticeId: 'n1', title: 'Offre' });
+    await settle();
+
+    fixture.destroy();
+    fixture = TestBed.createComponent(ImportPage);
+    fixture.detectChanges();
+    await settle();
+    expect(root().querySelector('.result')?.textContent).toContain('Brouillon créé');
+
+    [...root().querySelectorAll('button')]
+      .find(({ textContent }) => textContent?.includes('Vider la liste'))!
+      .click();
+    await settle();
+    expect(root().querySelector('textarea')!.value).toBe('');
+    expect(root().querySelector('.offers')).toBeNull();
+  });
+
   it('signale une liste illisible', async () => {
     await write('Bonjour, voici les offres.');
     expect(root().querySelector('.alert.warning')?.textContent).toContain('Aucune offre reconnue');

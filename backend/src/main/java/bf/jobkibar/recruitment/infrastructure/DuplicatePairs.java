@@ -12,31 +12,36 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class DuplicatePairs {
 
-    /** Deux offres d'une même page que la source distingue par leur référence ne sont pas des doublons. */
+    /**
+     * Les avis encore utiles sont isolés d'abord : l'historique, qui ne cesse de grandir, n'est jamais comparé.
+     * Deux offres d'une même page que la source distingue par leur référence ne sont pas des doublons.
+     */
     private static final String PAIRS = """
-            with candidate as (
+            with live as materialized (
+                select id, normalize_search(title) as title, url_key(source_url) as page, country_id, organization_id,
+                    collected_reference, created_at
+                from recruitment_notice
+                where status not in ('EXPIRE', 'ARCHIVE', 'REJETE')),
+            candidate as (
                 select a.id as first_id, b.id as second_id
-                from recruitment_notice a
-                join recruitment_notice b on b.id > a.id and normalize_search(b.title) % normalize_search(a.title)
-                where similarity(normalize_search(a.title), normalize_search(b.title)) >= 0.5
-                  and coalesce(a.country_id = b.country_id, true)
-                  and coalesce(a.organization_id = b.organization_id, true)
+                from live a
+                join live b on b.id > a.id
+                    and coalesce(a.country_id = b.country_id, true)
+                    and coalesce(a.organization_id = b.organization_id, true)
+                where similarity(a.title, b.title) >= 0.5
                 union
                 select a.id, b.id
-                from recruitment_notice a
-                join recruitment_notice b on b.id > a.id and url_key(b.source_url) = url_key(a.source_url)
+                from live a
+                join live b on b.id > a.id and b.page = a.page
                 where coalesce(a.collected_reference = b.collected_reference, true)),
             pair as (
-                select first_id, second_id,
-                    coalesce(url_key(a.source_url) = url_key(b.source_url), false) as same_page,
-                    similarity(normalize_search(a.title), normalize_search(b.title)) as likeness,
-                    greatest(a.created_at, b.created_at) as seen_at
+                select first_id, second_id, coalesce(a.page = b.page, false) as same_page,
+                    similarity(a.title, b.title) as likeness, greatest(a.created_at, b.created_at) as seen_at
                 from candidate
-                join recruitment_notice a on a.id = first_id
-                join recruitment_notice b on b.id = second_id
-                where a.status not in ('EXPIRE', 'ARCHIVE', 'REJETE') and b.status not in ('EXPIRE', 'ARCHIVE', 'REJETE')
-                  and not exists (select 1 from notice_distinct_pair d
-                      where d.first_id = candidate.first_id and d.second_id = candidate.second_id))
+                join live a on a.id = first_id
+                join live b on b.id = second_id
+                where not exists (select 1 from notice_distinct_pair d
+                    where d.first_id = candidate.first_id and d.second_id = candidate.second_id))
             """;
 
     private final JdbcClient jdbc;

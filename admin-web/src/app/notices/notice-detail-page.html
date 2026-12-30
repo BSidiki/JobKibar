@@ -108,19 +108,16 @@
       </dl>
     </div>
     <dl class="dates card">
-      <app-icon name="calendar-event" />
       <div>
-        <dt>Date de publication</dt>
+        <dt><app-icon name="calendar-event" />Date de publication</dt>
         <dd>{{ (item.publicationDate | date: 'd MMM y') ?? 'Non renseignée' }}</dd>
       </div>
-      <app-icon name="calendar-due" />
       <div>
-        <dt>Date limite</dt>
+        <dt><app-icon name="calendar-due" />Date limite</dt>
         <dd>{{ (item.deadline | date: 'd MMM y') ?? 'Non communiquée' }}</dd>
       </div>
-      <app-icon name="circle-check" />
       <div>
-        <dt>Statut</dt>
+        <dt><app-icon name="circle-check" />Statut</dt>
         <dd>{{ statusLabels[item.status] }}</dd>
       </div>
     </dl>

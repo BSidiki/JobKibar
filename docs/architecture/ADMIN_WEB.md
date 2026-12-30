@@ -67,6 +67,7 @@ Le design suit les maquettes de NBS (27 écrans, livrés en 4 lots). Les couleur
 
 - Polices : Montserrat (titres), Poppins (menus et libellés), Roboto (textes), servies depuis `src/fonts` avec leur licence.
   Icônes : tracés de Tabler (licence MIT, `src/icons`), recopiés dans `shared/icon-paths.ts`. Rien n'est chargé d'un autre site.
+- La catégorie d'un avis s'appelle « Domaine » sur toutes ses pages ; « Catégories » désigne la liste à gérer.
 - Le menu ne liste que des pages qui existent et que le rôle peut ouvrir (`layout/menu.ts`).
 - Les nombres affichés viennent toujours de l'API. Ceux des maquettes sont des exemples.
 - La cloche compte les avis en validation et les signalements à traiter.
@@ -90,7 +91,8 @@ Le design suit les maquettes de NBS (27 écrans, livrés en 4 lots). Les couleur
   source est affiché à côté du champ, jamais recopié à la place de l'administrateur.
 - L'administration ne lance pas la collecte : elle examine ce qu'un programme externe a déposé depuis les sources autorisées.
 - `/collecte/import` lit la liste collée dans le navigateur (`collection/offer-list.ts`) et n'enregistre rien avant la validation de
-  l'administrateur. Le contenu collé, HTML compris, n'est jamais affiché autrement qu'en texte.
+  l'administrateur. Le contenu collé, HTML compris, n'est jamais affiché autrement qu'en texte. La liste reste en mémoire quand on
+  ouvre un brouillon, jusqu'à « Vider la liste », la fermeture de l'onglet ou un changement de compte.
 - « Fusionner » deux avis en garde un et archive l'autre (ou le rejette s'il est en validation), avec le motif « Doublon de … ».
   Rien n'est recopié de l'un à l'autre. Un avis validé doit d'abord repasser en brouillon.
 - Le secteur d'activité d'un organisme est facultatif. Sans lui, ses offres n'apparaissent pas quand un candidat filtre par secteur.

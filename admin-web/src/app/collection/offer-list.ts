@@ -230,13 +230,21 @@ function toOffer(
     'type',
     NOTICE_TYPES.map((code) => ({ name: TYPE_LABELS[code], result: code })),
   );
-  const category = one(
-    'Catégorie',
-    'category',
-    categories
-      .filter(({ active }) => active)
-      .map(({ nameFr, code }) => ({ name: nameFr, result: code })),
-  );
+  const domains = categories
+    .filter(({ active }) => active)
+    .map(({ nameFr, code }) => ({ name: nameFr, result: code }));
+  const cited = value('category');
+  const near = cited ? domains.filter(({ name }) => namesPart(cited, name)) : [];
+  let category: string | null;
+  if (cited && near.length === 1) {
+    category = near[0].result;
+    if (simplify(cited) !== simplify(near[0].name)) {
+      keep('Domaine', cited);
+      warnings.push(`Domaine à vérifier : la liste dit « ${cited} ».`);
+    }
+  } else {
+    category = one('Domaine', 'category', domains);
+  }
   const positionsText = value('positions');
   const positions = positionsText && /^(\d{1,6})(?: postes?)?$/.exec(simplify(positionsText));
   const positionCount =
@@ -270,7 +278,7 @@ function toOffer(
     !description && 'description',
     !organizationName && 'organisme',
     !value('country') && 'pays',
-    !value('category') && 'catégorie',
+    !value('category') && 'domaine',
     !value('publication') && 'date de publication',
   ].filter(Boolean);
   if (absent.length) {
@@ -348,6 +356,16 @@ function isOnlyLink(markdown: string): boolean {
 
 function containsWords(text: string, words: string): boolean {
   return ` ${text.replace(/[^a-z0-9]+/g, ' ')} `.includes(` ${words.replace(/[^a-z0-9]+/g, ' ')} `);
+}
+
+/** Vrai si tous les mots de `text` sont dans `name` : « Santé » désigne « Santé et action sociale ». */
+function namesPart(text: string, name: string): boolean {
+  const words = (value: string) => simplify(value).match(/[a-z0-9]{2,}/g) ?? [];
+  const cited = words(text).filter(
+    (word) => !['et', 'de', 'du', 'des', 'la', 'le', 'les'].includes(word),
+  );
+  const known = new Set(words(name));
+  return cited.length > 0 && cited.every((word) => known.has(word));
 }
 
 /** Null si la date n'existe pas au calendrier. */

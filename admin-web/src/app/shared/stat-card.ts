@@ -74,6 +74,20 @@ import { IconName } from './icon-paths';
       font-size: 0.875rem;
       font-weight: 600;
     }
+    @media (max-width: 40rem) {
+      :host {
+        gap: 0.55rem;
+        padding: 0.75rem 0.6rem;
+      }
+      .tile {
+        padding: 0.45rem;
+        font-size: 1.2rem;
+        border-radius: 9px;
+      }
+      strong {
+        font-size: 1.25rem;
+      }
+    }
   `,
   host: { '[class]': "'tone-' + tone()" },
 })

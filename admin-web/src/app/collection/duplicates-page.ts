@@ -207,6 +207,23 @@ import { MergeDialog } from './merge-dialog';
     tbody tr {
       border-top: 1px solid var(--line);
     }
+    @media (max-width: 40rem) {
+      summary,
+      .buttons {
+        padding-inline: 0.7rem;
+      }
+      table {
+        min-width: 0;
+        font-size: 0.8125rem;
+      }
+      th,
+      td {
+        padding: 0.45rem 0.5rem;
+      }
+      thead td {
+        width: 5.2rem;
+      }
+    }
     .different td {
       background: #fff8e2;
     }

@@ -33,6 +33,11 @@
       cette étape.
     </p>
   </div>
+  @if (text()) {
+    <button type="button" class="button" [disabled]="sending()" (click)="clear()">
+      <app-icon name="x" />Vider la liste
+    </button>
+  }
   <details>
     <summary>Consigne à ajouter à votre tâche planifiée</summary>
     <p class="muted">
@@ -120,7 +125,7 @@
               <dd>{{ request.type ? typeLabels[request.type] : '—' }}</dd>
             </div>
             <div>
-              <dt>Catégorie</dt>
+              <dt>Domaine</dt>
               <dd>{{ references.categoryName(request.categoryCode) ?? '—' }}</dd>
             </div>
             <div>
@@ -258,6 +263,7 @@
       <p class="muted" role="status">
         @if (!sending() && results().size) {
           {{ summary() }}.
+          <a routerLink="/collecte/verification">Compléter les brouillons</a>
         }
       </p>
     }

@@ -28,3 +28,6 @@
 .icon-button + .icon-button {
   margin-left: 0.35rem;
 }
+.placement {
+  min-width: 9.5rem;
+}

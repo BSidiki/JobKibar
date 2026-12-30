@@ -77,7 +77,12 @@
       </button>
       <p class="product">Administration JobKibar</p>
       @if (session.canManageNotices()) {
-        <form class="search" role="search" (submit)="$event.preventDefault(); search(searchField)">
+        <form
+          class="search"
+          role="search"
+          aria-label="Recherche générale"
+          (submit)="$event.preventDefault(); search(searchField)"
+        >
           <app-icon name="search" />
           <input
             #searchField
