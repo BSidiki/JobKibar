@@ -184,7 +184,7 @@ export class CollectedNotice extends NoticeActions {
             ? 'Cette source a été désactivée depuis.'
             : source.collectionAuthorized
               ? 'Active, et ouverte à la collecte assistée.'
-              : 'La collecte assistée n’est plus autorisée pour cette source.',
+              : 'La collecte assistée n’est pas autorisée pour cette source.',
       },
       {
         ok: !!notice.organizationName,

@@ -154,6 +154,22 @@ public class NoticeAdministrationService {
      */
     @Transactional
     public CollectedNotice collect(NoticeRequest request, String reference, String organizationName) {
+        return deposit(request, reference, organizationName, NoticeEvent.COLLECT, null, null);
+    }
+
+    /**
+     * Comme {@link #collect}, pour une offre d'une liste importée par un administrateur.
+     *
+     * @param comment informations de la liste sans champ correspondant, gardées dans l'historique ; facultatif
+     */
+    @Transactional
+    public CollectedNotice importOffer(NoticeRequest request, String organizationName, String comment, UUID actorId) {
+        return deposit(request, null, organizationName, NoticeEvent.IMPORT,
+                StringUtils.hasText(comment) ? comment.strip() : null, actorId);
+    }
+
+    private CollectedNotice deposit(NoticeRequest request, String reference, String organizationName,
+            String action, String comment, UUID actorId) {
         String offerReference = StringUtils.hasText(reference) ? reference.strip() : null;
         var known = notices.findKnownOffer(request.sourceUrl(), offerReference == null ? "" : offerReference);
         if (known.isPresent()) {
@@ -166,7 +182,7 @@ public class NoticeAdministrationService {
         RecruitmentNotice notice = notices.saveAndFlush(new RecruitmentNotice(toContent(request, null),
                 new CollectedOrigin(now, request.sourceUrl(), offerReference,
                         StringUtils.hasText(organizationName) ? organizationName.strip() : null)));
-        record(notice, NoticeEvent.COLLECT, null, null, null, now);
+        record(notice, action, null, comment, actorId, now);
         return new CollectedNotice(notice.getId(), notice.getTitle(), true);
     }
 

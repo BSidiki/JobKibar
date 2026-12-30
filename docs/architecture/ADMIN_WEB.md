@@ -38,6 +38,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/avis/:id/traduction` | Saisie de la traduction à côté du texte original |
 | `/signalements` | Signalements des visiteurs, d'abord ceux en attente ; ils se traitent dans la liste ou sur la page de l'avis |
 | `/collecte` | Chiffres des référentiels, avis collectés sur 6 mois, état des sources |
+| `/collecte/import` | Coller une liste d'offres, la contrôler, puis créer un brouillon par offre |
 | `/collecte/avis` | Avis déposés par la collecte ; l'avis choisi s'examine à côté de la liste |
 | `/collecte/verification` | Les mêmes avis, étape par étape : extraction, vérification, validation |
 | `/organismes`, `/sources` | Recherche, filtres, ajout, modification, désactivation et réactivation |
@@ -88,6 +89,8 @@ Le design suit les maquettes de NBS (27 écrans, livrés en 4 lots). Les couleur
 - Un brouillon déposé par la collecte porte la mention « Collecte » et se filtre par origine. Le nom d'organisme cité par la
   source est affiché à côté du champ, jamais recopié à la place de l'administrateur.
 - L'administration ne lance pas la collecte : elle examine ce qu'un programme externe a déposé depuis les sources autorisées.
+- `/collecte/import` lit la liste collée dans le navigateur (`collection/offer-list.ts`) et n'enregistre rien avant la validation de
+  l'administrateur. Le contenu collé, HTML compris, n'est jamais affiché autrement qu'en texte.
 - « Fusionner » deux avis en garde un et archive l'autre (ou le rejette s'il est en validation), avec le motif « Doublon de … ».
   Rien n'est recopié de l'un à l'autre. Un avis validé doit d'abord repasser en brouillon.
 - Le secteur d'activité d'un organisme est facultatif. Sans lui, ses offres n'apparaissent pas quand un candidat filtre par secteur.

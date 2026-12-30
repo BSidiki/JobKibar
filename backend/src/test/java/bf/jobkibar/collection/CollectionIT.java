@@ -46,6 +46,7 @@ class CollectionIT extends IntegrationTest {
     private static final String DEPOSIT = "/api/v1/collection/notices";
     private static final String SOURCES = "/api/v1/collection/sources";
     private static final String ADMIN = "/api/v1/admin/notices";
+    private static final String IMPORT = "/api/v1/admin/collection/notices";
     private static final String OFFER = "https://emploi.exemple.test/offre?id=12";
     private static final LocalDate TODAY = LocalDate.now(ZoneOffset.UTC);
 
@@ -352,6 +353,74 @@ class CollectionIT extends IntegrationTest {
         deposit(from(sourceId, "https://exemple.test/en-trop")).andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Retry-After", "3600"))
                 .andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
+    }
+
+    @Test
+    @DisplayName("Une offre importée par un administrateur devient un brouillon, sans exiger une source autorisée")
+    void importsOfferAsDraft() throws Exception {
+        String unauthorized = source("Employeur", "https://employeur.test", false, true);
+        String organizationId = organization("Alliance médicale", "ALIMA", "BF");
+        Map<String, Object> offer = imported("https://carrieres.employeur.test/poste/7");
+        offer.putAll(Map.of("organizationName", "ALIMA (ONG médicale)", "countryCode", "BF", "type", "BOURSE",
+                "deadline", TODAY.plusDays(5).toString(), "comment", "Domaine : administration, finances"));
+        String id = read(importOffer(offer).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.outcome").value("CREATED")), "$.noticeId");
+        flush();
+
+        asAdmin(get(ADMIN + "/" + id)).andExpect(jsonPath("$.status").value("BROUILLON"))
+                .andExpect(jsonPath("$.collectedAt").isNotEmpty())
+                .andExpect(jsonPath("$.collectedOrganization").value("ALIMA (ONG médicale)"))
+                .andExpect(jsonPath("$.organizationId").value(organizationId))
+                .andExpect(jsonPath("$.sourceId").value(unauthorized))
+                .andExpect(jsonPath("$.type").value("BOURSE"));
+        asAdmin(get(ADMIN + "/" + id + "/history")).andExpect(jsonPath("$.content[*].action", contains("IMPORT")))
+                .andExpect(jsonPath("$.content[0].actorName").isNotEmpty())
+                .andExpect(jsonPath("$.content[0].comment").value("Domaine : administration, finances"));
+        mvc.perform(get("/api/v1/public/notices/" + id)).andExpect(status().isNotFound());
+
+        importOffer(offer).andExpect(status().isOk()).andExpect(jsonPath("$.outcome").value("ALREADY_KNOWN"))
+                .andExpect(jsonPath("$.noticeId").value(id));
+    }
+
+    @Test
+    @DisplayName("À l'import, une source inconnue ou hésitante reste à choisir")
+    void importNeverGuessesSource() throws Exception {
+        source("Employeur, emplois", "https://employeur.test/emplois", false, true);
+        source("Employeur, bourses", "https://employeur.test/bourses", false, true);
+        source("Fermée", "https://ferme.test", true, false);
+        for (String address : new String[] {
+                "https://inconnu.test/1", "https://employeur.test/1", "https://ferme.test/1"}) {
+            String id = read(importOffer(imported(address)).andExpect(status().isCreated()), "$.noticeId");
+            flush();
+            asAdmin(get(ADMIN + "/" + id)).andExpect(jsonPath("$.sourceId").isEmpty())
+                    .andExpect(jsonPath("$.sourceUrl").value(address));
+        }
+    }
+
+    @Test
+    @DisplayName("L'import refuse une offre close ou sans avis d'origine, et reste réservé aux administrateurs du recrutement")
+    void validatesAndProtectsImport() throws Exception {
+        Map<String, Object> closed = imported("https://employeur.test/1");
+        closed.put("deadline", TODAY.minusDays(1).toString());
+        importOffer(closed).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[*].code", contains("DeadlinePassed")));
+        importOffer(Map.of("title", "Infirmier")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[*].field", contains("sourceUrl")));
+
+        String body = mapper.writeValueAsString(imported("https://employeur.test/2"));
+        mvc.perform(json(post(IMPORT), body).header("Authorization", bearerFor(Roles.ADMIN_COMMERCIAL)))
+                .andExpect(status().isForbidden());
+        assertUnauthenticated(asCollector(json(post(IMPORT), body)));
+        assertUnauthenticated(mvc.perform(json(post(IMPORT), body)));
+        assertThat(jdbc.queryForObject("select count(*) from recruitment_notice", Integer.class)).isZero();
+    }
+
+    private static Map<String, Object> imported(String address) {
+        return new HashMap<>(Map.of("sourceUrl", address, "title", "Infirmier"));
+    }
+
+    private ResultActions importOffer(Map<String, Object> offer) throws Exception {
+        return asAdmin(json(post(IMPORT), mapper.writeValueAsString(offer)));
     }
 
     private void fillCollection(int count, String collectedAt) {

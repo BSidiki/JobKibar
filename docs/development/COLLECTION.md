@@ -86,6 +86,26 @@ répond `ALREADY_KNOWN`, sans créer de second brouillon.
 | 429 | Limite quotidienne atteinte : arrêter et reprendre plus tard |
 | 409 | Dépôt simultané de la même offre : elle est enregistrée une seule fois |
 
+## Importer une liste d'offres
+
+Tant que l'API n'est pas en ligne, une tâche planifiée ne peut pas y déposer ses offres. Un administrateur colle alors sa
+liste dans **Collecte & Référentiels > Importer une liste** (`/collecte/import`), contrôle ce qui en est compris, puis crée
+un brouillon par offre retenue.
+
+- La lecture se fait dans le navigateur. Une offre commence par un titre Markdown (`## 1. ...`) ou une ligne `Titre : ...`,
+  suivi de lignes `Libellé : valeur`. La page propose une consigne à copier, qui donne le format le plus sûr.
+- Une information douteuse reste vide : deux dates, deux types, plusieurs pays, domaine qui n'est pas une catégorie. Le texte
+  d'origine et les sources citées sont gardés dans l'historique de l'avis, 1 000 caractères au plus.
+- Le lien vers l'avis d'origine est obligatoire : il sert à reconnaître une offre déjà enregistrée. Une offre close est refusée.
+- L'administrateur choisit ce qu'il importe : la source n'a pas à être ouverte à la collecte assistée. Elle est rattachée si
+  une seule source active est sur le même domaine, sinon elle reste à choisir. Les conditions d'utilisation du site restent
+  à respecter : ne pas recopier le texte d'un site d'annonces.
+- La limite quotidienne ne bloque pas un import, mais les brouillons importés comptent dans celle du collecteur.
+
+`POST /api/v1/admin/collection/notices` reçoit une offre à la fois, avec un compte `SUPER_ADMIN` ou `ADMIN_RECRUITMENT`. Les
+champs et les réponses sont ceux du dépôt, sauf : pas de `sourceId` ni de `reference`, et `comment` (1 000 caractères au plus)
+pour ce qui n'a pas de champ.
+
 ## Pas encore en place
 
 - La recherche des offres elle-même. Elle demande une API hébergée et accessible du collecteur, en HTTPS.

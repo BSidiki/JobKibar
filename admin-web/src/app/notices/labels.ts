@@ -63,6 +63,7 @@ const EVENT_LABELS: Record<string, string> = {
   ARCHIVE: 'Archivage',
   EXPIRE: 'Expiration automatique',
   COLLECT: 'Dépôt par la collecte',
+  IMPORT: 'Import d’une liste d’offres',
   ADD_DOCUMENT: 'Ajout d’un PDF',
   REMOVE_DOCUMENT: 'Retrait d’un PDF',
   TRANSLATE: 'Traduction enregistrée, à relire',

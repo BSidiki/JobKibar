@@ -1,0 +1,119 @@
+import { registerLocaleData } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import localeFr from '@angular/common/locales/fr';
+import { LOCALE_ID, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { NoticeCounts } from '../core/notices';
+import { ImportPage } from './import-page';
+
+registerLocaleData(localeFr);
+
+const IMPORT = '/api/v1/admin/collection/notices';
+const list = (names: { code: string; nameFr: string }[]) => ({
+  content: names.map((name) => ({ ...name, id: name.code, nameEn: name.nameFr, active: true })),
+});
+
+describe('Import d’une liste d’offres', () => {
+  let backend: HttpTestingController;
+  let fixture: ComponentFixture<ImportPage>;
+  const refresh = vi.fn();
+
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+  };
+  const root = () => fixture.nativeElement as HTMLElement;
+  const submit = () => root().querySelector<HTMLButtonElement>('section .button.primary')!;
+  const write = async (text: string) => {
+    const field = root().querySelector('textarea')!;
+    field.value = text;
+    field.dispatchEvent(new Event('input'));
+    await settle();
+  };
+
+  beforeEach(async () => {
+    refresh.mockClear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: LOCALE_ID, useValue: 'fr' },
+        { provide: NoticeCounts, useValue: { refresh, byStatus: signal(null) } },
+      ],
+    });
+    backend = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(ImportPage);
+    fixture.detectChanges();
+    await settle();
+    backend
+      .expectOne((r) => r.url === '/api/v1/admin/countries')
+      .flush(list([{ code: 'BF', nameFr: 'Burkina Faso' }]));
+    backend
+      .expectOne((r) => r.url === '/api/v1/admin/categories')
+      .flush(list([{ code: 'SANTE_SOCIAL', nameFr: 'Santé et action sociale' }]));
+    await settle();
+  });
+
+  afterEach(() => backend.verify());
+
+  it('crée un brouillon par offre retenue, malgré un refus, sans renvoyer ce qui est enregistré', async () => {
+    await write(
+      ['1', '2', '3', '4']
+        .map(
+          (n) =>
+            `Titre : <b>Offre ${n}</b>\nPays : Burkina Faso\nAvis d'origine : https://a.test/${n}`,
+        )
+        .join('\n\n') + '\n\nTitre : Sans lien\nPays : Burkina Faso',
+    );
+    // Le texte collé n'est jamais interprété.
+    expect(root().querySelector('.choice strong')?.textContent).toBe('<b>Offre 1</b>');
+    const boxes = root().querySelectorAll<HTMLInputElement>('.choice input');
+    expect(boxes[4].disabled).toBe(true);
+    boxes[3].click();
+    await settle();
+    expect(submit().textContent).toContain('Créer 3 brouillons');
+
+    submit().click();
+    const first = backend.expectOne(IMPORT);
+    expect(first.request.body).toMatchObject({
+      sourceUrl: 'https://a.test/1',
+      countryCode: 'BF',
+      type: null,
+    });
+    first.flush({ outcome: 'CREATED', noticeId: 'n1', title: 'Offre 1' });
+    await settle();
+    backend.expectOne(IMPORT).flush(
+      {
+        code: 'VALIDATION',
+        detail: 'Invalide',
+        errors: [{ field: 'title', message: 'Titre refusé.' }],
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await settle();
+    backend.expectOne(IMPORT).flush({ outcome: 'ALREADY_KNOWN', noticeId: 'n3', title: 'Connue' });
+    await settle();
+
+    expect(root().querySelector('[role=status]')?.textContent).toContain('1 brouillon créé');
+    expect(root().querySelector('[role=status]')?.textContent).toContain('1 déjà connu.');
+    expect(root().querySelector('a[href="/avis/n1/modifier"]')).not.toBeNull();
+    expect(root().querySelector('a[href="/avis/n3"]')?.textContent).toContain('Connue');
+    expect(root().querySelector('.offers [role=alert]')?.textContent).toContain('Titre refusé.');
+    expect(refresh).toHaveBeenCalledOnce();
+
+    submit().click();
+    const retry = backend.expectOne(IMPORT);
+    expect(retry.request.body.sourceUrl).toBe('https://a.test/2');
+    retry.flush({ outcome: 'CREATED', noticeId: 'n2', title: 'Offre 2' });
+    await settle();
+    expect(submit().disabled).toBe(true);
+  });
+
+  it('signale une liste illisible', async () => {
+    await write('Bonjour, voici les offres.');
+    expect(root().querySelector('.alert.warning')?.textContent).toContain('Aucune offre reconnue');
+  });
+});

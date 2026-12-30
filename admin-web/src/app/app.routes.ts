@@ -89,6 +89,12 @@ export const routes: Routes = [
         loadComponent: () => import('./collection/collection-page').then((m) => m.CollectionPage),
       },
       {
+        path: 'collecte/import',
+        title: 'Importer une liste d’offres',
+        canActivate: [canManageNotices],
+        loadComponent: () => import('./collection/import-page').then((m) => m.ImportPage),
+      },
+      {
         path: 'collecte/avis',
         title: 'Avis détectés',
         canActivate: [canManageNotices],
