@@ -1,12 +1,6 @@
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 0.9rem;
-  margin-bottom: 1.25rem;
-}
 .split {
   display: grid;
-  grid-template-columns: 30rem minmax(0, 1fr);
+  grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
   align-items: start;
   gap: 1rem;
 }

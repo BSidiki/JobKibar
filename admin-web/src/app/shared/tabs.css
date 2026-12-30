@@ -22,3 +22,13 @@
   color: #fff;
   background: var(--primary);
 }
+/* Sur un téléphone, tous les choix restent visibles. */
+@media (max-width: 40rem) {
+  .tabs {
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .tabs a {
+    padding-inline: 0.85rem;
+  }
+}

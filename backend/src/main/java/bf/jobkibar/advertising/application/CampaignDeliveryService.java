@@ -50,20 +50,21 @@ public class CampaignDeliveryService {
     @Transactional(readOnly = true)
     public CampaignSelection select(Placement placement, Set<String> countries) {
         if (!settings.current().isAdvertisingEnabled()) {
-            return new CampaignSelection(List.of());
+            return CampaignSelection.NONE;
         }
         LocalDate today = LocalDate.now(clock);
         List<Campaign> running = new ArrayList<>(countries == null || countries.isEmpty()
                 ? campaigns.findRunning(placement, today)
                 : campaigns.findRunning(placement, countries, today));
         Collections.shuffle(running);
-        return new CampaignSelection(running.stream().limit(MAX_SELECTED).map(PublicCampaign::of).toList());
+        return new CampaignSelection(running.stream().limit(MAX_SELECTED).map(PublicCampaign::of).toList(),
+                true);
     }
 
     /** Aucune publicité pour un abonné Premium : le serveur en décide, pas l'application. */
     @Transactional(readOnly = true)
     public CampaignSelection selectFor(UUID candidateId, Placement placement, Set<String> countries) {
-        return premium.isPremium(candidateId) ? new CampaignSelection(List.of()) : select(placement, countries);
+        return premium.isPremium(candidateId) ? CampaignSelection.NONE : select(placement, countries);
     }
 
     @Transactional

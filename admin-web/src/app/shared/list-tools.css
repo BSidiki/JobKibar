@@ -1,10 +1,4 @@
 /* Chiffres et filtres au-dessus d'une liste. */
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 0.9rem;
-  margin-bottom: 1.1rem;
-}
 .filters {
   display: grid;
   grid-template-columns: minmax(16rem, 1.6fr) repeat(auto-fit, minmax(11rem, 1fr));

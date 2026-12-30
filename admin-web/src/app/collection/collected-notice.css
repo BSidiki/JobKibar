@@ -1,5 +1,7 @@
+/* Les deux colonnes dépendent de la place laissée par la liste, pas de la largeur de l'écran. */
 :host {
   display: block;
+  container-type: inline-size;
   min-width: 0;
   scroll-margin-top: 5rem;
 }
@@ -73,7 +75,7 @@ h3 app-icon {
 }
 dl {
   display: grid;
-  grid-template-columns: minmax(8.5rem, auto) minmax(0, 1fr);
+  grid-template-columns: 9.5rem minmax(0, 1fr);
   margin: -0.75rem -0.9rem 0;
   font-size: 0.875rem;
 }
@@ -161,9 +163,16 @@ li p {
   margin: 0;
   font-size: 0.875rem;
 }
-@media (max-width: 60rem) {
+@container (max-width: 42rem) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .tabs button {
+    padding-inline: 0.55rem;
+    font-size: 0.8125rem;
+  }
+  .tabs app-icon {
+    display: none;
   }
 }
 /* Sous la liste, garde sa place pendant le chargement d'un autre avis. */

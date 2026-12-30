@@ -68,12 +68,12 @@ describe('Lecture d’une liste d’offres', () => {
       comment: [
         "Date limite : 12 janvier 2027 selon ReliefWeb. L'offre peut fermer plus tôt.",
         'Type : CDD de 6 mois, renouvelable',
-        'Catégorie : administration, finances, ressources humaines',
+        'Domaine : administration, finances, ressources humaines',
         'Sources : ALIMA, ReliefWeb (https://reliefweb.test/job/2)',
       ].join('\n'),
     });
     expect(offers[1].warnings).toEqual([
-      'Catégorie à renseigner : la liste dit « administration, finances, ressources humaines ».',
+      'Domaine à renseigner : la liste dit « administration, finances, ressources humaines ».',
     ]);
   });
 
@@ -83,7 +83,19 @@ describe('Lecture d’une liste d’offres', () => {
     expect(offer.request.countryCode).toBeNull();
     expect(offer.request.comment).toContain('Pays : Burkina Faso, Mali et Niger');
     expect(offer.warnings.join(' ')).toContain('Pays à renseigner');
-    expect(offer.warnings.join(' ')).toContain('description, catégorie, date de publication');
+    expect(offer.warnings.join(' ')).toContain('description, domaine, date de publication');
+  });
+
+  it('reconnaît un domaine abrégé s’il n’en désigne qu’un, et demande de le vérifier', () => {
+    const offer = (domain: string) =>
+      read(`Titre : Médecin\nDomaine : ${domain}\nAvis d'origine : https://a.test/1`)[0];
+    const short = offer('Santé');
+    expect(short.request.categoryCode).toBe('SANTE_SOCIAL');
+    expect(short.request.comment).toContain('Domaine : Santé');
+    expect(short.warnings).toContain('Domaine à vérifier : la liste dit « Santé ».');
+    expect(offer('Santé et action sociale').warnings.join(' ')).not.toContain('Domaine à');
+    expect(offer('Et').request.categoryCode).toBeNull();
+    expect(offer('Santé animale').request.categoryCode).toBeNull();
   });
 
   it('lit le format conseillé, plusieurs paragraphes compris', () => {

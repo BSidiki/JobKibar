@@ -94,7 +94,8 @@ un brouillon par offre retenue.
 
 - La lecture se fait dans le navigateur. Une offre commence par un titre Markdown (`## 1. ...`) ou une ligne `Titre : ...`,
   suivi de lignes `Libellé : valeur`. La page propose une consigne à copier, qui donne le format le plus sûr.
-- Une information douteuse reste vide : deux dates, deux types, plusieurs pays, domaine qui n'est pas une catégorie. Le texte
+- Une information douteuse reste vide : deux dates, deux types, plusieurs pays, domaine qui n'est pas une catégorie. Un domaine
+  abrégé qui n'en désigne qu'une seule (« Santé » pour « Santé et action sociale ») est repris, avec la mention « à vérifier ». Le texte
   d'origine et les sources citées sont gardés dans l'historique de l'avis, 1 000 caractères au plus.
 - Le lien vers l'avis d'origine est obligatoire : il sert à reconnaître une offre déjà enregistrée. Une offre close est refusée.
 - L'administrateur choisit ce qu'il importe : la source n'a pas à être ouverte à la collecte assistée. Les conditions d'utilisation du site restent

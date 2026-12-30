@@ -128,7 +128,8 @@ class CampaignIT extends IntegrationTest {
         entityManager.flush();
         makePremium(email);
         call(get(CANDIDATE).param("placement", "LISTE"), candidate)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.campaigns", empty()));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.campaigns", empty()))
+                .andExpect(jsonPath("$.networkAds").value(false));
 
         assertUnauthenticated(mvc.perform(get(CANDIDATE).param("placement", "LISTE")));
         call(get(CANDIDATE).param("placement", "LISTE"), bearer).andExpect(status().isForbidden());

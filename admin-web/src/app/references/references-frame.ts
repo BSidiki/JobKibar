@@ -67,12 +67,6 @@ import { StatCard } from '../shared/stat-card';
       color: var(--primary);
       border-color: var(--primary);
     }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-      gap: 0.9rem;
-      margin-bottom: 1.1rem;
-    }
   `,
 })
 export class ReferencesFrame {

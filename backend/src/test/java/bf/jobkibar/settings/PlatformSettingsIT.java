@@ -71,9 +71,11 @@ class PlatformSettingsIT extends IntegrationTest {
                 insert into campaign_country (campaign_id, country_id)
                 select sold.id, country.id from sold, country where country.code = 'BF'
                 """);
-        mvc.perform(get(CAMPAIGNS)).andExpect(jsonPath("$.campaigns", hasSize(1)));
+        mvc.perform(get(CAMPAIGNS)).andExpect(jsonPath("$.campaigns", hasSize(1)))
+                .andExpect(jsonPath("$.networkAds").value(true));
         save(settings.current().getVersion(), false, true, true).andExpect(status().isOk());
-        mvc.perform(get(CAMPAIGNS)).andExpect(status().isOk()).andExpect(jsonPath("$.campaigns", hasSize(0)));
+        mvc.perform(get(CAMPAIGNS)).andExpect(status().isOk()).andExpect(jsonPath("$.campaigns", hasSize(0)))
+                .andExpect(jsonPath("$.networkAds").value(false));
     }
 
     @Test

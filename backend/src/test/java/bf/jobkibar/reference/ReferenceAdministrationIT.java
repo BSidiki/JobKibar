@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import bf.jobkibar.common.security.Roles;
 import bf.jobkibar.support.IntegrationTest;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -90,6 +91,19 @@ class ReferenceAdministrationIT extends IntegrationTest {
         send(put(ORGANIZATIONS + "/" + id), organization("Office_National de l'Eau", "O.N.E.A.", burkina))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.acronym").value("O.N.E.A."));
+    }
+
+    @Test
+    @DisplayName("La recherche ignore les accents, dans la demande comme dans les noms")
+    void searchesWithoutAccents() throws Exception {
+        String id = read(send(post(ORGANIZATIONS), organization("Ministère de la Santé", null, burkina)), "$.id");
+        send(post(ORGANIZATIONS), organization("Ministère du Plan", null, burkina)).andExpect(status().isCreated());
+        String source = read(send(post(SOURCES), source("https://exemple.test/sante", burkina, id)
+                .replace("Site officiel", "Portail Santé")), "$.id");
+        for (String text : List.of("sante", "SANTÉ", "ministere de la sànte")) {
+            call(get(ORGANIZATIONS).param("q", text)).andExpect(jsonPath("$.content[*].id", contains(id)));
+        }
+        call(get(SOURCES).param("q", "sante")).andExpect(jsonPath("$.content[*].id", contains(source)));
     }
 
     @Test

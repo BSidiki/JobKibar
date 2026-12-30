@@ -17,6 +17,7 @@ import { TYPE_LABELS } from '../notices/labels';
 import { Icon } from '../shared/icon';
 import { withoutEmpty } from '../shared/list-params';
 import { PageHeader } from '../shared/page-header';
+import { ImportedList } from './imported-list';
 import { ListedOffer, formatInstructions, markdownFromHtml, readOfferList } from './offer-list';
 
 /** Colle une liste d'offres, montre ce qui en est compris, puis crée un brouillon par offre retenue. */
@@ -32,12 +33,13 @@ export class ImportPage {
   protected readonly references = inject(References);
   protected readonly typeLabels = TYPE_LABELS;
 
-  protected readonly text = signal('');
+  private readonly list = inject(ImportedList);
+  protected readonly text = this.list.text;
+  protected readonly excluded = this.list.excluded;
+  protected readonly results = this.list.results;
   protected readonly sending = signal(false);
   protected readonly copied = signal(false);
-  /** Offres écartées, résultats et erreurs, retrouvés par l'adresse de l'avis d'origine. */
-  protected readonly excluded = signal<ReadonlySet<string>>(new Set());
-  protected readonly results = signal<ReadonlyMap<string, OfferImportResult>>(new Map());
+  /** Refus de l'API, par adresse de l'avis d'origine. */
   protected readonly errors = signal<ReadonlyMap<string, string>>(new Map());
 
   /** Fiches trouvées, par organisme, pays et adresse : la même offre n'est cherchée qu'une fois. */
@@ -170,6 +172,11 @@ export class ImportPage {
       field.setRangeText(markdown, field.selectionStart, field.selectionEnd, 'end');
       this.text.set(field.value);
     }
+  }
+
+  protected clear(): void {
+    this.list.clear();
+    this.errors.set(new Map());
   }
 
   protected toggle({ request }: ListedOffer): void {

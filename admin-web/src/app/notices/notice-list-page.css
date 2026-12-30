@@ -26,7 +26,7 @@
   font-variant-numeric: tabular-nums;
 }
 .title {
-  width: 34%;
+  width: 36%;
 }
 .title .collected {
   display: inline-block;
@@ -38,6 +38,7 @@
   border-radius: 99px;
 }
 .organization {
+  min-width: 12rem;
   overflow-wrap: anywhere;
 }
 .country {
@@ -53,6 +54,9 @@
   margin-left: 0.35rem;
 }
 @media (max-width: 48rem) {
+  .organization {
+    min-width: 0;
+  }
   .rank {
     display: none;
   }

@@ -62,9 +62,9 @@
     </select>
   </div>
   <div class="field">
-    <label for="category">Catégorie</label>
+    <label for="category">Domaine</label>
     <select id="category" #categoryField (change)="filter({ category: categoryField.value })">
-      <option value="">Toutes</option>
+      <option value="">Tous</option>
       @for (item of references.categories(); track item.id) {
         <option [value]="item.code" [selected]="item.code === category()">{{ item.nameFr }}</option>
       }
