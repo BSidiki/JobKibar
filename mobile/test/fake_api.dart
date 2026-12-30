@@ -93,6 +93,9 @@ class FakeApi {
   /// Publicités en cours, par emplacement, telles que le serveur les renvoie.
   final Map<String, List<Map<String, Object?>>> campaigns = {};
 
+  /// Consigne du serveur sur la régie extérieure ; `null` : champ absent, comme sur un serveur plus ancien.
+  bool? networkAds;
+
   /// Affichages et clics reçus, par exemple `ad-1/views`.
   final List<String> campaignEvents = [];
 
@@ -312,6 +315,7 @@ class FakeApi {
 
   http.Response _campaigns(Uri uri) => _json({
     'campaigns': campaigns[uri.queryParameters['placement']] ?? const [],
+    'networkAds': ?networkAds,
   });
 
   static Map<String, Object?> campaign(

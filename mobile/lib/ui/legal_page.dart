@@ -59,7 +59,7 @@ class _LegalPageState extends State<LegalPage> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: JobKibarColors.adLight,
+                  color: context.jk.notice,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(l10n.legalDraft, style: theme.textTheme.bodyMedium),

@@ -327,11 +327,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
             padding: const EdgeInsets.all(16),
             child: OutlinedButton.icon(
               onPressed: _follow,
-              icon: const JkIcon(
-                JkIcons.plus,
-                size: 22,
-                color: JobKibarColors.primary,
-              ),
+              icon: JkIcon(JkIcons.plus, size: 22, color: context.jk.primary),
               label: Text(l10n.organizationFollow),
             ),
           ),
@@ -381,7 +377,7 @@ class _OrganizationTile extends StatelessWidget {
                       sectorLabel(l10n, sector),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontSize: 14.5,
-                        color: JobKibarColors.text,
+                        color: context.jk.text,
                       ),
                     ),
                   ],

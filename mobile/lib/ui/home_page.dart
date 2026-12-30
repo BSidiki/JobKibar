@@ -27,6 +27,7 @@ const _campaignAfter = 1;
 class HomePage extends StatelessWidget {
   const HomePage({
     super.key,
+    required this.scroll,
     required this.account,
     required this.recent,
     required this.campaigns,
@@ -41,6 +42,7 @@ class HomePage extends StatelessWidget {
     required this.onRefresh,
   });
 
+  final ScrollController scroll;
   final AccountController account;
 
   /// Offres récentes, sans aucun critère.
@@ -62,6 +64,7 @@ class HomePage extends StatelessWidget {
       onRefresh: onRefresh,
       edgeOffset: MediaQuery.paddingOf(context).top,
       child: ListView(
+        controller: scroll,
         padding: EdgeInsets.zero,
         physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -134,7 +137,7 @@ class HomePage extends StatelessWidget {
             const SizedBox(height: 12),
             const Divider(indent: 20, endIndent: 20),
           ] else if (index == _campaignAfter &&
-              campaigns.loaded &&
+              campaigns.networkOpen &&
               networkAds.isOpen(0)) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
@@ -186,7 +189,7 @@ class _Greeting extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontSize: 23,
-                        color: JobKibarColors.primary,
+                        color: context.jk.primary,
                       ),
                     ),
                   ],
@@ -214,7 +217,7 @@ class _Greeting extends StatelessWidget {
                         color: const Color(0xFFE80C14),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: JobKibarColors.white,
+                          color: context.jk.surface,
                           width: 1.5,
                         ),
                       ),
@@ -264,18 +267,18 @@ class _SearchFieldState extends State<_SearchField> {
       onSubmitted: (_) => _submit(),
       decoration: InputDecoration(
         hintText: l10n.searchHint,
-        hintStyle: const TextStyle(color: JobKibarColors.placeholder),
+        hintStyle: TextStyle(color: context.jk.placeholder),
         hintMaxLines: 1,
         counterText: '',
         contentPadding: const EdgeInsets.symmetric(vertical: 15),
         prefixIcon: IconButton(
           tooltip: l10n.searchAction,
           onPressed: _submit,
-          icon: const JkIcon(
+          icon: JkIcon(
             JkIcons.search,
             size: 26,
             strokeWidth: 2.2,
-            color: JobKibarColors.ink,
+            color: context.jk.ink,
           ),
         ),
       ),
@@ -405,7 +408,7 @@ class _PremiumBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = jobKibarTheme();
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
       child: Material(
@@ -517,8 +520,8 @@ class _CampaignPagerState extends State<_CampaignPager> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: index == _page
-                            ? JobKibarColors.primary
-                            : const Color(0xFFB4BABF),
+                            ? context.jk.primary
+                            : context.jk.border,
                       ),
                     ),
                 ],

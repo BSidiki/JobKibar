@@ -178,7 +178,7 @@ class _PresentationPage extends StatelessWidget {
                             style: theme.textTheme.bodyLarge?.copyWith(
                               fontSize: 18,
                               height: 1.6,
-                              color: JobKibarColors.text,
+                              color: context.jk.text,
                             ),
                           ),
                         ),
@@ -247,9 +247,7 @@ class _Dots extends StatelessWidget {
             height: 11,
             margin: const EdgeInsets.symmetric(horizontal: 9),
             decoration: BoxDecoration(
-              color: index == page
-                  ? JobKibarColors.primary
-                  : JobKibarColors.border,
+              color: index == page ? context.jk.primary : context.jk.border,
               shape: BoxShape.circle,
             ),
           ),

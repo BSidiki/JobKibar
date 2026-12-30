@@ -35,11 +35,11 @@ class MessageView extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(18),
-              decoration: const BoxDecoration(
-                color: JobKibarColors.primarySoft,
+              decoration: BoxDecoration(
+                color: context.jk.primarySoft,
                 shape: BoxShape.circle,
               ),
-              child: JkIcon(icon, size: 34, color: JobKibarColors.primary),
+              child: JkIcon(icon, size: 34, color: context.jk.primary),
             ),
             const SizedBox(height: 20),
             if (title case final title?) ...[

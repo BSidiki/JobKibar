@@ -20,6 +20,11 @@ class CampaignFeed extends ChangeNotifier {
   /// Vrai une fois la réponse du serveur connue : la régie extérieure n'occupe que les places qu'elle laisse libres.
   bool loaded = false;
 
+  bool _networkAds = true;
+
+  /// Vrai si la régie extérieure peut prendre les places libres.
+  bool get networkOpen => loaded && _networkAds;
+
   bool _signedIn;
   Set<String>? _countries;
   int _request = 0;
@@ -34,14 +39,18 @@ class CampaignFeed extends ChangeNotifier {
     _countries = countries;
     final request = ++_request;
     List<Campaign> next;
+    var networkAds = _networkAds;
     try {
-      next = await _account.campaigns(_placement, countries);
+      final offer = await _account.campaigns(_placement, countries);
+      next = offer.campaigns;
+      networkAds = offer.networkAds;
     } on ApiException {
+      // Sans réponse, la dernière consigne connue vaut toujours.
       next = const [];
     }
     if (request != _request || _disposed) return;
     _seen.clear();
-    _show(next, loaded: true);
+    _show(next, loaded: true, networkAds: networkAds);
   }
 
   /// `null` si l'image n'a pas pu être chargée : le texte suffit.
@@ -77,12 +86,22 @@ class CampaignFeed extends ChangeNotifier {
     _signedIn = _account.signedIn;
     final countries = _countries;
     if (countries == null) return;
-    _show(const [], loaded: false);
+    _show(const [], loaded: false, networkAds: _networkAds);
     load(countries);
   }
 
-  void _show(List<Campaign> next, {required bool loaded}) {
-    if (campaigns.isEmpty && next.isEmpty && loaded == this.loaded) return;
+  void _show(
+    List<Campaign> next, {
+    required bool loaded,
+    required bool networkAds,
+  }) {
+    if (campaigns.isEmpty &&
+        next.isEmpty &&
+        loaded == this.loaded &&
+        networkAds == _networkAds) {
+      return;
+    }
+    _networkAds = networkAds;
     campaigns = next;
     this.loaded = loaded;
     notifyListeners();

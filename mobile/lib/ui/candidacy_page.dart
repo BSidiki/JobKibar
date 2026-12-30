@@ -117,7 +117,7 @@ class _CandidacyPageState extends State<CandidacyPage> {
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: JobKibarColors.red),
+            style: TextButton.styleFrom(foregroundColor: context.jk.red),
             child: Text(l10n.candidacyRemoveConfirm),
           ),
         ],
@@ -228,11 +228,7 @@ class _CandidacyPageState extends State<CandidacyPage> {
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: _pickDate,
-            icon: const JkIcon(
-              JkIcons.calendar,
-              size: 22,
-              color: JobKibarColors.primary,
-            ),
+            icon: JkIcon(JkIcons.calendar, size: 22, color: context.jk.primary),
             label: Text(switch (_status) {
               CandidacyStatus.toSend || CandidacyStatus.sent =>
                 l10n.candidacySentOn(formatDate(l10n, _date)),
@@ -271,7 +267,7 @@ class _CandidacyPageState extends State<CandidacyPage> {
           const SizedBox(height: 8),
           TextButton(
             onPressed: _sending ? null : _remove,
-            style: TextButton.styleFrom(foregroundColor: JobKibarColors.red),
+            style: TextButton.styleFrom(foregroundColor: context.jk.red),
             child: Text(l10n.candidacyRemove),
           ),
         ],
@@ -302,12 +298,12 @@ class _StatusOption extends StatelessWidget {
       checked: selected,
       enabled: onTap != null,
       child: Material(
-        color: selected ? JobKibarColors.selected : JobKibarColors.white,
+        color: selected ? context.jk.selected : context.jk.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: selected ? JobKibarColors.gold : JobKibarColors.line,
+            color: selected ? JobKibarColors.gold : context.jk.line,
             width: 1.5,
           ),
         ),
@@ -322,19 +318,17 @@ class _StatusOption extends StatelessWidget {
                   height: 24,
                   padding: const EdgeInsets.all(3.5),
                   decoration: BoxDecoration(
-                    color: JobKibarColors.white,
+                    color: context.jk.surface,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: selected
-                          ? JobKibarColors.primary
-                          : JobKibarColors.muted,
+                      color: selected ? context.jk.primary : context.jk.muted,
                       width: 2,
                     ),
                   ),
                   child: selected
-                      ? const DecoratedBox(
+                      ? DecoratedBox(
                           decoration: BoxDecoration(
-                            color: JobKibarColors.primary,
+                            color: context.jk.primary,
                             shape: BoxShape.circle,
                           ),
                         )
@@ -348,7 +342,7 @@ class _StatusOption extends StatelessWidget {
                       fontFamily: 'Poppins',
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                       fontSize: 15,
-                      color: JobKibarColors.ink,
+                      color: context.jk.ink,
                     ),
                   ),
                 ),

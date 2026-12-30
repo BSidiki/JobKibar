@@ -199,7 +199,7 @@ class _SearchesPageState extends State<SearchesPage> {
 
   Widget _buildVerification(AppLocalizations l10n) => Card.filled(
     margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-    color: JobKibarColors.primarySoft,
+    color: context.jk.primarySoft,
     child: Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(
@@ -225,9 +225,9 @@ class _SearchesPageState extends State<SearchesPage> {
     return Card.outlined(
       key: ValueKey(search.id),
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(14)),
-        side: BorderSide(color: JobKibarColors.border),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(14)),
+        side: BorderSide(color: context.jk.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

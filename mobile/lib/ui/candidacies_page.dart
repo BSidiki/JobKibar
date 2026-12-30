@@ -48,10 +48,23 @@ class _CandidaciesPageState extends State<CandidaciesPage> {
       if (mounted) setState(() => _candidacies = loaded);
     } on ApiException catch (error) {
       if (!mounted) return;
-      setState(() {
-        _candidacies = null;
-        _failure = error.failure;
-      });
+      // Une liste déjà affichée reste lisible hors ligne.
+      if (_candidacies != null && widget.account.signedIn) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                failureText(AppLocalizations.of(context), error.failure),
+              ),
+            ),
+          );
+      } else {
+        setState(() {
+          _candidacies = null;
+          _failure = error.failure;
+        });
+      }
     }
   }
 
@@ -189,7 +202,7 @@ class _CandidacyCard extends StatelessWidget {
                     Text(
                       candidacy.organizationName,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: JobKibarColors.text,
+                        color: context.jk.text,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -227,7 +240,7 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (background, foreground) = switch (status) {
-      CandidacyStatus.toSend => (JobKibarColors.chip, JobKibarColors.ink),
+      CandidacyStatus.toSend => (context.jk.chip, context.jk.ink),
       CandidacyStatus.sent => (JobKibarColors.contest, JobKibarColors.white),
       CandidacyStatus.interview => (JobKibarColors.gold, JobKibarColors.ink),
       CandidacyStatus.accepted => (

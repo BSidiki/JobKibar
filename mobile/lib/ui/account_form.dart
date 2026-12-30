@@ -198,15 +198,15 @@ class LinkButton extends StatelessWidget {
   Widget build(BuildContext context) => TextButton(
     onPressed: onPressed,
     style: TextButton.styleFrom(
-      foregroundColor: JobKibarColors.link,
+      foregroundColor: context.jk.link,
       minimumSize: const Size(48, 48),
       padding: const EdgeInsets.symmetric(horizontal: 6),
-      textStyle: const TextStyle(
+      textStyle: TextStyle(
         fontFamily: 'Poppins',
         fontWeight: FontWeight.w500,
         fontSize: 14.5,
         decoration: TextDecoration.underline,
-        decorationColor: JobKibarColors.link,
+        decorationColor: context.jk.link,
       ),
     ),
     child: Text(label, textAlign: TextAlign.center),
@@ -220,7 +220,10 @@ Widget _fieldIcon(JkIconData icon) => Padding(
   child: Align(
     widthFactor: 1,
     heightFactor: 1,
-    child: JkIcon(icon, size: 26, strokeWidth: 1.8, color: JobKibarColors.ink),
+    child: Builder(
+      builder: (context) =>
+          JkIcon(icon, size: 26, strokeWidth: 1.8, color: context.jk.ink),
+    ),
   ),
 );
 

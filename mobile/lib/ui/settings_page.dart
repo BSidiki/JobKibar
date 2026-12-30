@@ -22,6 +22,8 @@ class SettingsPage extends StatelessWidget {
     required this.references,
     required this.countries,
     required this.onCountries,
+    required this.theme,
+    required this.onTheme,
     required this.onToggleLanguage,
     required this.onPreferences,
     required this.serverAddress,
@@ -37,6 +39,8 @@ class SettingsPage extends StatelessWidget {
   /// Codes des pays proposés d'abord ; aucun code : tous les pays.
   final ValueNotifier<Set<String>> countries;
   final ValueChanged<Set<String>> onCountries;
+  final ValueNotifier<ThemeMode> theme;
+  final ValueChanged<ThemeMode> onTheme;
   final VoidCallback onToggleLanguage;
   final VoidCallback onPreferences;
   final String serverAddress;
@@ -46,6 +50,16 @@ class SettingsPage extends StatelessWidget {
 
   Future<void> _chooseCountries(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    // Page ouverte sans réseau : la liste des pays manque encore.
+    await references.loadReferences();
+    if (!context.mounted) return;
+    if (references.countries.isEmpty) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.countriesFailed)));
+      return;
+    }
     final picked = await chooseMany(
       context,
       title: l10n.settingCountries,
@@ -61,6 +75,31 @@ class SettingsPage extends StatelessWidget {
     onCountries(picked.length == references.countries.length ? {} : picked);
   }
 
+  static String _themeLabel(AppLocalizations l10n, ThemeMode theme) =>
+      switch (theme) {
+        ThemeMode.light => l10n.settingThemeLight,
+        ThemeMode.dark => l10n.settingThemeDark,
+        ThemeMode.system => l10n.settingThemeSystem,
+      };
+
+  Future<void> _chooseTheme(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await chooseOne(
+      context,
+      title: l10n.settingTheme,
+      choices: [
+        for (final theme in const [
+          ThemeMode.light,
+          ThemeMode.dark,
+          ThemeMode.system,
+        ])
+          (theme, _themeLabel(l10n, theme)),
+      ],
+      selected: theme.value,
+    );
+    if (picked != null) onTheme(picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -73,7 +112,13 @@ class SettingsPage extends StatelessWidget {
         ),
       ),
       body: ListenableBuilder(
-        listenable: Listenable.merge([account, ads, references, countries]),
+        listenable: Listenable.merge([
+          account,
+          ads,
+          references,
+          countries,
+          theme,
+        ]),
         builder: (context, _) => ListView(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           children: [
@@ -92,15 +137,13 @@ class SettingsPage extends StatelessWidget {
                   ? null
                   : (countries.value.toList()..sort()).join(', '),
               chevron: true,
-              onTap: references.countries.isEmpty
-                  ? null
-                  : () => _chooseCountries(context),
+              onTap: () => _chooseCountries(context),
             ),
-            // Un seul thème existe : la ligne informe, sans rien ouvrir.
             SettingLine(
               icon: JkIcons.sun,
               title: l10n.settingTheme,
-              value: l10n.settingThemeLight,
+              value: _themeLabel(l10n, theme.value),
+              onTap: () => _chooseTheme(context),
             ),
             if (account.signedIn)
               SettingLine(
@@ -155,17 +198,13 @@ class SettingsPage extends StatelessWidget {
                     Navigator.of(context).pop();
                   },
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFE3E3),
-                    foregroundColor: JobKibarColors.red,
+                    backgroundColor: context.jk.redSoft,
+                    foregroundColor: context.jk.red,
                     shape: const RoundedRectangleBorder(
                       borderRadius: BorderRadius.all(Radius.circular(14)),
                     ),
                   ),
-                  icon: const JkIcon(
-                    JkIcons.logout,
-                    size: 24,
-                    color: JobKibarColors.red,
-                  ),
+                  icon: JkIcon(JkIcons.logout, size: 24, color: context.jk.red),
                   label: Text(l10n.signOut),
                 ),
               ),
@@ -188,7 +227,7 @@ class SettingLine extends StatelessWidget {
     this.trailing,
     this.chevron = false,
     this.filled = false,
-    this.color = JobKibarColors.ink,
+    this.color,
     this.onTap,
   });
 
@@ -202,7 +241,9 @@ class SettingLine extends StatelessWidget {
   final Widget? trailing;
   final bool chevron;
   final bool filled;
-  final Color color;
+
+  /// `null` : celle du texte.
+  final Color? color;
 
   /// `null` : la ligne informe seulement.
   final VoidCallback? onTap;
@@ -211,8 +252,8 @@ class SettingLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: JobKibarColors.line)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.jk.line)),
       ),
       child: Semantics(
         hint: hint,

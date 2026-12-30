@@ -146,7 +146,7 @@ class ApiClient {
   }
 
   /// Publicités à montrer. Avec un compte, le serveur n'en renvoie aucune à un abonné Premium.
-  Future<List<Campaign>> campaigns(
+  Future<CampaignOffer> campaigns(
     Placement placement,
     Set<String> countries, {
     String? token,
@@ -160,10 +160,7 @@ class ApiClient {
         if (countries.isNotEmpty) 'country': [...countries],
       },
     ),
-    (json) => [
-      for (final item in json['campaigns'] as List)
-        Campaign.fromJson(item as Json),
-    ],
+    CampaignOffer.fromJson,
   );
 
   Future<Uint8List> campaignImage(String campaignId, String imageId) async {

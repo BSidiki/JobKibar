@@ -91,7 +91,7 @@ class AccountPage extends StatelessWidget {
     if (!account.emailVerified)
       SettingLine(
         icon: JkIcons.mail,
-        color: JobKibarColors.primary,
+        color: context.jk.primary,
         title: l10n.emailVerify,
         chevron: true,
         onTap: () => _openAndConfirm(
@@ -207,12 +207,12 @@ class _Identity extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     const size = 116.0;
-    const placeholder = Center(
+    final placeholder = Center(
       child: JkIcon(
         JkIcons.user,
         size: 64,
         filled: true,
-        color: JobKibarColors.muted,
+        color: context.jk.muted,
       ),
     );
     return Column(
@@ -230,8 +230,8 @@ class _Identity extends StatelessWidget {
                   width: size,
                   height: size,
                   clipBehavior: Clip.antiAlias,
-                  decoration: const BoxDecoration(
-                    color: JobKibarColors.chip,
+                  decoration: BoxDecoration(
+                    color: context.jk.chip,
                     shape: BoxShape.circle,
                   ),
                   child: ListenableBuilder(
@@ -256,7 +256,7 @@ class _Identity extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: JobKibarColors.primary,
                       shape: BoxShape.circle,
-                      border: Border.all(color: JobKibarColors.white, width: 2),
+                      border: Border.all(color: context.jk.surface, width: 2),
                     ),
                     child: const JkIcon(
                       JkIcons.camera,
@@ -299,9 +299,7 @@ class _Identity extends StatelessWidget {
         Text(
           account.emailVerified ? l10n.emailVerified : l10n.emailNotVerified,
           style: theme.textTheme.bodySmall?.copyWith(
-            color: account.emailVerified
-                ? JobKibarColors.verified
-                : JobKibarColors.red,
+            color: account.emailVerified ? context.jk.verified : context.jk.red,
           ),
         ),
       ],
@@ -377,7 +375,7 @@ class _DetailsPageState extends State<DetailsPage> {
               SettingLine(
                 icon: JkIcons.trash,
                 title: l10n.accountDelete,
-                color: JobKibarColors.red,
+                color: context.jk.red,
                 chevron: true,
                 onTap: _delete,
               ),

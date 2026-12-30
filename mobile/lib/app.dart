@@ -27,6 +27,8 @@ class JobKibarApp extends StatefulWidget {
     required this.deviceFiles,
     this.initialLanguage,
     this.onLanguageChanged,
+    this.initialTheme,
+    this.onThemeChanged,
     this.initialCountries = const {},
     this.onCountriesChanged,
     this.splashDuration = Duration.zero,
@@ -44,6 +46,10 @@ class JobKibarApp extends StatefulWidget {
   final DeviceFiles deviceFiles;
   final String? initialLanguage;
   final ValueChanged<String>? onLanguageChanged;
+
+  /// Nom d'un [ThemeMode] ; clair sans choix.
+  final String? initialTheme;
+  final ValueChanged<String>? onThemeChanged;
 
   /// Pays choisis dans les paramètres ; aucun : tous.
   final Set<String> initialCountries;
@@ -74,6 +80,10 @@ class _JobKibarAppState extends State<JobKibarApp> {
   late bool _splash = widget.splashDuration > Duration.zero;
   Timer? _splashEnd;
   AccountController? _account;
+  // Clair, comme les maquettes, tant que la personne ne choisit pas autre chose.
+  late final _theme = ValueNotifier(
+    ThemeMode.values.asNameMap()[widget.initialTheme] ?? ThemeMode.light,
+  );
   late final _files = PersonalFiles(widget.deviceFiles);
   late final _countries = ValueNotifier(widget.initialCountries);
 
@@ -99,6 +109,7 @@ class _JobKibarAppState extends State<JobKibarApp> {
     _account?.dispose();
     _files.dispose();
     _countries.dispose();
+    _theme.dispose();
     super.dispose();
   }
 
@@ -115,6 +126,11 @@ class _JobKibarAppState extends State<JobKibarApp> {
     widget.onLanguageChanged?.call(_language);
   }
 
+  void _changeTheme(ThemeMode theme) {
+    setState(() => _theme.value = theme);
+    widget.onThemeChanged?.call(theme.name);
+  }
+
   void _finishWelcome() {
     setState(() => _welcome = false);
     widget.onWelcomed?.call();
@@ -128,14 +144,20 @@ class _JobKibarAppState extends State<JobKibarApp> {
       title: 'JobKibar',
       debugShowCheckedModeBanner: false,
       theme: jobKibarTheme(),
+      darkTheme: jobKibarTheme(Brightness.dark),
+      themeMode: _theme.value,
       locale: Locale(_language),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       builder: (context, child) => AnnotatedRegion(
-        value: SystemUiOverlayStyle.dark.copyWith(
-          statusBarColor: Colors.transparent,
-          systemNavigationBarColor: JobKibarColors.white,
-        ),
+        value:
+            (Theme.of(context).brightness == Brightness.dark
+                    ? SystemUiOverlayStyle.light
+                    : SystemUiOverlayStyle.dark)
+                .copyWith(
+                  statusBarColor: Colors.transparent,
+                  systemNavigationBarColor: context.jk.surface,
+                ),
         child: child!,
       ),
       home: api == null || account == null
@@ -157,6 +179,8 @@ class _JobKibarAppState extends State<JobKibarApp> {
                           files: _files,
                           countries: _countries,
                           onCountries: _changeCountries,
+                          theme: _theme,
+                          onTheme: _changeTheme,
                           onServerChanged: widget.onServerChanged,
                           adNetwork: widget.adNetwork,
                         ),

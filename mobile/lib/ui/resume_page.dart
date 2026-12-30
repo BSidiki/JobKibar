@@ -42,7 +42,7 @@ class ResumePage extends StatelessWidget {
                 file.content,
                 sourceName: '${file.name} ${identityHashCode(file.content)}',
                 params: PdfViewerParams(
-                  backgroundColor: JobKibarColors.chip,
+                  backgroundColor: context.jk.chip,
                   errorBannerBuilder: (context, _, _, _) => MessageView(
                     icon: JkIcons.filePdf,
                     text: AppLocalizations.of(context).deviceFailed,
@@ -70,7 +70,7 @@ class ResumePage extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: JobKibarColors.primarySoft,
+                  color: context.jk.primarySoft,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(l10n.resumeInfo, style: theme.textTheme.bodyMedium),

@@ -234,12 +234,12 @@ class _SignInPageState extends State<SignInPage> {
           padding: const EdgeInsets.symmetric(vertical: 14),
           child: Row(
             children: [
-              const Expanded(child: Divider(color: JobKibarColors.border)),
+              Expanded(child: Divider(color: context.jk.border)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: Text(l10n.signInOr),
               ),
-              const Expanded(child: Divider(color: JobKibarColors.border)),
+              Expanded(child: Divider(color: context.jk.border)),
             ],
           ),
         ),
@@ -247,9 +247,9 @@ class _SignInPageState extends State<SignInPage> {
           onPressed: () => Navigator.of(context).pop(false),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(64, 56),
-            backgroundColor: const Color(0xFFEAF6EC),
-            foregroundColor: JobKibarColors.primaryDark,
-            side: const BorderSide(color: JobKibarColors.primary, width: 1.6),
+            backgroundColor: context.jk.primarySoft,
+            foregroundColor: context.jk.primaryDark,
+            side: BorderSide(color: context.jk.primary, width: 1.6),
             shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(16)),
             ),
@@ -257,11 +257,7 @@ class _SignInPageState extends State<SignInPage> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const JkIcon(
-                JkIcons.user,
-                size: 28,
-                color: JobKibarColors.primary,
-              ),
+              JkIcon(JkIcons.user, size: 28, color: context.jk.primary),
               const SizedBox(width: 14),
               Flexible(
                 child: Text(l10n.signInGuest, textAlign: TextAlign.center),
@@ -297,11 +293,11 @@ class _Slogan extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: Text(
           AppLocalizations.of(context).tagline,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
             fontStyle: FontStyle.italic,
-            color: JobKibarColors.ink,
+            color: context.jk.ink,
           ),
         ),
       ),
@@ -339,8 +335,8 @@ class _TermsFieldState extends State<_TermsField> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    const link = TextStyle(
-      color: JobKibarColors.primary,
+    final link = TextStyle(
+      color: context.jk.primary,
       fontWeight: FontWeight.w600,
     );
     return FormField<bool>(

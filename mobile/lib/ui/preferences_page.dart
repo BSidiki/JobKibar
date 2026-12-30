@@ -249,8 +249,8 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: JobKibarColors.line)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.jk.line)),
       ),
       child: SwitchListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),

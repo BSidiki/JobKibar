@@ -145,6 +145,18 @@ void main() {
     expect(api.applications, hasLength(2));
   });
 
+  testWidgets('hors ligne, la liste déjà affichée reste lisible', (
+    tester,
+  ) async {
+    api.applications.add(application('1', 'ENVOYEE'));
+    await openList(tester);
+    api.forcedStatus = 0;
+    await tester.fling(find.text('Candidature 1'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Candidature 1'), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
   testWidgets('sans Premium, présente le suivi sans prix ni lien d’achat', (
     tester,
   ) async {

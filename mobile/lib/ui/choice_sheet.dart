@@ -20,11 +20,7 @@ Future<T?> chooseOne<T extends Object>(
           title: Text(label),
           selected: value == selected,
           trailing: value == selected
-              ? const JkIcon(
-                  JkIcons.check,
-                  filled: true,
-                  color: JobKibarColors.primary,
-                )
+              ? JkIcon(JkIcons.check, filled: true, color: context.jk.primary)
               : null,
           onTap: () => Navigator.of(context).pop(value),
         ),
@@ -116,7 +112,7 @@ class _Sheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Semantics(
             header: true,
             child: Text(title, style: Theme.of(context).textTheme.titleLarge),

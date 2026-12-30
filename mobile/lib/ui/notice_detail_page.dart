@@ -207,65 +207,68 @@ class _ActionBar extends StatelessWidget {
             .where((document) => document.kind == DocumentKind.original)
             .firstOrNull ??
         notice.documents.firstOrNull;
+    final applyButton = FilledButton(
+      onPressed: onApply,
+      style: _wideButton,
+      child: Text(
+        notice.applicationUrl == null ? l10n.openSource : l10n.apply,
+        textAlign: TextAlign.center,
+      ),
+    );
+    final actions = Row(
+      children: [
+        Expanded(
+          child: _Action(
+            icon: JkIcons.filePdf,
+            label: l10n.actionPdf,
+            tooltip: document == null
+                ? l10n.noticePdfNone
+                : documentKindLabel(l10n, document.kind),
+            onPressed: document == null ? null : () => onRead(document),
+          ),
+        ),
+        Expanded(
+          child: FavoriteAction(
+            account: account,
+            noticeId: notice.id,
+            builder: (favorite, onPressed) => _Action(
+              icon: JkIcons.heart,
+              label: l10n.actionFavorite,
+              tooltip: favorite ? l10n.favoriteRemove : l10n.favoriteAdd,
+              selected: favorite,
+              onPressed: onPressed,
+            ),
+          ),
+        ),
+        Expanded(
+          child: _Action(
+            icon: JkIcons.share,
+            label: l10n.share,
+            onPressed: onShare,
+          ),
+        ),
+      ],
+    );
     return Material(
-      color: JobKibarColors.white,
+      color: context.jk.surface,
       child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FilledButton(
-                onPressed: onApply,
-                style: _wideButton,
-                child: Text(
-                  notice.applicationUrl == null ? l10n.openSource : l10n.apply,
-                  textAlign: TextAlign.center,
+          // Téléphone à l'horizontale : une seule ligne, pour laisser sa place au texte.
+          child: isShortScreen(context)
+              ? Row(
+                  children: [
+                    Expanded(child: applyButton),
+                    const SizedBox(width: 16),
+                    Expanded(child: actions),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [applyButton, const SizedBox(height: 4), actions],
                 ),
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Expanded(
-                    child: _Action(
-                      icon: JkIcons.filePdf,
-                      label: l10n.actionPdf,
-                      tooltip: document == null
-                          ? l10n.noticePdfNone
-                          : documentKindLabel(l10n, document.kind),
-                      onPressed: document == null
-                          ? null
-                          : () => onRead(document),
-                    ),
-                  ),
-                  Expanded(
-                    child: FavoriteAction(
-                      account: account,
-                      noticeId: notice.id,
-                      builder: (favorite, onPressed) => _Action(
-                        icon: JkIcons.heart,
-                        label: l10n.actionFavorite,
-                        tooltip: favorite
-                            ? l10n.favoriteRemove
-                            : l10n.favoriteAdd,
-                        selected: favorite,
-                        onPressed: onPressed,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: _Action(
-                      icon: JkIcons.share,
-                      label: l10n.share,
-                      onPressed: onShare,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -301,9 +304,7 @@ class _Action extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = onPressed == null
-        ? JobKibarColors.placeholder
-        : JobKibarColors.ink;
+    final color = onPressed == null ? context.jk.placeholder : context.jk.ink;
     final action = Semantics(
       button: true,
       enabled: onPressed != null,
@@ -313,12 +314,13 @@ class _Action extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               JkIcon(
                 icon,
                 size: 29,
                 filled: selected,
-                color: selected ? JobKibarColors.red : color,
+                color: selected ? context.jk.red : color,
               ),
               const SizedBox(height: 4),
               FittedBox(
@@ -388,13 +390,22 @@ class _NoticeBodyState extends State<_NoticeBody> {
           padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: AspectRatio(
-              aspectRatio: 700 / 300,
-              // Illustration générale : elle ne représente pas l'organisme.
-              child: Image.asset(
-                'assets/images/building.webp',
-                fit: BoxFit.cover,
-                excludeFromSemantics: true,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * .35,
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) => SizedBox(
+                  height: constraints.constrainHeight(
+                    constraints.maxWidth * 300 / 700,
+                  ),
+                  // Illustration générale : elle ne représente pas l'organisme.
+                  child: Image.asset(
+                    'assets/images/building.webp',
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                  ),
+                ),
               ),
             ),
           ),
@@ -411,7 +422,7 @@ class _NoticeBodyState extends State<_NoticeBody> {
               setState(() => _section = _Section.values[index]),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: switch (_section) {
@@ -422,14 +433,14 @@ class _NoticeBodyState extends State<_NoticeBody> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               onPressed: widget.onReport,
               // Aligné sur le texte de la page.
               style: TextButton.styleFrom(
-                foregroundColor: JobKibarColors.muted,
+                foregroundColor: context.jk.muted,
                 padding: const EdgeInsetsDirectional.only(end: 12),
                 minimumSize: const Size(48, 48),
               ),
@@ -453,7 +464,7 @@ class _NoticeBodyState extends State<_NoticeBody> {
                   ),
                 ),
                 null
-                    when widget.campaigns.loaded &&
+                    when widget.campaigns.networkOpen &&
                         widget.networkAds.isOpen(0) =>
                   Padding(
                     padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
@@ -529,10 +540,10 @@ class _NoticeBodyState extends State<_NoticeBody> {
       const SizedBox(height: 10),
       OutlinedButton.icon(
         onPressed: widget.onTrack,
-        icon: const JkIcon(
+        icon: JkIcon(
           JkIcons.clipboardCheck,
           size: 22,
-          color: JobKibarColors.primary,
+          color: context.jk.primary,
         ),
         label: Text(l10n.candidacyTrack),
       ),
@@ -628,21 +639,21 @@ class _Heading extends StatelessWidget {
             children: [
               if (notice.type case final type?)
                 _Tag(
-                  color: const Color(0xFFD3F3DD),
+                  color: context.jk.typeTag,
                   child: Text(
                     NoticeType.jobs.contains(type)
                         ? l10n.typeJob
                         : noticeTypeLabel(l10n, type),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w500,
                       fontSize: 15,
-                      color: JobKibarColors.primary,
+                      color: context.jk.primary,
                     ),
                   ),
                 ),
               _Tag(
-                color: const Color(0xFFF0F0F0),
+                color: context.jk.tag,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -662,7 +673,7 @@ class _Heading extends StatelessWidget {
           _InfoRow(
             icon: JkIcons.calendar,
             text: deadlineSentence(l10n, notice.deadline),
-            color: urgent ? JobKibarColors.red : JobKibarColors.ink,
+            color: urgent ? context.jk.red : context.jk.ink,
           ),
           _InfoRow(
             icon: JkIcons.mapPin,
@@ -675,7 +686,7 @@ class _Heading extends StatelessWidget {
           _InfoRow(
             icon: JkIcons.check,
             text: l10n.noticeVerified,
-            color: JobKibarColors.verified,
+            color: context.jk.verified,
           ),
         ],
       ),
@@ -701,15 +712,13 @@ class _Tag extends StatelessWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.icon,
-    required this.text,
-    this.color = JobKibarColors.ink,
-  });
+  const _InfoRow({required this.icon, required this.text, this.color});
 
   final JkIconData icon;
   final String text;
-  final Color color;
+
+  /// `null` : celle du texte.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -742,11 +751,11 @@ class _SectionTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: const Color(0xFFFAFAFA),
+    color: context.jk.bar,
     child: DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border.symmetric(
-          horizontal: BorderSide(color: JobKibarColors.line),
+          horizontal: BorderSide(color: context.jk.line),
         ),
       ),
       child: Row(
@@ -767,7 +776,7 @@ class _SectionTabs extends StatelessWidget {
                         bottom: BorderSide(
                           width: 5,
                           color: index == selected
-                              ? JobKibarColors.primary
+                              ? context.jk.primary
                               : Colors.transparent,
                         ),
                       ),
@@ -783,8 +792,8 @@ class _SectionTabs extends StatelessWidget {
                               ? FontWeight.w600
                               : FontWeight.w500,
                           color: index == selected
-                              ? JobKibarColors.primary
-                              : JobKibarColors.ink,
+                              ? context.jk.primary
+                              : context.jk.ink,
                         ),
                       ),
                     ),
@@ -808,13 +817,13 @@ class _DownloadButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton(
     onPressed: onPressed,
     style: OutlinedButton.styleFrom(
-      foregroundColor: JobKibarColors.ink,
+      foregroundColor: context.jk.ink,
       minimumSize: const Size(64, 66),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(14)),
       ),
-      side: const BorderSide(color: Color(0xFF14853F), width: 1.3),
+      side: BorderSide(color: context.jk.primary, width: 1.3),
     ),
     child: Row(
       children: [
@@ -879,7 +888,7 @@ class _LinkTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
     contentPadding: EdgeInsets.zero,
-    leading: JkIcon(icon, color: JobKibarColors.primary),
+    leading: JkIcon(icon, color: context.jk.primary),
     title: Text(title),
     // Le nom du site dit où mène le lien.
     subtitle: Text(Uri.tryParse(address)?.host ?? address),
@@ -904,7 +913,7 @@ class _LanguageNote extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
     decoration: BoxDecoration(
-      color: JobKibarColors.primarySoft,
+      color: context.jk.primarySoft,
       borderRadius: BorderRadius.circular(12),
     ),
     child: Column(
@@ -937,8 +946,8 @@ class _Fact extends StatelessWidget {
     return MergeSemantics(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: JobKibarColors.line)),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: context.jk.line)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -948,7 +957,7 @@ class _Fact extends StatelessWidget {
               child: Text(
                 label,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: JobKibarColors.muted,
+                  color: context.jk.muted,
                 ),
               ),
             ),

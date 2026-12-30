@@ -109,7 +109,7 @@ class _DocumentPageState extends State<DocumentPage> {
                 margin: const EdgeInsets.symmetric(horizontal: 20),
                 clipBehavior: Clip.antiAlias,
                 foregroundDecoration: BoxDecoration(
-                  border: Border.all(color: JobKibarColors.line, width: 1.5),
+                  border: Border.all(color: context.jk.line, width: 1.5),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 decoration: BoxDecoration(
@@ -233,9 +233,9 @@ class _PageCount extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
-      decoration: const ShapeDecoration(
-        color: JobKibarColors.chip,
-        shape: StadiumBorder(),
+      decoration: ShapeDecoration(
+        color: context.jk.chip,
+        shape: const StadiumBorder(),
       ),
       child: Text(
         l10n.documentPage(page, count),
@@ -262,7 +262,7 @@ class _RoundButton extends StatelessWidget {
     onPressed: onPressed,
     tooltip: tooltip,
     style: IconButton.styleFrom(
-      backgroundColor: JobKibarColors.chip,
+      backgroundColor: context.jk.chip,
       minimumSize: const Size.square(48),
     ),
     icon: JkIcon(icon, size: 24),
@@ -292,7 +292,7 @@ class _Viewer extends StatelessWidget {
       sourceName: document.id,
       controller: controller,
       params: PdfViewerParams(
-        backgroundColor: JobKibarColors.white,
+        backgroundColor: context.jk.surface,
         onViewerReady: (_, controller) => onPage(controller.pageNumber ?? 1),
         onPageChanged: onPage,
         linkHandlerParams: PdfLinkHandlerParams(

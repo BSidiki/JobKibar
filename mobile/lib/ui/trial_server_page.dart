@@ -84,11 +84,11 @@ class _TrialServerPageState extends State<TrialServerPage> {
             FilledButton(
               onPressed: _checking ? null : _submit,
               child: _checking
-                  ? const SizedBox.square(
+                  ? SizedBox.square(
                       dimension: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: JobKibarColors.primary,
+                        color: context.jk.primary,
                       ),
                     )
                   : Text(l10n.trialServerSave, textAlign: TextAlign.center),
