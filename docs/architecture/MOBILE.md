@@ -98,11 +98,20 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
   Aucune pour un abonné Premium. Un échec est silencieux : il manque une publicité, jamais un avis.
 - **Comptage publicitaire** : un affichage compte quand la moitié de la publicité est visible, une fois par chargement de la
   liste ; un clic, quand le lien s'est ouvert.
+- **Google AdMob** (`admob.dart`, `data/network_ads.dart`) : les campagnes de JobKibar passent d'abord ; les annonces de Google prennent
+  les places restantes, avec la même étiquette « Pub ». Il faut au moins deux offres. La place est réservée pendant le chargement et
+  disparaît sans annonce : rien ne doit bouger sous le doigt. Annonces classées « PG » au plus, son coupé.
+- **AdMob et Premium** : la régie ne démarre, ni ne reçoit de donnée, qu'une fois établi que la personne n'est pas abonnée. Si le serveur
+  ne répond pas, un compte connecté ne voit aucune annonce.
+- **Consentement** : demandé par l'outil de Google (UMP) à chaque ouverture, avant toute annonce, dans les pays couverts par les messages
+  publiés dans le compte AdMob. « Choix publicitaires » apparaît alors dans les paramètres.
+- **Identifiants AdMob** : une version `debug` ou `profile` n'affiche que les annonces de démonstration de Google, une version `release`
+  jamais. Sans identifiants, elle n'a pas d'annonce de Google. Voir [ADMOB.md](../development/ADMOB.md).
 - **Réseau** : une version de production exige une adresse HTTPS. HTTP n'est accepté que dans les versions `debug` et
   `profile`.
 
 ## Restes
 
-Publicités Google AdMob, à masquer elles aussi pour les abonnés Premium, et notifications sur le téléphone.
+Compte AdMob et déclarations Google Play ([ADMOB.md](../development/ADMOB.md)), et notifications sur le téléphone.
 Avant Google Play : clé de publication, conservée hors de Git ; page web de demande de suppression de compte et politique de
 confidentialité, exigées pour toute application qui crée des comptes.

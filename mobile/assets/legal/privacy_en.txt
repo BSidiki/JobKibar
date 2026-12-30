@@ -14,6 +14,12 @@ Your profile photo and your CV stay on your phone. JobKibar does not receive the
 
 It is used to open your account, show your lists and send you the codes and alerts you ask for. The phone number lets you sign in. No recruiter or advertiser has access to it.
 
+# Google advertising
+
+Without a Premium subscription, the app may show ads from Google AdMob. Google then receives directly from your phone its IP address, its advertising ID, technical information and how you interact with the ads, to choose them, measure them and prevent fraud. JobKibar does not send Google your account, your searches or your applications.
+
+You can delete or reset the advertising ID in Android settings. Where the law requires it, the app first asks for your consent, and you can change it in the app settings. With Premium, no ad is requested from Google.
+
 # Deletion
 
 Deleting your account from your profile erases this information at once. A payment stays recorded for accounting, with no link to you. Backups may keep a copy for a limited time.

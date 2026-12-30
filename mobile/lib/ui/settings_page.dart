@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/account_controller.dart';
+import '../data/network_ads.dart';
 import '../data/notice_list_controller.dart';
 import '../l10n/app_localizations.dart';
 import 'brand/icons.dart';
@@ -17,6 +18,7 @@ class SettingsPage extends StatelessWidget {
   const SettingsPage({
     super.key,
     required this.account,
+    required this.ads,
     required this.references,
     required this.countries,
     required this.onCountries,
@@ -27,6 +29,7 @@ class SettingsPage extends StatelessWidget {
   });
 
   final AccountController account;
+  final NetworkAds ads;
 
   /// Noms des pays.
   final NoticeListController references;
@@ -70,7 +73,7 @@ class SettingsPage extends StatelessWidget {
         ),
       ),
       body: ListenableBuilder(
-        listenable: Listenable.merge([account, references, countries]),
+        listenable: Listenable.merge([account, ads, references, countries]),
         builder: (context, _) => ListView(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           children: [
@@ -112,6 +115,13 @@ class SettingsPage extends StatelessWidget {
               chevron: true,
               onTap: () => LegalPage.open(context, LegalDocument.privacy),
             ),
+            if (ads.privacyOptions)
+              SettingLine(
+                icon: JkIcons.lock,
+                title: l10n.settingAds,
+                chevron: true,
+                onTap: ads.changePrivacy,
+              ),
             SettingLine(
               icon: JkIcons.fileText,
               title: l10n.termsTitle,

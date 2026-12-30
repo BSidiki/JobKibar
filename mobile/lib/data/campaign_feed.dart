@@ -17,6 +17,9 @@ class CampaignFeed extends ChangeNotifier {
 
   List<Campaign> campaigns = const [];
 
+  /// Vrai une fois la réponse du serveur connue : la régie extérieure n'occupe que les places qu'elle laisse libres.
+  bool loaded = false;
+
   bool _signedIn;
   Set<String>? _countries;
   int _request = 0;
@@ -30,15 +33,15 @@ class CampaignFeed extends ChangeNotifier {
   Future<void> load(Set<String> countries) async {
     _countries = countries;
     final request = ++_request;
-    List<Campaign> loaded;
+    List<Campaign> next;
     try {
-      loaded = await _account.campaigns(_placement, countries);
+      next = await _account.campaigns(_placement, countries);
     } on ApiException {
-      loaded = const [];
+      next = const [];
     }
     if (request != _request || _disposed) return;
     _seen.clear();
-    _show(loaded);
+    _show(next, loaded: true);
   }
 
   /// `null` si l'image n'a pas pu être chargée : le texte suffit.
@@ -74,13 +77,14 @@ class CampaignFeed extends ChangeNotifier {
     _signedIn = _account.signedIn;
     final countries = _countries;
     if (countries == null) return;
-    _show(const []);
+    _show(const [], loaded: false);
     load(countries);
   }
 
-  void _show(List<Campaign> next) {
-    if (campaigns.isEmpty && next.isEmpty) return;
+  void _show(List<Campaign> next, {required bool loaded}) {
+    if (campaigns.isEmpty && next.isEmpty && loaded == this.loaded) return;
     campaigns = next;
+    this.loaded = loaded;
     notifyListeners();
   }
 

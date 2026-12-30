@@ -6,6 +6,7 @@ import '../data/api_client.dart';
 import '../data/campaign.dart';
 import '../data/campaign_feed.dart';
 import '../data/models.dart';
+import '../data/network_ads.dart';
 import '../data/notice_list_controller.dart';
 import '../data/notice_query.dart';
 import '../data/personal_files.dart';
@@ -43,6 +44,7 @@ class ShellPage extends StatefulWidget {
     required this.countries,
     required this.onCountries,
     this.onServerChanged,
+    this.adNetwork,
   });
 
   final ApiClient api;
@@ -59,6 +61,9 @@ class ShellPage extends StatefulWidget {
   /// Change l'adresse de l'API ; `null` en version de production.
   final ValueChanged<Uri>? onServerChanged;
 
+  /// Régie extérieure ; `null` : seules les campagnes de JobKibar s'affichent.
+  final AdNetwork? adNetwork;
+
   @override
   State<ShellPage> createState() => _ShellPageState();
 }
@@ -71,6 +76,10 @@ class _ShellPageState extends State<ShellPage> {
     widget.account,
     Placement.list,
   );
+  late final _ads = NetworkAds(widget.adNetwork, widget.account);
+  // Une page garde ses propres annonces : chacune ne s'affiche qu'à un seul endroit.
+  late final _homeAds = NetworkAdSlots(widget.adNetwork, _ads);
+  late final _listAds = NetworkAdSlots(widget.adNetwork, _ads);
   Set<String> _campaignCountries = const {};
   _Tab _tab = _Tab.home;
 
@@ -84,6 +93,9 @@ class _ShellPageState extends State<ShellPage> {
 
   @override
   void dispose() {
+    _homeAds.dispose();
+    _listAds.dispose();
+    _ads.dispose();
     _campaigns.dispose();
     _list.dispose();
     _recent.dispose();
@@ -138,6 +150,8 @@ class _ShellPageState extends State<ShellPage> {
           openLink: widget.openLink,
           share: widget.share,
           onPremium: _openPremium,
+          ads: _ads,
+          adNetwork: widget.adNetwork,
         ),
       ),
     );
@@ -224,6 +238,7 @@ class _ShellPageState extends State<ShellPage> {
       MaterialPageRoute(
         builder: (_) => SettingsPage(
           account: widget.account,
+          ads: _ads,
           references: _list,
           countries: widget.countries,
           onCountries: _changeCountries,
@@ -263,12 +278,18 @@ class _ShellPageState extends State<ShellPage> {
     ),
   );
 
-  Future<void> _refresh(NoticeListController notices) => Future.wait([
-    notices.refresh(),
-    widget.account.loadFavorites(),
-    widget.account.countNotifications(),
-    _campaigns.load(_campaignCountries),
-  ]);
+  Future<void> _refresh(NoticeListController notices) {
+    _homeAds.refresh();
+    _listAds.refresh();
+    return Future.wait([
+      notices.refresh(),
+      widget.account.loadFavorites(),
+      widget.account.countNotifications(),
+      // Un abonnement pris sur le site retire aussitôt les publicités.
+      widget.account.loadPremium(),
+      _campaigns.load(_campaignCountries),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -288,6 +309,7 @@ class _ShellPageState extends State<ShellPage> {
                 account: widget.account,
                 recent: _recent,
                 campaigns: _campaigns,
+                networkAds: _homeAds,
                 openLink: widget.openLink,
                 onAlerts: _openNotifications,
                 onSearch: (text) => _search(_query(keywords: text.trim())),
@@ -302,6 +324,7 @@ class _ShellPageState extends State<ShellPage> {
                 account: widget.account,
                 controller: _list,
                 campaigns: _campaigns,
+                networkAds: _listAds,
                 openLink: widget.openLink,
                 onNotice: _openNotice,
                 onCreateAlert: _createAlert,

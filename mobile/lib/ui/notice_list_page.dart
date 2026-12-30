@@ -6,6 +6,7 @@ import '../data/api_client.dart';
 import '../data/campaign.dart';
 import '../data/campaign_feed.dart';
 import '../data/models.dart';
+import '../data/network_ads.dart';
 import '../data/notice_list_controller.dart';
 import '../l10n/app_localizations.dart';
 import 'brand/icons.dart';
@@ -14,6 +15,7 @@ import 'favorite_button.dart';
 import 'filter_page.dart';
 import 'links.dart';
 import 'message_view.dart';
+import 'network_ad_card.dart';
 import 'notice_card.dart';
 import 'theme.dart';
 
@@ -25,6 +27,7 @@ class NoticeListPage extends StatelessWidget {
     required this.account,
     required this.controller,
     required this.campaigns,
+    required this.networkAds,
     required this.openLink,
     required this.onNotice,
     required this.onCreateAlert,
@@ -35,6 +38,7 @@ class NoticeListPage extends StatelessWidget {
   final AccountController account;
   final NoticeListController controller;
   final CampaignFeed campaigns;
+  final NetworkAdSlots networkAds;
   final OpenLink openLink;
   final ValueChanged<NoticeSummary> onNotice;
   final VoidCallback onCreateAlert;
@@ -65,7 +69,7 @@ class NoticeListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([controller, campaigns]),
+      listenable: Listenable.merge([controller, campaigns, networkAds]),
       builder: (context, _) => Scaffold(
         appBar: AppBar(
           centerTitle: false,
@@ -169,7 +173,11 @@ class NoticeListPage extends StatelessWidget {
       }
       return [SliverFillRemaining(hasScrollBody: false, child: child)];
     }
-    final entries = withCampaigns(notices, campaigns.campaigns);
+    final entries = withAds(
+      notices,
+      campaigns.campaigns,
+      networkOpen: campaigns.loaded ? networkAds.isOpen : null,
+    );
     return [
       if (controller.failure case final failure?)
         SliverToBoxAdapter(
@@ -186,6 +194,14 @@ class NoticeListPage extends StatelessWidget {
               campaign: campaign,
               feed: campaigns,
               openLink: openLink,
+            ),
+          ),
+          NetworkAdEntry(:final slot) => Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+            child: NetworkAdCard(
+              key: ValueKey(slot),
+              slots: networkAds,
+              slot: slot,
             ),
           ),
           NoticeEntry(:final notice) => NoticeCard(

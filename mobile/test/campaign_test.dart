@@ -80,7 +80,7 @@ void main() {
           Campaign.fromJson(FakeApi.campaign(id)),
       ];
       List<int> positions(int count) => [
-        for (final (index, entry) in withCampaigns(
+        for (final (index, entry) in withAds(
           notices.take(count).toList(),
           campaigns,
         ).indexed)

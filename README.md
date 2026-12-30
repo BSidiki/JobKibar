@@ -64,6 +64,7 @@ JobKibar/
 - [Architecture de l'application Android](docs/architecture/MOBILE.md)
 - [Installation locale](docs/development/LOCAL_SETUP.md)
 - [Application Android sous Windows](docs/development/MOBILE_SETUP.md)
+- [Publicités Google AdMob](docs/development/ADMOB.md)
 - [Mise en ligne](docs/deployment/PRODUCTION.md)
 - [Plan de développement](docs/plan/ROADMAP.md)
 - [Spécification MVP](docs/specifications/MVP.md)

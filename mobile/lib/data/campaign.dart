@@ -72,26 +72,40 @@ class CampaignEntry extends ListEntry {
   final Campaign campaign;
 }
 
+/// Emplacement laissé à la régie extérieure.
+class NetworkAdEntry extends ListEntry {
+  const NetworkAdEntry(this.slot);
+
+  final int slot;
+}
+
 const _firstCampaignAfter = 2;
 const _campaignEvery = 12;
 
-/// Place les publicités après le 2e avis, puis tous les 12 avis, chacune une seule fois. Une liste plus courte en montre
-/// une à la fin ; une liste vide, aucune.
-List<ListEntry> withCampaigns(
+/// Place les publicités après le 2e avis, puis tous les 12 avis. Les campagnes de JobKibar passent d'abord, chacune une seule
+/// fois ; la régie extérieure prend les places restantes que [networkOpen] accepte. Une liste plus courte montre une campagne à
+/// la fin ; une liste vide, aucune publicité.
+List<ListEntry> withAds(
   List<NoticeSummary> notices,
-  List<Campaign> campaigns,
-) {
+  List<Campaign> campaigns, {
+  bool Function(int slot)? networkOpen,
+}) {
   final entries = <ListEntry>[];
-  var used = 0;
+  var slot = 0;
   for (final (index, notice) in notices.indexed) {
     entries.add(NoticeEntry(notice));
     final shown = index + 1;
-    final due =
-        shown == _firstCampaignAfter + used * _campaignEvery ||
-        (used == 0 && shown == notices.length);
-    if (due && used < campaigns.length) {
-      entries.add(CampaignEntry(campaigns[used++]));
+    if (shown == _firstCampaignAfter + slot * _campaignEvery) {
+      if (slot < campaigns.length) {
+        entries.add(CampaignEntry(campaigns[slot]));
+      } else if (networkOpen?.call(slot) ?? false) {
+        entries.add(NetworkAdEntry(slot));
+      }
+      slot++;
     }
+  }
+  if (slot == 0 && notices.isNotEmpty && campaigns.isNotEmpty) {
+    entries.add(CampaignEntry(campaigns.first));
   }
   return entries;
 }

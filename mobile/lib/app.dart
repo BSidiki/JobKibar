@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/account_controller.dart';
 import 'data/api_client.dart';
+import 'data/network_ads.dart';
 import 'data/personal_files.dart';
 import 'data/session_store.dart';
 import 'l10n/app_localizations.dart';
@@ -32,6 +33,7 @@ class JobKibarApp extends StatefulWidget {
     this.showWelcome = false,
     this.onWelcomed,
     this.onServerChanged,
+    this.adNetwork,
   });
 
   /// `null` : l'application a été construite sans adresse d'API valable.
@@ -56,6 +58,9 @@ class JobKibarApp extends StatefulWidget {
 
   /// Change l'adresse de l'API ; `null` en version de production.
   final ValueChanged<Uri>? onServerChanged;
+
+  /// Régie publicitaire extérieure ; `null` : aucune.
+  final AdNetwork? adNetwork;
 
   @override
   State<JobKibarApp> createState() => _JobKibarAppState();
@@ -153,6 +158,7 @@ class _JobKibarAppState extends State<JobKibarApp> {
                           countries: _countries,
                           onCountries: _changeCountries,
                           onServerChanged: widget.onServerChanged,
+                          adNetwork: widget.adNetwork,
                         ),
                 ),
                 AnimatedSwitcher(

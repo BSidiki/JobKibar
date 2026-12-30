@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'admob.dart';
 import 'app.dart';
 import 'config.dart';
 import 'data/api_client.dart';
@@ -38,6 +39,7 @@ Future<void> main() async {
   final built = configuredApiUrl();
   // Une version de production ne connaît que l'adresse de sa construction.
   final trial = kReleaseMode ? null : TrialServer(preferences, built);
+  final adNetwork = configuredAdMob();
   void start(Uri? address) => runApp(
     JobKibarApp(
       key: ValueKey(address),
@@ -48,6 +50,7 @@ Future<void> main() async {
               await trial.save(changed);
               start(changed);
             },
+      adNetwork: adNetwork,
       sessionStore: SecureSessionStore(),
       deviceFiles: PrivateDeviceFiles(),
       initialCountries: {...?preferences.getStringList(_countriesKey)},

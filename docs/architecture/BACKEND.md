@@ -356,7 +356,6 @@ montant convenu n'est qu'une note.
 
 ## Pas encore en place
 
-- Publicités Google AdMob, prévues par `DECISIONS.md` : seules les campagnes directes existent.
 - Prestataire Mobile Money réel : seul le simulateur existe. Liste des paiements, remboursements et abonnements offerts dans
   l'administration.
 - Notifications push par Firebase, prévues par `DECISIONS.md` : les alertes ne partent que par e-mail.

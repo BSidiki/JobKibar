@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Couleurs adLight et adDeep de lib/ui/theme.dart. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="0" android:startColor="#FFF6DA" android:endColor="#FDBE3B" />
+    <corners android:radius="14dp" />
+</shape>
