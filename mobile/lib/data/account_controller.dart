@@ -72,6 +72,11 @@ class AccountController extends ChangeNotifier {
   /// Vrai si l'abonnement est en cours, d'après la dernière réponse du serveur.
   bool get subscriber => _premium?.until != null;
 
+  /// Vrai si des publicités extérieures peuvent s'afficher. Dans le doute, avant la réponse du serveur, aucune : un abonné ne doit
+  /// jamais en voir.
+  bool get adsAllowed =>
+      _restored.isCompleted && (!signedIn || (_premium != null && !subscriber));
+
   /// Vrai une fois l'adresse confirmée par un code.
   bool get emailVerified => _emailVerified;
 
@@ -83,8 +88,8 @@ class AccountController extends ChangeNotifier {
   Future<void> start() async {
     final resumed = await _restore();
     if (!_restored.isCompleted) _restored.complete();
-    if (!resumed) return;
     _notify();
+    if (!resumed) return;
     await Future.wait([loadFavorites(), countNotifications(), loadPremium()]);
   }
 

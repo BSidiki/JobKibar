@@ -4,11 +4,13 @@ import '../data/account_controller.dart';
 import '../data/api_client.dart';
 import '../data/campaign.dart';
 import '../data/campaign_feed.dart';
+import '../data/network_ads.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import 'brand/flag.dart';
 import 'brand/icons.dart';
 import 'campaign_card.dart';
+import 'network_ad_card.dart';
 import 'candidacy_page.dart';
 import 'document_page.dart';
 import 'favorite_button.dart';
@@ -28,6 +30,8 @@ class NoticeDetailPage extends StatefulWidget {
     required this.openLink,
     required this.share,
     required this.onPremium,
+    required this.ads,
+    this.adNetwork,
   });
 
   final ApiClient api;
@@ -36,6 +40,8 @@ class NoticeDetailPage extends StatefulWidget {
   final OpenLink openLink;
   final ShareText share;
   final Future<void> Function() onPremium;
+  final NetworkAds ads;
+  final AdNetwork? adNetwork;
 
   @override
   State<NoticeDetailPage> createState() => _NoticeDetailPageState();
@@ -47,17 +53,20 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
     widget.account,
     Placement.detail,
   );
+  late final NetworkAdSlots _networkAds;
   NoticeDetail? _notice;
   ApiFailure? _failure;
 
   @override
   void initState() {
     super.initState();
+    _networkAds = NetworkAdSlots(widget.adNetwork, widget.ads);
     _load();
   }
 
   @override
   void dispose() {
+    _networkAds.dispose();
     _campaigns.dispose();
     super.dispose();
   }
@@ -146,6 +155,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
               account: widget.account,
               notice: notice,
               campaigns: _campaigns,
+              networkAds: _networkAds,
               openLink: widget.openLink,
               onReport: _report,
               onTrack: () => _track(notice),
@@ -337,6 +347,7 @@ class _NoticeBody extends StatefulWidget {
     required this.notice,
     required this.account,
     required this.campaigns,
+    required this.networkAds,
     required this.openLink,
     required this.onReport,
     required this.onTrack,
@@ -347,6 +358,7 @@ class _NoticeBody extends StatefulWidget {
   final NoticeDetail notice;
   final AccountController account;
   final CampaignFeed campaigns;
+  final NetworkAdSlots networkAds;
   final OpenLink openLink;
   final VoidCallback onReport;
   final VoidCallback onTrack;
@@ -428,7 +440,7 @@ class _NoticeBodyState extends State<_NoticeBody> {
         ),
         // Après tout le contenu officiel, dont elle reste ainsi séparée.
         ListenableBuilder(
-          listenable: widget.campaigns,
+          listenable: Listenable.merge([widget.campaigns, widget.networkAds]),
           builder: (context, _) =>
               switch (widget.campaigns.campaigns.firstOrNull) {
                 final campaign? => Padding(
@@ -440,6 +452,13 @@ class _NoticeBodyState extends State<_NoticeBody> {
                     openLink: widget.openLink,
                   ),
                 ),
+                null
+                    when widget.campaigns.loaded &&
+                        widget.networkAds.isOpen(0) =>
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
+                    child: NetworkAdCard(slots: widget.networkAds, slot: 0),
+                  ),
                 null => const SizedBox.shrink(),
               },
         ),

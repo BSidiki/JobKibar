@@ -5,11 +5,13 @@ import '../data/account_controller.dart';
 import '../data/phone.dart';
 import '../data/campaign.dart';
 import '../data/campaign_feed.dart';
+import '../data/network_ads.dart';
 import '../data/models.dart';
 import '../data/notice_list_controller.dart';
 import '../l10n/app_localizations.dart';
 import 'brand/icons.dart';
 import 'campaign_card.dart';
+import 'network_ad_card.dart';
 import 'favorite_button.dart';
 import 'links.dart';
 import 'message_view.dart';
@@ -28,6 +30,7 @@ class HomePage extends StatelessWidget {
     required this.account,
     required this.recent,
     required this.campaigns,
+    required this.networkAds,
     required this.openLink,
     required this.onAlerts,
     required this.onSearch,
@@ -43,6 +46,7 @@ class HomePage extends StatelessWidget {
   /// Offres récentes, sans aucun critère.
   final NoticeListController recent;
   final CampaignFeed campaigns;
+  final NetworkAdSlots networkAds;
   final OpenLink openLink;
   final VoidCallback onAlerts;
   final ValueChanged<String> onSearch;
@@ -81,7 +85,7 @@ class HomePage extends StatelessWidget {
           ),
           _SectionHeader(onSeeAll: onSeeAll),
           ListenableBuilder(
-            listenable: Listenable.merge([recent, campaigns]),
+            listenable: Listenable.merge([recent, campaigns, networkAds]),
             builder: (context, _) => _buildRecent(context),
           ),
           const SizedBox(height: 16),
@@ -128,6 +132,14 @@ class HomePage extends StatelessWidget {
               openLink: openLink,
             ),
             const SizedBox(height: 12),
+            const Divider(indent: 20, endIndent: 20),
+          ] else if (index == _campaignAfter &&
+              campaigns.loaded &&
+              networkAds.isOpen(0)) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+              child: NetworkAdCard(slots: networkAds, slot: 0),
+            ),
             const Divider(indent: 20, endIndent: 20),
           ],
         ],
