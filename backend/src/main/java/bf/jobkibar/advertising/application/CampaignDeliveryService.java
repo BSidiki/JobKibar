@@ -7,6 +7,7 @@ import bf.jobkibar.advertising.infrastructure.CampaignCounters;
 import bf.jobkibar.advertising.infrastructure.CampaignRepository;
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.common.storage.ObjectStorage;
+import bf.jobkibar.settings.application.PlatformSettingsService;
 import bf.jobkibar.subscription.application.PremiumAccess;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -28,14 +29,16 @@ public class CampaignDeliveryService {
     private final CampaignCounters counters;
     private final PremiumAccess premium;
     private final ObjectStorage storage;
+    private final PlatformSettingsService settings;
     private final Clock clock;
 
     CampaignDeliveryService(CampaignRepository campaigns, CampaignCounters counters, PremiumAccess premium,
-            ObjectStorage storage, Clock clock) {
+            ObjectStorage storage, PlatformSettingsService settings, Clock clock) {
         this.campaigns = campaigns;
         this.counters = counters;
         this.premium = premium;
         this.storage = storage;
+        this.settings = settings;
         this.clock = clock;
     }
 
@@ -46,6 +49,9 @@ public class CampaignDeliveryService {
      */
     @Transactional(readOnly = true)
     public CampaignSelection select(Placement placement, Set<String> countries) {
+        if (!settings.current().isAdvertisingEnabled()) {
+            return new CampaignSelection(List.of());
+        }
         LocalDate today = LocalDate.now(clock);
         List<Campaign> running = new ArrayList<>(countries == null || countries.isEmpty()
                 ? campaigns.findRunning(placement, today)

@@ -1,13 +1,27 @@
 <app-page-header
   icon="clipboard-list"
   heading="Journal d’audit"
-  subtitle="Historique des actions effectuées sur la plateforme, en lecture seule."
->
-</app-page-header>
+  subtitle="Historique des actions effectuées sur la plateforme."
+/>
+<p class="notice">
+  <app-icon name="lock" />Le journal d’audit est en lecture seule et ne peut pas être modifié.
+</p>
 
-<div class="filters" role="search">
+<div class="filters">
+  <form class="search" role="search" (submit)="$event.preventDefault(); filter('q', field.value)">
+    <app-icon name="search" />
+    <input
+      #field
+      id="q"
+      type="search"
+      maxlength="100"
+      aria-label="Rechercher une action"
+      placeholder="Rechercher une action…"
+      [value]="q() ?? ''"
+    />
+  </form>
   <div class="field">
-    <label for="type">Élément</label>
+    <label for="type">Ressource</label>
     <select id="type" #typeField (change)="filter('type', typeField.value)">
       <option value="">Tous</option>
       @for (subject of subjects; track subject) {
@@ -18,7 +32,7 @@
     </select>
   </div>
   <div class="field">
-    <label for="auteur">Auteur</label>
+    <label for="auteur">Administrateur</label>
     <select id="auteur" #actorField (change)="filter('auteur', actorField.value)">
       <option value="">Tous</option>
       @if (accounts.hasValue()) {
@@ -69,10 +83,11 @@
       <table>
         <thead>
           <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Auteur</th>
+            <th scope="col">Date / Heure</th>
+            <th scope="col">Administrateur</th>
             <th scope="col">Action</th>
-            <th scope="col">Élément</th>
+            <th scope="col">Ressource</th>
+            <th scope="col">Détails</th>
           </tr>
         </thead>
         <tbody>
@@ -81,24 +96,29 @@
               <td data-label="Date" class="date">
                 {{ entry.createdAt | date: "d MMM y 'à' HH:mm" }}
               </td>
-              <td data-label="Auteur">{{ entry.actorName ?? 'Automatique' }}</td>
-              <td class="action">
+              <td data-label="Administrateur">
+                {{ entry.actorName ?? 'Automatique' }}
+                @if (entry.actorId && rolesOf().get(entry.actorId); as held) {
+                  <div class="muted code">{{ held }}</div>
+                }
+              </td>
+              <td data-label="Action">
                 <strong>{{ label(entry) }}</strong>
                 @if (entry.fromStatus && entry.toStatus && entry.fromStatus !== entry.toStatus) {
                   <div class="muted">
                     {{ statusLabels[entry.fromStatus] }} → {{ statusLabels[entry.toStatus] }}
                   </div>
                 }
-                @if (entry.detail) {
-                  <p [textContent]="entry.detail"></p>
-                }
               </td>
-              <td class="subject">
-                <span class="muted">{{ subjectLabels[entry.subjectType] }}</span>
+              <td data-label="Ressource">{{ subjectLabels[entry.subjectType] }}</td>
+              <td class="details">
                 @if (link(entry); as target) {
                   <a [routerLink]="target">{{ entry.subjectLabel }}</a>
                 } @else {
                   {{ entry.subjectLabel }}
+                }
+                @if (entry.detail) {
+                  <p [textContent]="entry.detail"></p>
                 }
               </td>
             </tr>

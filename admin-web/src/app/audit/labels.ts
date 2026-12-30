@@ -13,12 +13,14 @@ export const SUBJECT_LABELS: Record<AuditSubject, string> = {
   PLAN: 'Formule Premium',
   ADVERTISER: 'Annonceur',
   CAMPAIGN: 'Campagne',
+  CANDIDATE: 'Candidat',
+  SETTINGS: 'Plateforme',
 };
 
 const OTHER_LABELS: Record<string, string> = {
   LOGIN: 'Connexion',
-  CORRIGE: 'Signalement marqué corrigé',
-  SANS_SUITE: 'Signalement classé sans suite',
+  CORRIGE: 'Signalement traité',
+  SANS_SUITE: 'Signalement rejeté',
   START_CAMPAIGN: 'Mise en diffusion',
   STOP_CAMPAIGN: 'Suspension de la diffusion',
   SET_IMAGE: "Ajout ou remplacement de l'image",
@@ -26,6 +28,9 @@ const OTHER_LABELS: Record<string, string> = {
 };
 
 export function auditLabel({ subjectType, action }: AuditEntry): string {
+  if (subjectType === 'CANDIDATE' && action === 'DEACTIVATE') {
+    return 'Suspension';
+  }
   return (
     OTHER_LABELS[action] ??
     (subjectType === 'NOTICE' ? noticeEventLabel(action) : accountEventLabel(action))
@@ -42,6 +47,8 @@ export function auditLink({ subjectType, subjectId }: AuditEntry): string[] | nu
       return ['/comptes', subjectId];
     case 'CAMPAIGN':
       return ['/campagnes', subjectId];
+    case 'SETTINGS':
+      return ['/parametres'];
     default:
       return null;
   }

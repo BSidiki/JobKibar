@@ -1,0 +1,129 @@
+<app-page-header
+  icon="settings"
+  heading="Paramètres généraux"
+  subtitle="Pays couverts et services de la plateforme."
+/>
+
+@if (loadError(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <button type="button" class="button quiet" (click)="reset()">Réessayer</button>
+  </div>
+} @else if (draft(); as values) {
+  <form (submit)="$event.preventDefault(); save()">
+    <div class="grid two">
+      <section class="card" aria-labelledby="identity-title">
+        <h2 id="identity-title"><app-icon name="building" />Identité de la plateforme</h2>
+        <dl>
+          <dt>Nom de la plateforme</dt>
+          <dd>JobKibar</dd>
+          <dt>Slogan</dt>
+          <dd>L’emploi et les opportunités à portée de main.</dd>
+          <dt>Logo</dt>
+          <dd><app-logo /></dd>
+        </dl>
+        <p class="hint">
+          Intégrés à l’application, au site et à l’administration : ils changent avec une mise à
+          jour.
+        </p>
+      </section>
+      <div class="column">
+        <section class="card" aria-labelledby="countries-title">
+          <h2 id="countries-title"><app-icon name="world" />Pays couverts (Espace AES)</h2>
+          @for (country of countryList(); track country.id) {
+            <label class="choice">
+              <input
+                type="checkbox"
+                [checked]="active().has(country.id)"
+                (change)="toggleCountry(country.id)"
+              />
+              <app-flag [code]="country.code" />{{ country.nameFr }}
+            </label>
+          }
+          <p class="hint">
+            Un pays retiré n’est plus proposé aux candidats ni à la saisie. Les avis publiés restent
+            en ligne.
+          </p>
+        </section>
+        <section class="card" aria-labelledby="language-title">
+          <h2 id="language-title"><app-icon name="language" />Langue de l’administration</h2>
+          <p class="line">Français <span class="badge tone-green">Par défaut</span></p>
+          <p class="line">English <span class="badge tone-grey">Pas encore disponible</span></p>
+        </section>
+      </div>
+    </div>
+    <div class="grid three">
+      <section class="card" aria-labelledby="notifications-title">
+        <h2 id="notifications-title"><app-icon name="bell" />Notifications</h2>
+        <label class="line">
+          Alertes des nouveaux avis par e-mail
+          <input
+            type="checkbox"
+            role="switch"
+            [checked]="values.alertEmailsEnabled"
+            (change)="toggle('alertEmailsEnabled')"
+          />
+        </label>
+        <p class="line">
+          Codes de sécurité par e-mail <span class="badge tone-green">Toujours envoyés</span>
+        </p>
+        <p class="line">
+          Notifications push <span class="badge tone-grey">Pas encore disponibles</span>
+        </p>
+        @if (!values.mailConfigured) {
+          <p class="alert warning">
+            Ce serveur n’est pas encore configuré pour envoyer des e-mails.
+          </p>
+        }
+      </section>
+      <section class="card" aria-labelledby="payments-title">
+        <h2 id="payments-title"><app-icon name="credit-card" />Paiements (Mobile Money)</h2>
+        @for (item of methods; track item.name) {
+          <label class="choice">
+            <input type="checkbox" [checked]="values[item.name]" (change)="toggle(item.name)" />
+            {{ item.label }}<app-method-badge aria-hidden="true" [method]="item.method" />
+          </label>
+        }
+        @if (!values.paymentProvider) {
+          <p class="alert warning">
+            Aucun prestataire de paiement n’est branché : rien n’est en vente pour le moment.
+          </p>
+        } @else if (values.paymentProvider === 'simulateur') {
+          <p class="alert warning">Paiements simulés : aucun argent ne circule.</p>
+        } @else {
+          <p class="hint">Prestataire : {{ values.paymentProvider }}</p>
+        }
+      </section>
+      <section class="card" aria-labelledby="ads-title">
+        <h2 id="ads-title"><app-icon name="speakerphone" />Publicités</h2>
+        <label class="line">
+          Activer les publicités
+          <input
+            type="checkbox"
+            role="switch"
+            [checked]="values.advertisingEnabled"
+            (change)="toggle('advertisingEnabled')"
+          />
+        </label>
+        <p class="line">Réseau publicitaire <strong>Campagnes directes</strong></p>
+        <p class="hint">
+          Désactivées, plus aucune campagne ne s’affiche, même en cours. Les abonnés Premium n’en
+          voient jamais.
+        </p>
+      </section>
+    </div>
+    @if (error(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    }
+    <div class="buttons end">
+      <button type="button" class="button" [disabled]="saving() || !dirty()" (click)="reset()">
+        Annuler les changements
+      </button>
+      <button type="submit" class="button primary" [disabled]="saving() || !dirty()">
+        <app-icon name="check" />Enregistrer les paramètres
+      </button>
+    </div>
+  </form>
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}

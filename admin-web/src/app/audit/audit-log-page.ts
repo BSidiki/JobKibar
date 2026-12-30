@@ -8,17 +8,25 @@ import { AUDIT_SUBJECTS, Account, AuditEntry, Page } from '../core/models';
 import { STATUS_LABELS } from '../notices/labels';
 import { pageIndex, withoutEmpty } from '../shared/list-params';
 import { Pagination } from '../shared/pagination';
+import { Icon } from '../shared/icon';
 import { PageHeader } from '../shared/page-header';
 import { SUBJECT_LABELS, auditLabel, auditLink } from './labels';
 
 /** Journal des actions, de la plus récente à la plus ancienne. Les filtres vivent dans l'adresse. */
 @Component({
   selector: 'app-audit-log-page',
-  imports: [PageHeader, DatePipe, Pagination, RouterLink],
+  imports: [Icon, PageHeader, DatePipe, Pagination, RouterLink],
   templateUrl: './audit-log-page.html',
-  styleUrls: ['../shared/list.css', './audit-log-page.css'],
+  styleUrls: [
+    '../shared/list.css',
+    '../shared/notice.css',
+    '../commercial/search.css',
+    '../shared/list-tools.css',
+    './audit-log-page.css',
+  ],
 })
 export class AuditLogPage {
+  readonly q = input<string>();
   readonly type = input<string>();
   readonly auteur = input<string>();
   readonly du = input<string>();
@@ -33,16 +41,26 @@ export class AuditLogPage {
   protected readonly label = auditLabel;
   protected readonly link = auditLink;
   protected readonly filtered = computed(
-    () => !!(this.type() || this.auteur() || this.du() || this.au()),
+    () => !!(this.q() || this.type() || this.auteur() || this.du() || this.au()),
   );
 
   protected readonly accounts = httpResource<Page<Account>>(() => ({
     url: ACCOUNTS_URL,
     params: { sort: 'fullName', size: 100 },
   }));
+  /** Rôles actuels de chaque auteur : le journal ne garde pas ceux du moment de l'action. */
+  protected readonly rolesOf = computed(
+    () =>
+      new Map(
+        this.accounts.hasValue()
+          ? this.accounts.value().content.map(({ id, roles }) => [id, roles.join(', ')])
+          : [],
+      ),
+  );
   protected readonly entries = httpResource<Page<AuditEntry>>(() => ({
     url: '/api/v1/admin/audit-log',
     params: withoutEmpty({
+      q: this.q(),
       type: this.type(),
       actorId: this.auteur(),
       from: this.du(),
@@ -64,9 +82,9 @@ export class AuditLogPage {
   });
 
   /** Tout changement de filtre ramène à la première page. */
-  protected filter(name: 'type' | 'auteur' | 'du' | 'au', value: string): void {
+  protected filter(name: 'q' | 'type' | 'auteur' | 'du' | 'au', value: string): void {
     void this.router.navigate(['/journal'], {
-      queryParams: { [name]: value || null, page: null },
+      queryParams: { [name]: value.trim() || null, page: null },
       queryParamsHandling: 'merge',
     });
   }

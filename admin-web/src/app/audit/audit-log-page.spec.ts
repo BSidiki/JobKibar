@@ -28,6 +28,7 @@ const suspended: AuditEntry = {
   fromStatus: 'PUBLIE',
   toStatus: 'SUSPENDU',
   detail: '<b>À corriger</b>',
+  actorId: 'u1',
   actorName: 'Awa Traoré',
   createdAt: '2026-12-29T10:00:00Z',
 };
@@ -37,6 +38,7 @@ const expired: AuditEntry = {
   action: 'EXPIRE',
   toStatus: 'EXPIRE',
   detail: null,
+  actorId: null,
   actorName: null,
 };
 const source: AuditEntry = {
@@ -83,8 +85,13 @@ describe('Journal des actions', () => {
   it('dit qui a fait quoi, sans interpréter le détail', async () => {
     await harness.navigateByUrl('/journal');
     await reply(URL, page([suspended, expired, source]));
+    await reply(
+      '/api/v1/admin/users',
+      page([{ id: 'u1', fullName: 'Awa Traoré', roles: ['ADMIN_RECRUITMENT'] }]),
+    );
     const rows = [...root().querySelectorAll('tbody tr')];
     expect(rows[0].textContent).toContain('Awa Traoré');
+    expect(rows[0].textContent).toContain('ADMIN_RECRUITMENT');
     expect(rows[0].textContent).toContain('Suspension');
     expect(rows[0].textContent).toContain('Publié → Suspendu');
     expect(rows[0].querySelector('p')?.textContent).toBe('<b>À corriger</b>');
@@ -96,11 +103,11 @@ describe('Journal des actions', () => {
 
   it("traduit les filtres de l'adresse en requête", async () => {
     await harness.navigateByUrl(
-      '/journal?type=SOURCE&auteur=u1&du=2026-12-01&au=2026-12-29&page=2',
+      '/journal?q=presse&type=SOURCE&auteur=u1&du=2026-12-01&au=2026-12-29&page=2',
     );
     const request = await reply(URL, page([]));
     expect(request.params.toString()).toBe(
-      'type=SOURCE&actorId=u1&from=2026-12-01&to=2026-12-29&page=1',
+      'q=presse&type=SOURCE&actorId=u1&from=2026-12-01&to=2026-12-29&page=1',
     );
     expect(root().textContent).toContain('Aucune action ne correspond');
   });

@@ -59,7 +59,7 @@
             [disabled]="sending() || !selected().size"
             (click)="handle('CORRIGE', comment.value)"
           >
-            Marquer comme corrigé
+            Marquer comme traité
           </button>
           <button
             type="button"
@@ -67,7 +67,7 @@
             [disabled]="sending() || !selected().size"
             (click)="handle('SANS_SUITE', comment.value)"
           >
-            Classer sans suite
+            Rejeter
           </button>
         </div>
       </form>

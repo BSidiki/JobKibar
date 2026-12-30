@@ -6,6 +6,8 @@ import bf.jobkibar.payment.domain.Payment;
 import bf.jobkibar.payment.domain.PaymentMethod;
 import bf.jobkibar.payment.domain.PaymentStatus;
 import bf.jobkibar.payment.infrastructure.PaymentRepository;
+import bf.jobkibar.settings.application.PlatformSettingsService;
+import bf.jobkibar.settings.domain.PlatformSettings;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -56,17 +58,19 @@ public class PaymentService {
     private final Map<String, MobileMoneyProvider> providers;
     private final MobileMoneyProvider current;
     private final PaymentConfirmation confirmation;
+    private final PlatformSettingsService settings;
     private final TransactionTemplate transaction;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
     PaymentService(PaymentRepository payments, List<MobileMoneyProvider> providers, PaymentProperties properties,
-            PaymentConfirmation confirmation, TransactionTemplate transaction, Clock clock) {
+            PaymentConfirmation confirmation, PlatformSettingsService settings, TransactionTemplate transaction, Clock clock) {
         this.payments = payments;
         this.providers = providers.stream()
                 .collect(Collectors.toMap(MobileMoneyProvider::code, Function.identity()));
         this.current = this.providers.get(properties.provider());
         this.confirmation = confirmation;
+        this.settings = settings;
         this.transaction = transaction;
         this.clock = clock;
         if (current == null && !properties.provider().isEmpty()) {
@@ -75,21 +79,29 @@ public class PaymentService {
         }
     }
 
-    /** Vrai si un prestataire peut recevoir de nouveaux paiements. */
+    /** Vrai si un prestataire peut recevoir de nouveaux paiements, par au moins un moyen autorisé. */
     public boolean isOpen() {
-        return current != null;
+        return !methods().isEmpty();
     }
 
-    /** Moyens de paiement acceptés : aucun tant que le paiement n'est pas ouvert. */
+    /** Moyens de paiement que le prestataire accepte et que l'administration autorise. */
     public List<PaymentMethod> methods() {
-        return isOpen() ? current.methods() : List.of();
+        if (current == null) {
+            return List.of();
+        }
+        PlatformSettings allowed = settings.current();
+        return current.methods().stream().filter(method -> switch (method) {
+            case ORANGE_MONEY -> allowed.isOrangeMoneyEnabled();
+            case MOOV_MONEY -> allowed.isMoovMoneyEnabled();
+            case CORIS_MONEY -> allowed.isCorisMoneyEnabled();
+        }).toList();
     }
 
     /** Enregistre un paiement à faire. L'appelant garde son identifiant, puis appelle {@link #open} hors transaction. */
     @Transactional(propagation = Propagation.MANDATORY)
     public Payment create(UUID userId, BigDecimal amount, PaymentMethod method) {
         requireOpen();
-        if (!current.methods().contains(method)) {
+        if (!methods().contains(method)) {
             throw ApiException.invalid(List.of(
                     new FieldViolation("method", "UnsupportedMethod", "Ce moyen de paiement n'est pas proposé.")));
         }

@@ -82,6 +82,25 @@ class NoticeReportIT extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Les signalements se cherchent par titre d'avis ou message, et se comptent par état")
+    void searchesAndCounts() throws Exception {
+        String title = "Concours des douanes " + noticeId;
+        String other = insertNotice(title, "PUBLIE", "null");
+        report(other, "LIEN", null).andExpect(status().isNoContent());
+        report(noticeId, "AUTRE", "Vu à Dori").andExpect(status().isNoContent());
+        flush();
+        call(get(ADMIN).param("q", title.toUpperCase()), bearer).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].noticeId", contains(other)));
+        call(get(ADMIN).param("q", "à dori"), bearer)
+                .andExpect(jsonPath("$.content[*].noticeId", contains(noticeId)));
+        call(get(ADMIN).param("q", "100%"), bearer).andExpect(jsonPath("$.content.length()").value(0));
+        int pending = jdbc.queryForObject("select count(*) from notice_report where status = 'A_TRAITER'", Integer.class);
+        call(get(ADMIN + "/counts"), bearer).andExpect(status().isOk())
+                .andExpect(jsonPath("$.A_TRAITER").value(pending))
+                .andExpect(jsonPath("$.SANS_SUITE").isNumber());
+    }
+
+    @Test
     @DisplayName("Un avis qui n'est pas visible du public ne peut pas être signalé")
     void refusesHiddenNotices() throws Exception {
         report(insertNotice("Avis signalé", "SUSPENDU", "null"), "LIEN", null).andExpect(status().isNotFound());

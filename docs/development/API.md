@@ -62,8 +62,11 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET, DELETE | `/api/v1/admin/notices/{id}/documents/{documentId}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, PUT | `/api/v1/admin/notices/{id}/translation` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/collection`, `/usage` | SUPER_ADMIN, ADMIN_RECRUITMENT |
-| GET | `/api/v1/admin/reports` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET | `/api/v1/admin/reports`, `/counts` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST | `/api/v1/admin/reports/handling` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET | `/api/v1/admin/candidates`, `/counts` | SUPER_ADMIN |
+| POST | `/api/v1/admin/candidates/{id}/suspend`, `/reactivate` | SUPER_ADMIN |
+| GET, PUT | `/api/v1/admin/settings` | SUPER_ADMIN |
 | GET, POST, PUT | `/api/v1/admin/users`, `/{id}` | SUPER_ADMIN |
 | POST | `/api/v1/admin/users/{id}/deactivate`, `/reactivate`, `/reset-password` | SUPER_ADMIN |
 | GET | `/api/v1/admin/users/{id}/history` | SUPER_ADMIN |
@@ -510,21 +513,46 @@ affiche la traduction doit le dire et laisser accès à l'original.
 - 404 si l'avis n'est pas visible du public ; 409 s'il a déjà 20 signalements à traiter ; 429 après 20 signalements en une
   heure depuis la même adresse IP.
 
-`GET /api/v1/admin/reports` accepte les filtres `status` et `reason`, répétables, et `noticeId`. Tris : `createdAt` (par
+`GET /api/v1/admin/reports` accepte les filtres `status` et `reason`, répétables, `noticeId`, et `q` (titre de l'avis ou
+message). `GET /api/v1/admin/reports/counts` donne le nombre de signalements par statut. Tris : `createdAt` (par
 défaut, du plus récent au plus ancien) et `handledAt`.
 
 `POST /api/v1/admin/reports/handling` avec `{"ids": ["..."], "outcome": "CORRIGE", "comment": null}` : `CORRIGE` ou
 `SANS_SUITE`. Réponse 204. Le traitement est définitif et ne modifie pas l'avis. Si l'un des signalements est déjà traité,
 la réponse est 409 et aucun n'est changé.
 
+## Candidats
+
+`GET /api/v1/admin/candidates` accepte `q` (nom, e-mail, téléphone), `state` (`ACTIF`, `NON_VERIFIE`, `SUSPENDU`), `country`
+(`BF`, `ML`, `NE`) et `page`. Le pays est déduit de l'indicatif du téléphone : il est absent sans téléphone.
+`/counts` donne `total`, `active`, `unverified` et `suspended`.
+
+`POST /api/v1/admin/candidates/{id}/suspend` avec `{"reason": "..."}`, obligatoire, 500 caractères au plus : l'accès est coupé
+aussitôt, rien n'est effacé et un abonnement continue de courir. Le motif reste dans le journal des actions même si le compte est
+supprimé : il ne doit contenir ni nom ni coordonnées. `/reactivate` rend l'accès.
+
+## Paramètres généraux
+
+`GET` et `PUT /api/v1/admin/settings`. PUT demande la `version` relue (409 si elle a changé) et tous les réglages :
+
+| Champ | Effet de `false` |
+|---|---|
+| `advertisingEnabled` | Aucune campagne n'est diffusée, même en cours |
+| `alertEmailsEnabled` | Les alertes de nouveaux avis ne partent plus ; les codes de sécurité partent toujours |
+| `orangeMoneyEnabled`, `moovMoneyEnabled`, `corisMoneyEnabled` | Le moyen de paiement n'est plus proposé ; sans aucun, l'achat est fermé |
+
+La réponse ajoute `mailConfigured` et `paymentProvider`, en lecture seule. Les pays couverts se règlent avec
+`PUT /api/v1/admin/countries/{id}`.
+
 ## Journal des actions
 
-`GET /api/v1/admin/audit-log` réunit les actions sur les avis, les signalements traités, les référentiels, les formules Premium, les campagnes publicitaires et les comptes,
+`GET /api/v1/admin/audit-log` réunit les actions sur les avis, les signalements traités, les référentiels, les formules Premium, les campagnes publicitaires, les paramètres et les comptes,
 ainsi que les connexions des administrateurs, de la plus récente à la plus ancienne.
 
 | Paramètre | Rôle |
 |---|---|
-| `type` | `NOTICE`, `REPORT`, `ORGANIZATION`, `SOURCE`, `CATEGORY`, `COUNTRY`, `ACCOUNT`, `PLAN`, `ADVERTISER`, `CAMPAIGN` ; plusieurs valeurs possibles |
+| `type` | `NOTICE`, `REPORT`, `ORGANIZATION`, `SOURCE`, `CATEGORY`, `COUNTRY`, `ACCOUNT`, `PLAN`, `ADVERTISER`, `CAMPAIGN`, `CANDIDATE`, `SETTINGS` ; plusieurs valeurs possibles |
+| `q` | Texte cherché dans l'élément concerné, le détail ou le nom de l'auteur |
 | `actorId` | Auteur de l'action |
 | `from`, `to` | Premier et dernier jours inclus, en UTC (`AAAA-MM-JJ`) |
 

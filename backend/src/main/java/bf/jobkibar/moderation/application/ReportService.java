@@ -3,15 +3,20 @@ package bf.jobkibar.moderation.application;
 import bf.jobkibar.common.api.SortRules;
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.common.exception.FieldViolation;
+import bf.jobkibar.common.persistence.CommonSpecifications;
 import bf.jobkibar.identity.application.UserDirectory;
 import bf.jobkibar.moderation.domain.NoticeReport;
 import bf.jobkibar.moderation.domain.ReportReason;
 import bf.jobkibar.moderation.domain.ReportStatus;
 import bf.jobkibar.moderation.infrastructure.NoticeReportRepository;
 import bf.jobkibar.recruitment.application.PublicNoticeService;
+import bf.jobkibar.recruitment.domain.RecruitmentNotice;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -61,16 +66,25 @@ public class ReportService {
         reports.save(new NoticeReport(noticeId, request.reason(), message));
     }
 
-    public Page<ReportResponse> search(List<ReportStatus> statuses, List<ReportReason> reasons, UUID noticeId,
+    public Page<ReportResponse> search(String text, List<ReportStatus> statuses, List<ReportReason> reasons, UUID noticeId,
             Pageable pageable) {
         Page<NoticeReport> page = reports.findAll(
                 Specification.allOf(hasValueIn("status", statuses), hasValueIn("reason", reasons),
-                        hasValueIn("noticeId", noticeId == null ? null : List.of(noticeId))),
+                        hasValueIn("noticeId", noticeId == null ? null : List.of(noticeId)), mentions(text)),
                 SortRules.restrict(pageable, SORTABLE));
         Map<UUID, String> names = users.fullNames(page.getContent().stream()
                 .map(NoticeReport::getHandledBy).filter(Objects::nonNull).distinct().toList());
         return page.map(report -> ReportResponse.of(report,
                 report.getHandledBy() == null ? null : names.get(report.getHandledBy())));
+    }
+
+    /** Nombre de signalements par état, zéro compris. */
+    public Map<ReportStatus, Long> counts() {
+        Map<ReportStatus, Long> counts = new EnumMap<>(ReportStatus.class);
+        for (ReportStatus status : ReportStatus.values()) {
+            counts.put(status, reports.countByStatus(status));
+        }
+        return counts;
     }
 
     /** Traite tous ces signalements, ou aucun si l'un d'eux l'est déjà. */
@@ -101,6 +115,20 @@ public class ReportService {
         return values == null || values.isEmpty()
                 ? Specification.unrestricted()
                 : (root, query, cb) -> root.get(attribute).in(values);
+    }
+
+    /** Fragment du titre de l'avis ou du message, sans tenir compte de la casse. */
+    private static Specification<NoticeReport> mentions(String text) {
+        if (!StringUtils.hasText(text)) {
+            return Specification.unrestricted();
+        }
+        return CommonSpecifications.<NoticeReport>containsText(text, "message").or((root, query, cb) -> {
+            Subquery<UUID> titled = query.subquery(UUID.class);
+            Root<RecruitmentNotice> notice = titled.from(RecruitmentNotice.class);
+            titled.select(notice.get("id")).where(CommonSpecifications.<RecruitmentNotice>containsText(text, "title")
+                    .toPredicate(notice, null, cb));
+            return root.get("noticeId").in(titled);
+        });
     }
 
     private static ApiException invalid(String field, String code, String message) {

@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -24,6 +25,7 @@ import bf.jobkibar.recruitment.application.PublicNoticeService;
 import bf.jobkibar.recruitment.application.PublicNoticeSummary;
 import bf.jobkibar.reference.application.PublicOrganizationResponse;
 import bf.jobkibar.reference.application.PublicReferenceResponse;
+import bf.jobkibar.settings.application.PlatformSettingsService;
 import bf.jobkibar.subscription.application.PremiumAccess;
 import java.time.Clock;
 import java.time.Duration;
@@ -46,6 +48,7 @@ class AlertServiceTest {
 
     private static final Instant NOW = Instant.parse("2027-01-04T07:05:00Z");
 
+    private final PlatformSettingsService settings = mock(RETURNS_DEEP_STUBS);
     private final SavedSearchRepository searches = mock();
     private final AlertRecipientRepository recipients = mock();
     private final PublicNoticeService notices = mock();
@@ -116,8 +119,9 @@ class AlertServiceTest {
     }
 
     private AlertService service(String publicUrl) {
+        when(settings.current().isAlertEmailsEnabled()).thenReturn(true);
         return new AlertService(searches, recipients, notices, users, premium, mailer,
                 new AlertProperties(publicUrl, 200, Duration.ofHours(20), Duration.ofHours(4)),
-                new TransactionTemplate(mock(PlatformTransactionManager.class)), Clock.fixed(NOW, ZoneOffset.UTC));
+                settings, new TransactionTemplate(mock(PlatformTransactionManager.class)), Clock.fixed(NOW, ZoneOffset.UTC));
     }
 }

@@ -32,6 +32,9 @@ describe('Menu', () => {
     );
     expect(at('/campagnes/c1')).toBe('Campagnes publicitaires');
     expect(findInMenu(all, '/tableau-de-bord')?.group.label).toBe('Tableau de bord');
+    expect(at('/comptes/u1')).toBe('Administrateurs');
+    expect(at('/candidats?etat=SUSPENDU')).toBe('Candidats (Utilisateurs)');
+    expect(at('/parametres')).toBe('Paramètres généraux');
     expect(findInMenu(all, '/mon-compte')).toBeNull();
   });
 

@@ -14,7 +14,11 @@
       <dt>Adresse e-mail</dt>
       <dd>{{ item.email }}</dd>
       <dt>Rôles</dt>
-      <dd>{{ roleNames(item.roles) }}</dd>
+      <dd class="roles">
+        @for (held of item.roles; track held) {
+          <app-role-badge [role]="held" />
+        }
+      </dd>
       <dt>Dernière connexion</dt>
       <dd>{{ (item.lastLoginAt | date: "d MMMM y 'à' HH:mm") ?? 'Jamais' }}</dd>
       <dt>Mot de passe</dt>

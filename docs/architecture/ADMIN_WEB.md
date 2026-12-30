@@ -13,8 +13,10 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `dashboard` | Tableau de bord, page d'accueil de tous les rôles |
 | `auth` | Connexion, compte de la personne connectée |
 | `notices` | Liste, saisie, relecture et changements de statut des avis |
-| `accounts` | Comptes administrateurs, réservés au SUPER_ADMIN |
-| `audit` | Journal des actions, réservé au SUPER_ADMIN |
+| `accounts` | Comptes administrateurs et présentation des trois rôles, réservés au SUPER_ADMIN |
+| `candidates` | Comptes des candidats, réservés au SUPER_ADMIN |
+| `settings` | Paramètres généraux, réservés au SUPER_ADMIN |
+| `audit` | Journal d'audit, réservé au SUPER_ADMIN |
 | `commercial` | Tableau de bord commercial, abonnements, paiements, statistiques, réservés au SUPER_ADMIN et à l'ADMIN_COMMERCIAL |
 | `campaigns` | Annonceurs, campagnes publicitaires et emplacements, réservés au SUPER_ADMIN et à l'ADMIN_COMMERCIAL |
 | `documents` | PDF d'un avis : ajout, retrait, téléchargement |
@@ -34,7 +36,7 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/avis/:id` | Relecture, doublons possibles, signalements, PDF d'origine, actions et historique |
 | `/avis/:id/modifier` | Modification, aux statuts BROUILLON et A_VERIFIER |
 | `/avis/:id/traduction` | Saisie de la traduction à côté du texte original |
-| `/signalements` | Signalements des visiteurs, d'abord ceux à traiter ; leur nombre est affiché dans le menu |
+| `/signalements` | Signalements des visiteurs, d'abord ceux en attente ; ils se traitent dans la liste ou sur la page de l'avis |
 | `/collecte` | Chiffres des référentiels, avis collectés sur 6 mois, état des sources |
 | `/collecte/avis` | Avis déposés par la collecte ; l'avis choisi s'examine à côté de la liste |
 | `/collecte/verification` | Les mêmes avis, étape par étape : extraction, vérification, validation |
@@ -50,7 +52,10 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/campagnes/:id` | Aperçu, image, mise en diffusion, suspension et résultats par jour |
 | `/formules` | Formules Premium : prix, durée, mise en vente. `/premium` est la page d'achat des candidats, sur la même origine |
 | `/comptes`, `/comptes/:id` | Comptes : création, rôles, mot de passe provisoire, désactivation, historique |
-| `/journal` | Journal des actions : filtres par élément, auteur et période |
+| `/candidats` | Candidats inscrits : recherche, filtres, suspension et réactivation |
+| `/roles` | Les trois rôles et leurs droits, en lecture seule ; un rôle s'attribue dans `/comptes` |
+| `/parametres` | Pays couverts, alertes par e-mail, moyens de paiement, publicités |
+| `/journal` | Journal d'audit : recherche, filtres par ressource, administrateur et période |
 | `/mon-compte` | Changement de son mot de passe ; seule page ouverte tant qu'il est provisoire |
 
 ## Design
@@ -98,8 +103,14 @@ Le design suit les maquettes de NBS (27 écrans, livrés en 4 lots). Les couleur
 - Les fichiers exportés ne contiennent ni nom, ni adresse e-mail, ni téléphone.
 - Les avantages affichés sur `/formules` sont ceux qui existent, les mêmes pour toutes les formules.
 - L'aperçu d'une image de campagne passe par une adresse `data:` : la politique de sécurité refuse les adresses `blob:`.
-- Un signalement se traite sur la page de son avis. Le marquer comme corrigé ne corrige pas l'avis : il faut suspendre
-  celui-ci, le corriger, puis le valider de nouveau.
+- « Traité » et « Rejeté » correspondent à `CORRIGE` et `SANS_SUITE`. Marquer un signalement comme traité ne corrige pas
+  l'avis : il faut suspendre celui-ci, le corriger, puis le valider de nouveau.
+- Un candidat ne se crée, ne se modifie et ne se supprime pas depuis l'administration. Le motif d'une suspension ne doit
+  contenir ni nom ni coordonnées, car le journal le garde.
+- Le pays d'un candidat est celui de l'indicatif de son téléphone, pas une adresse déclarée.
+- `/parametres` ne rend modifiable que ce qui change réellement la plateforme. Nom, slogan, logo et langue sont en lecture seule.
+- Le journal d'audit n'enregistre pas d'adresse IP (décision de NBS). Il montre les rôles actuels de l'auteur, pas ceux du
+  moment de l'action.
 
 ## Session
 
@@ -123,5 +134,4 @@ Les appels utilisent des adresses relatives (`/api/v1/...`). En développement, 
 
 ## Pas encore en place
 
-- Page de gestion des pays.
 - Version anglaise de l'interface.

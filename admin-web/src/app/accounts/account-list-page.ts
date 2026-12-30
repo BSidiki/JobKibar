@@ -11,7 +11,8 @@ import { Pagination } from '../shared/pagination';
 import { Icon } from '../shared/icon';
 import { PageHeader } from '../shared/page-header';
 import { AccountDialog } from './account-dialog';
-import { ROLE_LABELS, roleNames, temporaryPasswordExpired } from './labels';
+import { ROLE_LABELS, temporaryPasswordExpired } from './labels';
+import { RoleBadge } from './role-badge';
 import { TemporaryPasswordDialog } from './temporary-password-dialog';
 
 const ACTIVE: Record<string, boolean> = { actif: true, desactive: false };
@@ -26,11 +27,17 @@ const ACTIVE: Record<string, boolean> = { actif: true, desactive: false };
     ActiveBadge,
     DatePipe,
     Pagination,
+    RoleBadge,
     RouterLink,
     TemporaryPasswordDialog,
   ],
   templateUrl: './account-list-page.html',
-  styleUrls: ['../shared/list.css', './account-list-page.css'],
+  styleUrls: [
+    '../shared/list.css',
+    '../commercial/search.css',
+    '../shared/list-tools.css',
+    './account-list-page.css',
+  ],
 })
 export class AccountListPage {
   readonly q = input<string>();
@@ -43,7 +50,6 @@ export class AccountListPage {
 
   protected readonly roles = ROLES;
   protected readonly roleLabels = ROLE_LABELS;
-  protected readonly roleNames = roleNames;
   protected readonly expired = temporaryPasswordExpired;
   protected readonly filtered = computed(() => !!(this.q() || this.role() || this.etat()));
   protected readonly items = httpResource<Page<Account>>(() => ({

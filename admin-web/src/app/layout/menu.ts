@@ -79,9 +79,20 @@ export function menuFor(session: Session): MenuGroup[] {
       label: 'Utilisateurs & Sécurité',
       icon: 'user',
       links: [
-        ...(session.canManageAccounts() ? [{ label: 'Administrateurs', path: '/comptes' }] : []),
+        ...(session.canManageAccounts()
+          ? [
+              { label: 'Candidats (Utilisateurs)', path: '/candidats' },
+              { label: 'Administrateurs', path: '/comptes' },
+              { label: 'Rôles & Permissions', path: '/roles' },
+            ]
+          : []),
         ...(recruitment ? [{ label: 'Signalements', path: '/signalements' }] : []),
-        ...(session.canManageAccounts() ? [{ label: 'Journal d’audit', path: '/journal' }] : []),
+        ...(session.canManageAccounts()
+          ? [
+              { label: 'Paramètres généraux', path: '/parametres' },
+              { label: 'Journal d’audit', path: '/journal' },
+            ]
+          : []),
       ],
     },
   ];

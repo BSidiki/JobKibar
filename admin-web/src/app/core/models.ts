@@ -34,6 +34,42 @@ export interface Account {
   createdAt: string;
 }
 
+export const CANDIDATE_STATES = ['ACTIF', 'NON_VERIFIE', 'SUSPENDU'] as const;
+export type CandidateState = (typeof CANDIDATE_STATES)[number];
+
+/** Compte candidat, vu par un super administrateur. */
+export interface Candidate {
+  id: string;
+  email: string;
+  fullName: string | null;
+  phone: string | null;
+  /** D'après l'indicatif du téléphone. */
+  country: string | null;
+  state: CandidateState;
+  emailVerified: boolean;
+  createdAt: string;
+  lastLoginAt: string | null;
+}
+
+export interface CandidateCounts {
+  total: number;
+  active: number;
+  unverified: number;
+  suspended: number;
+}
+
+export interface PlatformSettings {
+  version: number;
+  advertisingEnabled: boolean;
+  alertEmailsEnabled: boolean;
+  orangeMoneyEnabled: boolean;
+  moovMoneyEnabled: boolean;
+  corisMoneyEnabled: boolean;
+  /** Dépendent du serveur, pas de cette page. */
+  mailConfigured: boolean;
+  paymentProvider: string | null;
+}
+
 export interface AccountRequest {
   email: string;
   fullName: string;
@@ -330,6 +366,8 @@ export const AUDIT_SUBJECTS = [
   'PLAN',
   'ADVERTISER',
   'CAMPAIGN',
+  'CANDIDATE',
+  'SETTINGS',
 ] as const;
 export type AuditSubject = (typeof AUDIT_SUBJECTS)[number];
 
@@ -345,7 +383,8 @@ export interface AuditEntry {
   fromStatus: NoticeStatus | null;
   toStatus: NoticeStatus | null;
   detail: string | null;
-  /** Absent pour une action automatique. */
+  /** Absents pour une action automatique. */
+  actorId: string | null;
   actorName: string | null;
   createdAt: string;
 }
