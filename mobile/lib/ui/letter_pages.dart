@@ -408,6 +408,7 @@ class _LetterPageState extends State<LetterPage> {
         tilePadding: EdgeInsets.zero,
         childrenPadding: const EdgeInsets.only(bottom: 12),
         shape: const Border(),
+        trailing: JkIcon(JkIcons.chevronDown, color: context.jk.muted),
         title: Text(l10n.letterSeeSent, style: theme.textTheme.bodyLarge),
         children: [
           Container(
