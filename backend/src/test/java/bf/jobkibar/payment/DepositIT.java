@@ -127,8 +127,8 @@ class DepositIT extends IntegrationTest {
     @DisplayName("Refusé : la personne lit le motif, est prévenue, puis corrige sa déclaration")
     void letsCorrectAfterRefusal() throws Exception {
         String reference = order();
-        declare(reference, "PP1111.2222", null).andExpect(status().isOk());
-        declare(reference, "PP1111.3333", null).andExpect(status().isConflict());
+        declare(reference, "PP1111.2222", JPEG).andExpect(status().isOk());
+        declare(reference, "PP1111.3333", JPEG).andExpect(status().isConflict());
         call(json(post(DEPOSITS + "/" + pending() + "/refusal"), "{\"reason\": \" \"}"), commercial)
                 .andExpect(status().isBadRequest());
         refuse(pending(), "Transaction introuvable sur le relevé.").andExpect(status().isNoContent());
@@ -138,7 +138,7 @@ class DepositIT extends IntegrationTest {
         call(get("/api/v1/candidate/notifications"), bearer)
                 .andExpect(jsonPath("$.notifications[*].type", hasItem("DEPOT_REFUSE")));
 
-        declare(reference, "PP1111.2223", null).andExpect(status().isOk())
+        declare(reference, "PP1111.2223", JPEG).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("EN_ATTENTE"))
                 .andExpect(jsonPath("$.deposit.refusalReason").value(nullValue()));
         call(get("/api/v1/candidate/notifications"), bearer)
@@ -149,24 +149,24 @@ class DepositIT extends IntegrationTest {
 
         String stubborn = order();
         for (int i = 0; i < 5; i++) {
-            declare(stubborn, "PP9999.000" + i, null).andExpect(status().isOk());
+            declare(stubborn, "PP9999.000" + i, JPEG).andExpect(status().isOk());
             refuse(pending(), "Introuvable.").andExpect(status().isNoContent());
         }
-        declare(stubborn, "PP9999.0009", null).andExpect(status().isConflict());
+        declare(stubborn, "PP9999.0009", JPEG).andExpect(status().isConflict());
     }
 
     @Test
     @DisplayName("Une transaction ne sert qu'une fois, même écrite autrement par une autre personne ou chez un autre opérateur")
     void refusesReusedTransaction() throws Exception {
-        declare(order(), "PP261230.1403.C12O45", null).andExpect(status().isOk());
+        declare(order(), "PP261230.1403.C12O45", JPEG).andExpect(status().isOk());
         String first = pending();
         String second = order();
-        bearerOfSomeoneElse(() -> declare(order(), "PP261230.1403.C12O45", null).andExpect(status().isConflict()));
-        declare(second, "pp261230-1403-c12045", null).andExpect(status().isConflict());
+        bearerOfSomeoneElse(() -> declare(order(), "PP261230.1403.C12O45", JPEG).andExpect(status().isConflict()));
+        declare(second, "pp261230-1403-c12045", JPEG).andExpect(status().isConflict());
         validate(first).andExpect(status().isNoContent());
-        declare(second, "PP261230.1403.C12045", null).andExpect(status().isConflict());
+        declare(second, "PP261230.1403.C12045", JPEG).andExpect(status().isConflict());
         account = read(account(superAdmin, "BF", "WAVE", "76 00 00 00", true).andExpect(status().isCreated()), "$.id");
-        declare(order(), "PP261230.1403.C12045", null).andExpect(status().isConflict());
+        declare(order(), "PP261230.1403.C12045", JPEG).andExpect(status().isConflict());
         // La base refuse aussi, quel que soit le code appelant.
         assertThat(jdbc.queryForObject("select transaction_key from deposit where id = ?::uuid", String.class, first))
                 .isEqualTo("PP2612301403C12045");
@@ -176,17 +176,19 @@ class DepositIT extends IntegrationTest {
     @DisplayName("Déclaration incomplète, fichier qui n'est pas une capture ou dépôt d'un autre : refusé")
     void checksDeclaration() throws Exception {
         String reference = order();
-        declare(reference, "bonjour", null).andExpect(status().isBadRequest())
+        declare(reference, "bonjour", JPEG).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("transactionId"));
         declare(reference, "PP1111.2222", "%PDF-1.7".getBytes()).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("proof"));
+        declare(reference, "PP1111.2222", null).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("proof"));
         byte[] heavy = new byte[900_001];
         System.arraycopy(JPEG, 0, heavy, 0, 3);
         declare(reference, "PP1111.2222", heavy).andExpect(status().isBadRequest());
-        call(declaration(reference, "PP1111.2222", null).param("senderPhone", "70000001"), bearer)
+        call(declaration(reference, "PP1111.2222", JPEG).param("senderPhone", "70000001"), bearer)
                 .andExpect(status().isBadRequest());
-        bearerOfSomeoneElse(() -> declare(reference, "PP1111.2222", null).andExpect(status().isNotFound()));
-        assertUnauthenticated(mvc.perform(declaration(reference, "PP1111.2222", null).param("senderPhone", PHONE)));
+        bearerOfSomeoneElse(() -> declare(reference, "PP1111.2222", JPEG).andExpect(status().isNotFound()));
+        assertUnauthenticated(mvc.perform(declaration(reference, "PP1111.2222", JPEG).param("senderPhone", PHONE)));
         call(json(post(PREMIUM + "/deposits"), "{\"planId\": \"%s\", \"price\": 1, \"accountId\": \"%s\"}"
                 .formatted(plan, account)), bearer).andExpect(status().isConflict());
     }
@@ -196,7 +198,7 @@ class DepositIT extends IntegrationTest {
     void closesForgottenOrders() throws Exception {
         String forgotten = order();
         String declared = order();
-        declare(declared, "PP1111.2222", null).andExpect(status().isOk());
+        declare(declared, "PP1111.2222", JPEG).andExpect(status().isOk());
         jdbc.update("update payment set created_at = now() - interval '6 days'");
         payments.checkPending();
         deposits.closeForgotten();
@@ -205,7 +207,7 @@ class DepositIT extends IntegrationTest {
         deposits.closeForgotten();
         assertStatus(forgotten, "EXPIRE");
         assertStatus(declared, "EN_ATTENTE");
-        declare(forgotten, "PP1111.3333", null).andExpect(status().isConflict());
+        declare(forgotten, "PP1111.3333", JPEG).andExpect(status().isConflict());
     }
 
     @Test
@@ -225,19 +227,20 @@ class DepositIT extends IntegrationTest {
     @DisplayName("Seul un numéro actif, d'un pays couvert et d'un opérateur autorisé, est proposé, sans être révélé")
     void offersOpenAccountsOnly() throws Exception {
         account(superAdmin, "ML", "WAVE", "+223 70 00 00 00", true).andExpect(status().isCreated());
+        account(superAdmin, "BF", "CORIS_MONEY", "70 00 00 01", true).andExpect(status().isCreated());
         account(superAdmin, "NE", "ORANGE_MONEY", "90 00 00 00", false).andExpect(status().isCreated());
         mvc.perform(get(OPTIONS)).andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].countryCode", contains("BF", "ML")))
-                .andExpect(jsonPath("$[*].method", contains("ORANGE_MONEY", "WAVE")))
+                .andExpect(jsonPath("$[*].countryCode", contains("BF", "BF", "ML")))
+                .andExpect(jsonPath("$[*].method", contains("ORANGE_MONEY", "CORIS_MONEY", "WAVE")))
                 .andExpect(content().string(not(containsString("70 00"))));
 
         account(superAdmin, "BF", "ORANGE_MONEY", "71 00 00 00", true).andExpect(status().isConflict());
         account(superAdmin, "BF", "WAVE", "appelez-moi", true).andExpect(status().isBadRequest());
         jdbc.update("update platform_settings set wave_enabled = false");
         try {
-            mvc.perform(get(OPTIONS)).andExpect(jsonPath("$[*].countryCode", contains("BF")));
-            call(get(ACCOUNTS), commercial).andExpect(jsonPath("$[1].active").value(true))
-                    .andExpect(jsonPath("$[1].open").value(false));
+            mvc.perform(get(OPTIONS)).andExpect(jsonPath("$[*].countryCode", contains("BF", "BF")));
+            call(get(ACCOUNTS), commercial).andExpect(jsonPath("$[2].active").value(true))
+                    .andExpect(jsonPath("$[2].open").value(false));
         } finally {
             jdbc.update("update platform_settings set wave_enabled = true");
         }
@@ -251,6 +254,34 @@ class DepositIT extends IntegrationTest {
                 .andExpect(jsonPath("$.deposit.accountNumber").value("70 00 00 00"));
         call(get("/api/v1/admin/audit-log?type=DEPOSIT_ACCOUNT"), superAdmin)
                 .andExpect(jsonPath("$.content[0].detail").value("Numéro : 70 00 00 00 → 72 00 00 00\nProposé : oui → non"));
+    }
+
+    @Test
+    @DisplayName("Code USSD : le prix y est inscrit à la commande, et un réglage modifié ensuite n'y change rien")
+    void givesUssdCode() throws Exception {
+        assertUssd(order(), null);
+        setUssd("*144*2*1*70000000*{montant}#").andExpect(status().isOk())
+                .andExpect(jsonPath("$.ussdCode").value("*144*2*1*70000000*{montant}#"));
+        String reference = order();
+        assertUssd(reference, "*144*2*1*70000000*500#");
+        for (String wrong : List.of("144*{montant}", "*144*{prix}#", "*144*{montant}*{montant}#", "tel:*144#")) {
+            setUssd(wrong).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors[0].field").value("ussdCode"));
+        }
+        setUssd(" *144# ").andExpect(status().isOk());
+        assertUssd(order(), "*144#");
+        setUssd(" ").andExpect(status().isOk());
+        assertUssd(order(), null);
+        assertUssd(reference, "*144*2*1*70000000*500#");
+    }
+
+    private ResultActions setUssd(String code) throws Exception {
+        String body = accountBody("BF", "ORANGE_MONEY", "70 00 00 00", true).replace("}", ", \"ussdCode\": \"" + code + "\"}");
+        return call(json(put(ACCOUNTS + "/" + account), body), superAdmin);
+    }
+
+    private void assertUssd(String reference, String expected) throws Exception {
+        call(get(PREMIUM + "/payments/" + reference), bearer).andExpect(jsonPath("$.deposit.ussdCode").value(expected));
     }
 
     @Test

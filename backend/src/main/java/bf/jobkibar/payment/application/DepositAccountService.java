@@ -7,6 +7,7 @@ import bf.jobkibar.payment.domain.DepositAccount;
 import bf.jobkibar.payment.infrastructure.DepositAccountRepository;
 import bf.jobkibar.reference.application.ReferenceLookup;
 import bf.jobkibar.reference.domain.Country;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class DepositAccountService {
+
+    /** Pays par nom, puis opérateurs dans l'ordre de {@link bf.jobkibar.payment.domain.PaymentMethod}, Orange Money d'abord. */
+    private static final Comparator<DepositAccount> ORDER = Comparator
+            .comparing((DepositAccount account) -> account.getCountry().getNameFr())
+            .thenComparing(DepositAccount::getMethod);
 
     private final DepositAccountRepository accounts;
     private final ReferenceLookup references;
@@ -34,7 +40,7 @@ public class DepositAccountService {
 
     /** Dépôts possibles maintenant, par pays. */
     public List<DepositOption> options() {
-        return accounts.findOpen().stream().filter(this::isOpen).map(DepositOption::of).toList();
+        return accounts.findOpen().stream().filter(this::isOpen).sorted(ORDER).map(DepositOption::of).toList();
     }
 
     public boolean isAnyOpen() {
@@ -47,7 +53,7 @@ public class DepositAccountService {
     }
 
     public List<DepositAccountResponse> list() {
-        return accounts.findAllSorted().stream().map(this::respond).toList();
+        return accounts.findAllOldestFirst().stream().sorted(ORDER).map(this::respond).toList();
     }
 
     @Transactional
@@ -57,7 +63,8 @@ public class DepositAccountService {
             throw alreadyActive();
         }
         DepositAccount created = accounts.saveAndFlush(new DepositAccount(
-                country, request.method(), request.number(), request.holderName(), request.active()));
+                country, request.method(), request.number(), request.holderName(), request.ussdCode(),
+                request.active()));
         audit.created(AuditSubject.DEPOSIT_ACCOUNT, created.getId(), labelOf(created), valuesOf(created), actorId);
         return respond(created);
     }
@@ -74,7 +81,8 @@ public class DepositAccountService {
             throw alreadyActive();
         }
         Map<String, String> before = valuesOf(account);
-        account.update(country, request.method(), request.number(), request.holderName(), request.active());
+        account.update(country, request.method(), request.number(), request.holderName(), request.ussdCode(),
+                request.active());
         accounts.saveAndFlush(account);
         audit.updated(AuditSubject.DEPOSIT_ACCOUNT, id, labelOf(account), before, valuesOf(account), actorId);
         return respond(account);
@@ -103,6 +111,7 @@ public class DepositAccountService {
         values.put("Opérateur", account.getMethod().label());
         values.put("Numéro", account.getNumber());
         values.put("Titulaire", account.getHolderName());
+        values.put("Code USSD", account.getUssdCode());
         values.put("Proposé", account.isActive() ? "oui" : "non");
         return values;
     }

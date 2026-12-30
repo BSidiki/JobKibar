@@ -27,6 +27,7 @@ class MemoryDeviceFiles implements DeviceFiles {
   final List<String> shared = [];
   Uint8List? photo;
   PersonalFile? pdf;
+  Uint8List? proof;
 
   @override
   Future<Uint8List?> read(String owner, String name) async =>
@@ -47,6 +48,9 @@ class MemoryDeviceFiles implements DeviceFiles {
 
   @override
   Future<Uint8List?> pickPhoto() async => photo;
+
+  @override
+  Future<Uint8List?> pickProof() async => proof;
 
   @override
   Future<PersonalFile?> pickPdf() async => pdf;
@@ -89,6 +93,14 @@ class FakeApi {
   /// Abonnement Premium renvoyé par le serveur.
   String? premiumUntil;
   bool premiumOnSale = true;
+
+  /// Opérateurs à qui payer par dépôt, `pays/opérateur`, et demandes, la plus récente d'abord.
+  List<String> depositOptions = [];
+  final List<Map<String, Object?>> purchases = [];
+
+  /// Corps brut des preuves reçues, et refus de la prochaine.
+  final List<String> declarations = [];
+  int? declarationStatus;
 
   /// Publicités en cours, par emplacement, telles que le serveur les renvoie.
   final Map<String, List<Map<String, Object?>>> campaigns = {};
@@ -184,6 +196,20 @@ class FakeApi {
         http.Response('{}', 404),
       ['api', 'v1', 'public', 'campaigns', _, 'images', _] =>
         http.Response.bytes(_pixel, 200),
+      ['api', 'v1', 'public', 'premium', 'plans'] => _page(uri, [
+        _plan('plan-1', 1, 30, 500),
+        _plan('plan-3', 3, 90, 1200),
+      ]),
+      ['api', 'v1', 'public', 'premium', 'deposits'] => _json([
+        for (final option in depositOptions)
+          {
+            'accountId': option,
+            'method': option.split('/').last,
+            'countryCode': option.split('/').first,
+            'countryFr': option.startsWith('BF') ? 'Burkina Faso' : 'Mali',
+            'countryEn': option.startsWith('BF') ? 'Burkina Faso' : 'Mali',
+          },
+      ]),
       ['api', 'v1', 'public', 'countries'] => _page(uri, [
         _reference('BF', 'Burkina Faso', 'Burkina Faso'),
         _reference('ML', 'Mali', 'Mali'),
@@ -338,6 +364,7 @@ class FakeApi {
 
   http.Response _account(http.Request request) {
     final email = accounts.keys.single;
+    if (request.url.path.endsWith('/declaration')) return _declare(request);
     final body = request.body.isEmpty ? null : jsonDecode(request.body) as Map;
     switch (request.url.pathSegments.skip(2).toList()) {
       case ['account', 'password']:
@@ -385,6 +412,33 @@ class FakeApi {
           'until': premiumUntil,
           'onSale': premiumOnSale,
         });
+      case ['candidate', 'premium', 'payments']:
+        return _page(request.url, purchases);
+      case ['candidate', 'premium', 'payments', final reference]:
+        return _json(
+          purchases.firstWhere((item) => item['reference'] == reference),
+        );
+      case ['candidate', 'premium', 'deposits']:
+        final wave = '${body!['accountId']}'.endsWith('WAVE');
+        purchases.insert(0, {
+          'reference': 'JK-PAY-${purchases.length + 1}',
+          'status': 'EN_ATTENTE',
+          'amount': body['price'],
+          'method': '${body['accountId']}'.split('/').last,
+          'planFr': body['planId'] == 'plan-1' ? '1 mois' : '3 mois',
+          'planEn': body['planId'] == 'plan-1' ? '1 month' : '3 months',
+          'startsAt': null,
+          'endsAt': null,
+          'deposit': {
+            'status': 'ATTENDU',
+            'accountNumber': '70 00 00 00',
+            'accountHolder': 'JobKibar',
+            'ussdCode': wave ? null : '*144*2*1*70000000*${body['price']}#',
+            'transactionId': null,
+            'refusalReason': null,
+          },
+        });
+        return _json(purchases.first, 201);
       case ['candidate', 'applications']:
         return _json({
           'editable': premiumUntil != null,
@@ -483,6 +537,46 @@ class FakeApi {
     }
     return http.Response('{}', 404);
   }
+
+  http.Response _declare(http.Request request) {
+    if (declarationStatus case final status?) {
+      return http.Response('{}', status);
+    }
+    declarations.add(latin1.decode(request.bodyBytes));
+    decide('A_VERIFIER');
+    return _json(purchases.first);
+  }
+
+  /// Fait avancer la dernière demande, comme un administrateur.
+  void decide(String status, {String? reason}) {
+    final purchase = purchases.first;
+    purchase['status'] = switch (status) {
+      'VALIDE' => 'CONFIRME',
+      'REFUSE' => 'ECHOUE',
+      _ => 'EN_ATTENTE',
+    };
+    if (status == 'VALIDE') {
+      purchase['startsAt'] = '2026-12-30T12:00:00Z';
+      purchase['endsAt'] = premiumUntil = '2099-01-29T12:00:00Z';
+    }
+    (purchase['deposit']! as Map)
+      ..['status'] = status
+      ..['transactionId'] = '9487563210'
+      ..['refusalReason'] = reason;
+  }
+
+  static Map<String, Object?> _plan(
+    String id,
+    int months,
+    int days,
+    int price,
+  ) => {
+    'id': id,
+    'nameFr': '$months mois',
+    'nameEn': '$months month${months == 1 ? '' : 's'}',
+    'durationDays': days,
+    'price': price,
+  };
 
   /// Notification pas encore vue, arrivée à l'instant.
   static Map<String, Object?> notification(

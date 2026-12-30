@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { METHOD_LABELS } from '../commercial/labels';
@@ -18,6 +19,9 @@ import { DepositAccount, PAYMENT_METHODS, PaymentMethod } from '../core/models';
 import { FieldError } from '../shared/field-error';
 import { applyServerErrors, focusFirstError, notBlank } from '../shared/forms';
 import { Modal } from '../shared/modal';
+
+/** Remplacé par le prix dans le code montré aux candidats ; même mot que le backend. */
+const AMOUNT = '{montant}';
 
 /** Ajout d'un numéro de dépôt, ou modification si `account` est donné. */
 @Component({
@@ -76,6 +80,13 @@ import { Modal } from '../shared/modal';
             />
           </div>
         }
+        <p class="hint" id="account-ussdCode-hint">
+          Écrivez <strong>{{ amount }}</strong> là où le prix doit apparaître. Laissez vide si
+          l’opérateur n’a pas de code, comme Wave : les candidats verront alors votre numéro.
+          @if (example(); as code) {
+            Pour 500 FCFA, ils composeront <strong>{{ code }}</strong>
+          }
+        </p>
         <p class="hint">
           Vérifiez chaque chiffre : l’argent des candidats part directement sur ce numéro.
         </p>
@@ -115,6 +126,7 @@ export class DepositAccountDialog implements OnInit {
   protected readonly layout = [
     { name: 'number', label: 'Numéro ou code marchand' },
     { name: 'holderName', label: 'Nom du titulaire, comme l’affiche l’opérateur' },
+    { name: 'ussdCode', label: 'Code USSD à composer (facultatif)' },
   ] as const;
   protected readonly methods = PAYMENT_METHODS.map((value) => ({
     value,
@@ -133,16 +145,24 @@ export class DepositAccountDialog implements OnInit {
     method: ['' as PaymentMethod | '', notBlank],
     number: ['', [notBlank, Validators.maxLength(30)]],
     holderName: ['', [notBlank, Validators.maxLength(100)]],
+    ussdCode: ['', Validators.maxLength(45)],
   });
   protected readonly fields = this.form.controls;
+  protected readonly amount = AMOUNT;
+  private readonly typedCode = toSignal(this.fields.ussdCode.valueChanges, { initialValue: '' });
+  /** Ce que verra un candidat ; rien tant que la saisie n'a pas la forme d'un code. */
+  protected readonly example = computed(() => {
+    const code = this.typedCode().trim().replace(AMOUNT, '500');
+    return /^[*#][0-9*#]*#$/.test(code) ? code : null;
+  });
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
     const account = this.account();
     if (account) {
-      const { countryCode, method, number, holderName } = account;
-      this.form.reset({ countryCode, method, number, holderName });
+      const { countryCode, method, number, holderName, ussdCode } = account;
+      this.form.reset({ countryCode, method, number, holderName, ussdCode: ussdCode ?? '' });
     }
   }
 
@@ -156,7 +176,7 @@ export class DepositAccountDialog implements OnInit {
       focusFirstError(this.host);
       return;
     }
-    const { countryCode, method, number, holderName } = this.form.getRawValue();
+    const { countryCode, method, number, holderName, ussdCode } = this.form.getRawValue();
     const current = this.account();
     this.pending.set(true);
     try {
@@ -168,6 +188,7 @@ export class DepositAccountDialog implements OnInit {
               method: method as PaymentMethod,
               number: number.trim(),
               holderName: holderName.trim(),
+              ussdCode: ussdCode.trim() || null,
               active: current?.active ?? true,
             },
             current?.id,

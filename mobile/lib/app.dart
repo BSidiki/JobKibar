@@ -36,7 +36,7 @@ class JobKibarApp extends StatefulWidget {
     this.onWelcomed,
     this.onServerChanged,
     this.adNetwork,
-    this.purchaseLink = false,
+    this.purchase = false,
   });
 
   /// `null` : l'application a été construite sans adresse d'API valable.
@@ -69,8 +69,8 @@ class JobKibarApp extends StatefulWidget {
   /// Régie publicitaire extérieure ; `null` : aucune.
   final AdNetwork? adNetwork;
 
-  /// Propose d'ouvrir la page d'achat de Premium. Jamais dans une version destinée à Google Play.
-  final bool purchaseLink;
+  /// Permet d'acheter Premium dans l'application. Jamais dans une version destinée à Google Play.
+  final bool purchase;
 
   @override
   State<JobKibarApp> createState() => _JobKibarAppState();
@@ -187,7 +187,7 @@ class _JobKibarAppState extends State<JobKibarApp> {
                           onTheme: _changeTheme,
                           onServerChanged: widget.onServerChanged,
                           adNetwork: widget.adNetwork,
-                          purchaseLink: widget.purchaseLink,
+                          purchase: widget.purchase,
                         ),
                 ),
                 AnimatedSwitcher(

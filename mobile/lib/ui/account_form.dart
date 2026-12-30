@@ -274,11 +274,21 @@ class PhoneInput {
   }
 }
 
-/// Numéro facultatif, avec le drapeau et l'indicatif du pays.
+/// Numéro, facultatif sauf si [required], avec le drapeau et l'indicatif du pays.
 class PhoneField extends StatelessWidget {
-  const PhoneField({super.key, required this.input, this.onSubmitted});
+  const PhoneField({
+    super.key,
+    required this.input,
+    this.onSubmitted,
+    this.label,
+    this.required = false,
+  });
 
   final PhoneInput input;
+
+  /// Remplace le nom habituel du champ.
+  final String? label;
+  final bool required;
   final VoidCallback? onSubmitted;
 
   Future<void> _chooseCountry(BuildContext context) async {
@@ -306,9 +316,13 @@ class PhoneField extends StatelessWidget {
           : TextInputAction.done,
       onFieldSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
       autofillHints: const [AutofillHints.telephoneNumber],
-      validator: (_) => input.value == null ? l10n.phoneInvalid : null,
+      validator: (_) => switch (input.value) {
+        null => l10n.phoneInvalid,
+        '' when required => l10n.phoneInvalid,
+        _ => null,
+      },
       decoration: InputDecoration(
-        labelText: l10n.phoneLabel,
+        labelText: label ?? l10n.phoneLabel,
         errorMaxLines: 3,
         prefixIcon: Row(
           mainAxisSize: MainAxisSize.min,

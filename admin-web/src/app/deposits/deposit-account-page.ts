@@ -45,6 +45,7 @@ import { DepositAccountDialog } from './deposit-account-dialog';
                 <th scope="col">Opérateur</th>
                 <th scope="col">Numéro</th>
                 <th scope="col">Titulaire</th>
+                <th scope="col">Code USSD</th>
                 <th scope="col">Statut</th>
                 @if (editable()) {
                   <th scope="col">Actions</th>
@@ -60,6 +61,7 @@ import { DepositAccountDialog } from './deposit-account-dialog';
                     <strong>{{ item.number }}</strong>
                   </td>
                   <td data-label="Titulaire">{{ item.holderName }}</td>
+                  <td data-label="Code USSD">{{ item.ussdCode ?? '–' }}</td>
                   <td data-label="Statut">
                     @if (item.open) {
                       <span class="badge tone-green">Proposé</span>
@@ -158,10 +160,13 @@ export class DepositAccountPage {
   /** Sans confirmation : les demandes commencées gardent leur numéro, et l'action s'annule aussitôt. */
   protected async setActive(account: DepositAccount, active: boolean): Promise<void> {
     this.pending.set(true);
-    const { countryCode, method, number, holderName } = account;
+    const { countryCode, method, number, holderName, ussdCode } = account;
     try {
       await firstValueFrom(
-        this.deposits.saveAccount({ countryCode, method, number, holderName, active }, account.id),
+        this.deposits.saveAccount(
+          { countryCode, method, number, holderName, ussdCode, active },
+          account.id,
+        ),
       );
       this.flash.success(
         `${this.nameOf(account)} : numéro ${active ? 'de nouveau proposé' : 'retiré'}.`,

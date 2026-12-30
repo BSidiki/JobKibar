@@ -43,9 +43,9 @@ export const PAYMENT_VIEWS: Record<PaymentStatus, View> = {
 };
 
 export const DEPOSIT_VIEWS: Record<DepositStatus, View & { tab: string }> = {
-  A_VERIFIER: { label: 'À vérifier', tab: 'À vérifier', tone: 'gold' },
+  A_VERIFIER: { label: 'En attente', tab: 'En attente', tone: 'gold' },
   VALIDE: { label: 'Validé', tab: 'Validés', tone: 'green' },
-  REFUSE: { label: 'Refusé', tab: 'Refusés', tone: 'red' },
+  REFUSE: { label: 'Rejeté', tab: 'Rejetés', tone: 'red' },
 };
 
 export const SUBSCRIPTION_VIEWS: Record<SubscriptionState, View & { tab: string }> = {

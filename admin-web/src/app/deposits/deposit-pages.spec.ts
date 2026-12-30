@@ -36,6 +36,7 @@ const account: DepositAccount = {
   method: 'ORANGE_MONEY',
   number: '70 00 00 00',
   holderName: 'JobKibar',
+  ussdCode: '*144*2*1*{montant}#',
   active: true,
   open: true,
   updatedAt: '2026-12-30T10:00:00Z',
@@ -98,27 +99,23 @@ describe('Dépôts directs', () => {
     show(DepositListPage);
     const request = await listed(deposit);
     expect(request.params.get('status')).toBe('A_VERIFIER');
-    await click('Vérifier T_ABC123');
     expect(root().textContent).toContain('+22670000001');
-    expect(button('Valider et ouvrir Premium').disabled).toBe(true);
-    root().querySelector<HTMLInputElement>('.check input')!.click();
-    await settle();
-    button('Valider et ouvrir Premium').click();
+    await click('Valider et activer l’abonnement');
+    expect(root().querySelector('dialog')?.textContent).toContain('T_ABC123');
+    button('Oui, activer Premium').click();
     await reply('POST', `${DEPOSITS_URL}/d1/validation`, null, 204);
     await listed();
     expect(root().querySelector('dialog')).toBeNull();
-    expect(root().textContent).toContain('Aucun dépôt à vérifier.');
+    expect(root().textContent).toContain('Aucun paiement en attente.');
   });
 
-  it('refuse avec un motif, et montre un conflit sans fermer', async () => {
+  it('rejette avec un motif, et montre un conflit', async () => {
     show(DepositListPage);
     await listed(deposit);
-    await click('Vérifier T_ABC123');
-    await click('Refuser…');
-    await click('Refuser le dépôt');
+    await click('Rejeter la demande');
     expect(root().querySelector('[role=alert]')?.textContent).toContain('motif');
     root().querySelector('textarea')!.value = ' Introuvable. ';
-    button('Refuser le dépôt').click();
+    button('Rejeter la demande').click();
     const { body } = await reply(
       'POST',
       `${DEPOSITS_URL}/d1/refusal`,
@@ -126,7 +123,15 @@ describe('Dépôts directs', () => {
       409,
     );
     expect(body).toEqual({ reason: 'Introuvable.' });
-    expect(root().querySelector('dialog')?.textContent).toContain('déjà été traité');
+    expect(root().querySelector('[role=alert]')?.textContent).toContain('déjà été traité');
+  });
+
+  it('examine la demande choisie dans la liste', async () => {
+    show(DepositListPage);
+    await listed(deposit, { ...deposit, id: 'd2', reference: 'JK-PAY-2', transactionId: 'T_XYZ' });
+    expect(root().querySelector('dl')?.textContent).toContain('T_ABC123');
+    await click('JK-PAY-2');
+    expect(root().querySelector('dl')?.textContent).toContain('T_XYZ');
   });
 
   it('ajoute puis retire un numéro', async () => {
@@ -138,12 +143,15 @@ describe('Dépôts directs', () => {
       method: 'ORANGE_MONEY',
       number: ' 70 00 00 00 ',
       holderName: 'JobKibar',
+      ussdCode: '*144*2*1*{montant}#',
     };
     for (const [name, value] of Object.entries(values)) {
       const field = root().querySelector<HTMLInputElement>(`#account-${name}`)!;
       field.value = value;
       field.dispatchEvent(new Event(field.tagName === 'SELECT' ? 'change' : 'input'));
     }
+    await settle();
+    expect(root().querySelector('dialog')?.textContent).toContain('*144*2*1*500#');
     root().querySelector('dialog form')!.dispatchEvent(new Event('submit'));
     const created = await reply('POST', DEPOSIT_ACCOUNTS_URL, account, 201);
     expect(created.body).toEqual({ ...values, number: '70 00 00 00', active: true });

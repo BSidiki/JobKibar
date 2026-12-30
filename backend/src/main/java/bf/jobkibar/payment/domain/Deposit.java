@@ -6,6 +6,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
@@ -27,6 +28,9 @@ public class Deposit extends AuditableEntity {
 
     @Column(name = "account_holder", nullable = false, updatable = false)
     private String accountHolder;
+
+    @Column(name = "ussd_code", updatable = false)
+    private String ussdCode;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -56,11 +60,12 @@ public class Deposit extends AuditableEntity {
     protected Deposit() {
     }
 
-    public Deposit(UUID paymentId, DepositAccount account) {
+    public Deposit(UUID paymentId, DepositAccount account, BigDecimal amount) {
         this.paymentId = paymentId;
         this.method = account.getMethod();
         this.accountNumber = account.getNumber();
         this.accountHolder = account.getHolderName();
+        this.ussdCode = account.ussdCodeFor(amount);
     }
 
     /**
@@ -119,6 +124,10 @@ public class Deposit extends AuditableEntity {
 
     public String getAccountHolder() {
         return accountHolder;
+    }
+
+    public String getUssdCode() {
+        return ussdCode;
     }
 
     public DepositStatus getStatus() {

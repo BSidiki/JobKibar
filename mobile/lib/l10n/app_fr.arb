@@ -741,5 +741,155 @@
         "type": "String"
       }
     }
-  }
+  },
+  "subscribeNow": "S’abonner maintenant",
+  "subscribeExtend": "Prolonger mon abonnement",
+  "subscribeAgain": "Faire une nouvelle demande",
+  "comparePlans": "Comparer les formules",
+  "compareSame": "Toutes les formules donnent les mêmes avantages. Seule la durée change.",
+  "planName": "Premium ({plan})",
+  "@planName": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "planPerMonth": "soit {price} pour 30 jours",
+  "@planPerMonth": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "payOperatorTitle": "Mode de paiement",
+  "payOperatorChoose": "Choisissez votre opérateur Mobile Money",
+  "payCountry": "Pays du compte Mobile Money",
+  "payCountryValue": "Pays : {country}",
+  "@payCountryValue": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "payContinue": "Continuer",
+  "payManualInfo": "Vous effectuez le paiement sur votre téléphone, puis vous transmettez la preuve dans l’application.",
+  "payPlansTitle": "Formules d’abonnement",
+  "payTerms": "Paiement unique, sans renouvellement automatique. Un achat fait pendant un abonnement le prolonge.",
+  "payOfferChanged": "Cette offre vient de changer. Revenez à la page Premium et recommencez.",
+  "payTitle": "Paiement {operator}",
+  "@payTitle": {
+    "placeholders": {
+      "operator": {
+        "type": "String"
+      }
+    }
+  },
+  "payWithCode": "Pour payer votre abonnement Premium ({plan}), lancez le code ci-dessous sur votre téléphone :",
+  "@payWithCode": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "payWithNumber": "Pour payer votre abonnement Premium ({plan}), envoyez ce montant exact à ce numéro avec {operator} :",
+  "@payWithNumber": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "operator": {
+        "type": "String"
+      }
+    }
+  },
+  "payCopyCode": "Copier le code",
+  "payCopyNumber": "Copier le numéro",
+  "payCopied": "Copié",
+  "payCodeStep1": "Lancez le code sur votre téléphone",
+  "payCodeStep2": "Suivez les instructions de {operator}",
+  "@payCodeStep2": {
+    "placeholders": {
+      "operator": {
+        "type": "String"
+      }
+    }
+  },
+  "payNumberStep1": "Ouvrez l’application {operator}",
+  "@payNumberStep1": {
+    "placeholders": {
+      "operator": {
+        "type": "String"
+      }
+    }
+  },
+  "payNumberStep2": "Envoyez le montant exact au numéro ci-dessus",
+  "payStepPin": "Validez avec votre code secret",
+  "payStepBack": "Revenez ici pour envoyer la preuve",
+  "payHolder": "Avant de valider, vérifiez que l’opérateur affiche le nom « {holder} ». Les frais d’envoi sont à votre charge.",
+  "@payHolder": {
+    "placeholders": {
+      "holder": {
+        "type": "String"
+      }
+    }
+  },
+  "paySendProof": "J’ai payé, envoyer la preuve",
+  "proofTitle": "Confirmation du paiement",
+  "proofQuestion": "Paiement effectué ?",
+  "proofPhone": "Numéro {operator} *",
+  "@proofPhone": {
+    "placeholders": {
+      "operator": {
+        "type": "String"
+      }
+    }
+  },
+  "proofTransaction": "Référence / N° de transaction *",
+  "proofTransactionExample": "Ex. : 9487563210",
+  "proofTransactionHint": "Elle est dans le SMS ou le reçu de l’opérateur.",
+  "proofTransactionInvalid": "Recopiez la référence donnée par l’opérateur : 6 à 40 lettres et chiffres.",
+  "proofImage": "Capture d’écran du paiement *",
+  "proofPick": "Choisir une image",
+  "proofRemove": "Retirer l’image",
+  "proofMissing": "Ajoutez la capture d’écran du paiement.",
+  "proofPrivacy": "L’image est effacée de JobKibar dès que votre demande est traitée.",
+  "proofUnreadable": "Cette image est illisible. Choisissez-en une autre.",
+  "proofInvalid": "Vérifiez le numéro et la référence.",
+  "proofAlreadySent": "Ce paiement a déjà été envoyé, ou cette demande est close. Vérifiez la référence.",
+  "proofSend": "Envoyer pour validation",
+  "requestTitle": "Demande d’abonnement",
+  "requestActiveTitle": "Abonnement Premium",
+  "requestWaiting": "En attente de validation",
+  "requestSent": "Votre demande d’abonnement a été envoyée : {plan}.",
+  "@requestSent": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "requestInfo": "Nous vérifions votre paiement sous 24 heures. Vous recevrez une notification dans l’application dès la validation. Ne payez pas une seconde fois.",
+  "requestFollow": "Suivre ma demande",
+  "requestStillWaiting": "Votre demande est toujours en attente. Cette page se met à jour toute seule.",
+  "requestActive": "Félicitations !",
+  "requestActiveText": "Votre abonnement Premium est maintenant actif.",
+  "requestExplore": "Explorer les offres",
+  "requestRefused": "Demande rejetée",
+  "requestCorrect": "Corriger ma demande",
+  "requestSeeRefusal": "Corriger ma demande rejetée",
+  "requestExpired": "Demande annulée",
+  "requestExpiredText": "Aucune preuve de paiement n’a été reçue à temps.",
+  "requestResume": "Reprendre mon paiement",
+  "linePlan": "Formule",
+  "lineAmount": "Montant",
+  "lineStart": "Début",
+  "lineEnd": "Fin",
+  "lineReference": "Référence",
+  "lineOperator": "Opérateur",
+  "lineTransaction": "Transaction",
+  "lineStatus": "Statut"
 }

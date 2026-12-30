@@ -15,6 +15,7 @@
   <symbol id="i-crown" viewBox="0 3 24 17"><path class="fill" d="M3 9.5L7.5 12.4L12 6.6L16.5 12.4L21 9.5L19.2 17.5L4.8 17.5ZM4.8 18.4L19.2 18.4L19.2 19.9L4.8 19.9ZM1.6 8.2C1.6 7.43 2.23 6.8 3 6.8C3.77 6.8 4.4 7.43 4.4 8.2C4.4 8.97 3.77 9.6 3 9.6C2.23 9.6 1.6 8.97 1.6 8.2ZM10.5 4.7C10.5 3.87 11.17 3.2 12 3.2C12.83 3.2 13.5 3.87 13.5 4.7C13.5 5.53 12.83 6.2 12 6.2C11.17 6.2 10.5 5.53 10.5 4.7ZM19.6 8.2C19.6 7.43 20.23 6.8 21 6.8C21.77 6.8 22.4 7.43 22.4 8.2C22.4 8.97 21.77 9.6 21 9.6C20.23 9.6 19.6 8.97 19.6 8.2Z"/><path class="gem" d="M12 11.6l1.3 1.6l-1.3 1.6l-1.3 -1.6z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6l-12 12M6 6l12 12"/></symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6.5 7h11M6.5 17h11M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1zM6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1z"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M13 21h-5a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v5M11 4h2M12 17v.01M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5M19 21v1m0 -8v1"/></symbol>
 </svg>
 
@@ -68,25 +69,35 @@
     <p class="muted" data-text="terms"></p>
   </form>
 
-  <form id="deposit" hidden>
-    <p id="refusal" class="error" hidden></p>
-    <h2 data-text="depositFirst"></h2>
+  <section id="deposit" hidden>
     <p id="deposit-to"></p>
+    <p id="code"></p>
+    <button type="button" id="copy" class="secondary"></button>
     <dl id="deposit-lines"></dl>
-    <button type="button" id="copy" class="secondary" data-text="copy"></button>
-    <p class="muted" data-text="depositWarning"></p>
-    <h2 data-text="depositThen"></h2>
-    <label><span data-text="senderPhone"></span>
+    <ol id="steps"></ol>
+    <p id="holder" class="muted"></p>
+    <button type="button" id="to-proof" class="primary" data-text="paidIt"></button>
+    <p class="muted" data-text="later"></p>
+  </section>
+
+  <form id="proof" hidden>
+    <p id="refusal" class="error" hidden></p>
+    <h2 data-text="paidQuestion"></h2>
+    <p id="proof-for"></p>
+    <label><span id="sender-label"></span>
       <input name="senderPhone" type="tel" autocomplete="tel" required></label>
     <label><span data-text="transactionId"></span>
       <input name="transactionId" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" required
         aria-describedby="transaction-hint">
       <small id="transaction-hint" class="hint" data-text="transactionHint"></small></label>
     <label><span data-text="proof"></span>
-      <input name="proof" type="file" accept="image/*" aria-describedby="proof-hint">
+      <input name="proof" type="file" accept="image/*" required aria-describedby="proof-hint">
       <small id="proof-hint" class="hint" data-text="proofHint"></small></label>
+    <figure id="preview" hidden>
+      <img alt="">
+      <button type="button" id="remove-proof" class="icon"><svg><use href="#i-close"/></svg></button>
+    </figure>
     <button class="primary" data-text="declare"></button>
-    <p class="muted" data-text="later"></p>
   </form>
 
   <section id="confirmation" hidden>

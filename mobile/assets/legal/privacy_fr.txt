@@ -22,7 +22,7 @@ Vous pouvez effacer ou renouveler l’identifiant publicitaire dans les paramèt
 
 # Suppression
 
-Si vous payez Premium par dépôt Mobile Money, JobKibar conserve aussi le numéro qui a envoyé l’argent, l’identifiant de la transaction et, si vous la joignez, une capture d’écran. Ils servent à retrouver votre dépôt. La capture est effacée dès que le dépôt est validé ou refusé, et le numéro avec votre compte.
+Si vous payez Premium par dépôt Mobile Money, JobKibar conserve aussi le numéro qui a envoyé l’argent, l’identifiant de la transaction et la capture d’écran du paiement. Ils servent à retrouver votre dépôt. La capture est effacée dès que le dépôt est validé ou refusé, et le numéro avec votre compte.
 
 Supprimer votre compte depuis votre profil efface aussitôt ces informations. Un paiement reste enregistré pour la comptabilité, sans lien avec vous. Des sauvegardes peuvent garder une copie pendant une durée limitée.
 

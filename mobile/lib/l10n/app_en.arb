@@ -551,5 +551,155 @@
   "about": "About JobKibar",
   "aboutText": "Job, competition, internship, training and scholarship notices from Burkina Faso, Mali and Niger, checked before they are published.",
   "aboutVersion": "Version {version}",
-  "aboutLicences": "Licences of the software used"
+  "aboutLicences": "Licences of the software used",
+  "subscribeNow": "Subscribe now",
+  "subscribeExtend": "Extend my subscription",
+  "subscribeAgain": "Make a new request",
+  "comparePlans": "Compare plans",
+  "compareSame": "All plans give the same benefits. Only the duration changes.",
+  "planName": "Premium ({plan})",
+  "@planName": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "planPerMonth": "that is {price} for 30 days",
+  "@planPerMonth": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "payOperatorTitle": "Payment method",
+  "payOperatorChoose": "Choose your Mobile Money operator",
+  "payCountry": "Mobile Money account country",
+  "payCountryValue": "Country: {country}",
+  "@payCountryValue": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "payContinue": "Continue",
+  "payManualInfo": "You pay on your phone, then send the proof in the app.",
+  "payPlansTitle": "Subscription plans",
+  "payTerms": "One-time payment, no automatic renewal. Buying during a subscription extends it.",
+  "payOfferChanged": "This offer has just changed. Go back to the Premium page and start again.",
+  "payTitle": "{operator} payment",
+  "@payTitle": {
+    "placeholders": {
+      "operator": {
+        "type": "String"
+      }
+    }
+  },
+  "payWithCode": "To pay for your Premium subscription ({plan}), dial the code below on your phone:",
+  "@payWithCode": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "payWithNumber": "To pay for your Premium subscription ({plan}), send this exact amount to this number with {operator}:",
+  "@payWithNumber": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "operator": {
+        "type": "String"
+      }
+    }
+  },
+  "payCopyCode": "Copy the code",
+  "payCopyNumber": "Copy the number",
+  "payCopied": "Copied",
+  "payCodeStep1": "Dial the code on your phone",
+  "payCodeStep2": "Follow the {operator} instructions",
+  "@payCodeStep2": {
+    "placeholders": {
+      "operator": {
+        "type": "String"
+      }
+    }
+  },
+  "payNumberStep1": "Open the {operator} app",
+  "@payNumberStep1": {
+    "placeholders": {
+      "operator": {
+        "type": "String"
+      }
+    }
+  },
+  "payNumberStep2": "Send the exact amount to the number above",
+  "payStepPin": "Confirm with your secret code",
+  "payStepBack": "Come back here to send the proof",
+  "payHolder": "Before you confirm, check that the operator shows the name “{holder}”. Sending fees are at your expense.",
+  "@payHolder": {
+    "placeholders": {
+      "holder": {
+        "type": "String"
+      }
+    }
+  },
+  "paySendProof": "I have paid, send the proof",
+  "proofTitle": "Payment confirmation",
+  "proofQuestion": "Payment made?",
+  "proofPhone": "{operator} number *",
+  "@proofPhone": {
+    "placeholders": {
+      "operator": {
+        "type": "String"
+      }
+    }
+  },
+  "proofTransaction": "Reference / Transaction no. *",
+  "proofTransactionExample": "E.g. 9487563210",
+  "proofTransactionHint": "It is in the operator’s text message or receipt.",
+  "proofTransactionInvalid": "Copy the reference given by the operator: 6 to 40 letters and digits.",
+  "proofImage": "Payment screenshot *",
+  "proofPick": "Choose an image",
+  "proofRemove": "Remove the image",
+  "proofMissing": "Add the payment screenshot.",
+  "proofPrivacy": "JobKibar erases the image as soon as your request has been handled.",
+  "proofUnreadable": "This image cannot be read. Choose another one.",
+  "proofInvalid": "Check the number and the reference.",
+  "proofAlreadySent": "This payment has already been sent, or this request is closed. Check the reference.",
+  "proofSend": "Send for approval",
+  "requestTitle": "Subscription request",
+  "requestActiveTitle": "Premium subscription",
+  "requestWaiting": "Awaiting approval",
+  "requestSent": "Your subscription request has been sent: {plan}.",
+  "@requestSent": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "requestInfo": "We check your payment within 24 hours. You will get a notification in the app once it is approved. Do not pay a second time.",
+  "requestFollow": "Follow my request",
+  "requestStillWaiting": "Your request is still waiting. This page updates by itself.",
+  "requestActive": "Congratulations!",
+  "requestActiveText": "Your Premium subscription is now active.",
+  "requestExplore": "Explore the offers",
+  "requestRefused": "Request rejected",
+  "requestCorrect": "Correct my request",
+  "requestSeeRefusal": "Correct my rejected request",
+  "requestExpired": "Request cancelled",
+  "requestExpiredText": "No proof of payment was received in time.",
+  "requestResume": "Resume my payment",
+  "linePlan": "Plan",
+  "lineAmount": "Amount",
+  "lineStart": "Start",
+  "lineEnd": "End",
+  "lineReference": "Reference",
+  "lineOperator": "Operator",
+  "lineTransaction": "Transaction",
+  "lineStatus": "Status"
 }

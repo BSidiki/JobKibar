@@ -10,6 +10,7 @@ import 'models.dart';
 import 'notice_query.dart';
 import 'notifications.dart';
 import 'premium_status.dart';
+import 'purchase.dart';
 import 'saved_search.dart';
 import 'session_store.dart';
 
@@ -317,6 +318,29 @@ class AccountController extends ChangeNotifier {
     }
     return status;
   }
+
+  Future<List<Purchase>> purchases() => _authorized(_api.purchases);
+
+  Future<Purchase> purchase(String reference) =>
+      _authorized((token) => _api.purchase(token, reference));
+
+  Future<Purchase> order(PremiumPlan plan, DepositOption option) =>
+      _authorized((token) => _api.order(token, plan, option));
+
+  Future<Purchase> declarePayment(
+    String reference, {
+    required String phone,
+    required String transactionId,
+    required Uint8List proof,
+  }) => _authorized(
+    (token) => _api.declarePayment(
+      token,
+      reference,
+      phone: phone,
+      transactionId: transactionId,
+      proof: proof,
+    ),
+  );
 
   /// Pour savoir s'il faut encore présenter Premium. Un échec est sans conséquence.
   Future<void> loadPremium() async {

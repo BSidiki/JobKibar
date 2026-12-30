@@ -33,6 +33,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: PremiumPage(
           account: account,
+          api: api.client,
           purchaseUrl: link ? api.client.premiumPage : null,
           openLink: (uri) async {
             opened.add(uri);

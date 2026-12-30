@@ -86,6 +86,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V25__describe_advertisers` | `advertiser.kind`, `advertiser.country_id`, index des paiements et des chiffres par jour |
 | `V26__create_platform_settings` | `platform_settings` (une seule ligne), index des comptes par date d'inscription |
 | `V27__add_deposits` | `deposit_account`, `deposit`, `deposit_sender`, `platform_settings.wave_enabled` |
+| `V28__add_deposit_ussd_code` | `deposit_account.ussd_code`, `deposit.ussd_code` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -327,15 +328,17 @@ l'API a enregistrés. Une notification, même authentique, ne fait que déclench
 
 ### Dépôt direct, en attendant un prestataire
 
-La personne dépose l'argent sur un numéro de JobKibar, puis envoie son numéro et l'identifiant de la transaction. Un
+La personne dépose l'argent sur un numéro de JobKibar, puis envoie son numéro, l'identifiant de la transaction et une capture. Un
 administrateur les compare au relevé de l'opérateur, puis valide ou refuse. Le dépôt est un `payment` du prestataire `depot` :
 l'abonnement, l'historique et les revenus ne le distinguent pas d'un paiement en ligne.
 
 - Aucun numéro n'existe au départ : l'achat s'ouvre avec le premier. Seul un SUPER_ADMIN les modifie, car changer un numéro
-  détourne l'argent. Une commande commencée garde le numéro qu'elle a montré.
+  détourne l'argent. Une commande commencée garde le numéro et le code USSD qu'elle a montrés.
+- Le code USSD de chaque opérateur se règle dans l'administration. `{montant}` y est remplacé par le prix ; un opérateur sans code
+  montre son numéro.
 - Une transaction déclarée ou validée ne peut plus servir, chez aucun opérateur : un index unique l'impose. La comparaison
   ignore la casse, la ponctuation et les confusions O/0 et I/L/1. Un refus la libère.
-- La capture ne prouve rien à elle seule, car elle se falsifie. Elle est facultative, réduite en JPEG par la page, gardée en base et
+- La capture ne prouve rien à elle seule, car elle se falsifie. Elle est obligatoire, réduite en JPEG par la page ou l'application, gardée en base et
   effacée dès la décision. Le téléphone et la capture partent aussi avec le compte.
 - Sans déclaration, la commande expire après 7 jours. Un dépôt déclaré n'expire jamais.
 - Validation et refus sont inscrits au journal des actions.

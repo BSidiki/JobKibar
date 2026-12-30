@@ -631,6 +631,8 @@ export interface DepositAccountRequest {
   method: PaymentMethod;
   number: string;
   holderName: string;
+  /** Code à composer, `{montant}` à la place du prix ; `null` pour un opérateur sans code, comme Wave. */
+  ussdCode: string | null;
   active: boolean;
 }
 

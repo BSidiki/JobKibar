@@ -22,7 +22,7 @@ You can delete or reset the advertising ID in Android settings. Where the law re
 
 # Deletion
 
-If you pay for Premium with a Mobile Money deposit, JobKibar also keeps the number that sent the money, the transaction ID and, if you attach one, a screenshot. They are used to find your deposit. The screenshot is erased as soon as the deposit is approved or refused, and the number with your account.
+If you pay for Premium with a Mobile Money deposit, JobKibar also keeps the number that sent the money, the transaction ID and the payment screenshot. They are used to find your deposit. The screenshot is erased as soon as the deposit is approved or refused, and the number with your account.
 
 Deleting your account from your profile erases this information at once. A payment stays recorded for accounting, with no link to you. Backups may keep a copy for a limited time.
 
