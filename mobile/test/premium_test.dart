@@ -8,12 +8,17 @@ import 'fake_api.dart';
 
 void main() {
   late FakeApi api;
+  late List<Uri> opened;
 
-  setUp(() => api = FakeApi());
+  setUp(() {
+    api = FakeApi();
+    opened = [];
+  });
 
   Future<void> openPremium(
     WidgetTester tester, {
     String language = 'fr',
+    bool link = false,
   }) async {
     final account = AccountController(api.client, MemorySessionStore());
     await account.register(
@@ -26,7 +31,14 @@ void main() {
         locale: Locale(language),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: PremiumPage(account: account),
+        home: PremiumPage(
+          account: account,
+          purchaseUrl: link ? api.client.premiumPage : null,
+          openLink: (uri) async {
+            opened.add(uri);
+            return true;
+          },
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -50,10 +62,37 @@ void main() {
     );
   });
 
+  testWidgets(
+    'hors de Google Play, ouvre la page d’achat puis relit l’abonnement',
+    (tester) async {
+      await openPremium(tester, link: true);
+      await tester.tap(find.text('Acheter Premium sur le site'));
+      await tester.pumpAndSettle();
+      expect(opened, [Uri.parse('https://api.exemple.test/premium/')]);
+      expect(find.textContaining('FCFA'), findsNothing);
+
+      api.premiumUntil = '2099-02-15T12:00:00Z';
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Premium jusqu’au'), findsOneWidget);
+      expect(find.text('Prolonger Premium sur le site'), findsOneWidget);
+    },
+  );
+
   testWidgets('pas encore en vente : rien n’annonce le site', (tester) async {
     api.premiumOnSale = false;
-    await openPremium(tester);
+    await openPremium(tester, link: true);
     expect(find.textContaining('site web'), findsNothing);
+    expect(find.byType(FilledButton), findsNothing);
   });
 
   testWidgets('abonné, affiche la date de fin', (tester) async {

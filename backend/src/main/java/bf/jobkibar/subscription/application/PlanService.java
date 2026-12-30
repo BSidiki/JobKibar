@@ -4,6 +4,7 @@ import bf.jobkibar.common.api.SortRules;
 import bf.jobkibar.common.audit.AuditSubject;
 import bf.jobkibar.common.audit.AuditTrail;
 import bf.jobkibar.common.exception.ApiException;
+import bf.jobkibar.payment.application.DepositAccountService;
 import bf.jobkibar.payment.application.PaymentService;
 import bf.jobkibar.subscription.domain.PremiumPlan;
 import bf.jobkibar.subscription.infrastructure.PremiumPlanRepository;
@@ -25,22 +26,30 @@ public class PlanService {
 
     private final PremiumPlanRepository plans;
     private final PaymentService payments;
+    private final DepositAccountService deposits;
     private final AuditTrail audit;
 
-    PlanService(PremiumPlanRepository plans, PaymentService payments, AuditTrail audit) {
+    PlanService(PremiumPlanRepository plans, PaymentService payments, DepositAccountService deposits,
+            AuditTrail audit) {
         this.plans = plans;
         this.payments = payments;
+        this.deposits = deposits;
         this.audit = audit;
     }
 
     /** Formules que l'on peut acheter maintenant : aucune tant que le paiement n'est pas ouvert. */
     public Page<PlanResponse> onSale(Pageable pageable) {
         Pageable sorted = SortRules.restrict(pageable, SORTABLE);
-        return payments.isOpen() ? plans.findByActiveTrue(sorted).map(PlanResponse::of) : Page.empty(sorted);
+        return canPay() ? plans.findByActiveTrue(sorted).map(PlanResponse::of) : Page.empty(sorted);
     }
 
     public boolean isAnyOnSale() {
-        return payments.isOpen() && plans.existsByActiveTrue();
+        return canPay() && plans.existsByActiveTrue();
+    }
+
+    /** En ligne, ou par dépôt sur au moins un numéro. */
+    private boolean canPay() {
+        return payments.isOpen() || deposits.isAnyOpen();
     }
 
     public Page<PlanResponse> list(Pageable pageable) {

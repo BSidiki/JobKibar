@@ -29,10 +29,12 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | PUT, DELETE | `/api/v1/candidate/applications/{noticeId}` | Candidat ; `PUT` pour un abonné Premium |
 | GET | `/api/v1/candidate/premium` | Candidat |
 | POST | `/api/v1/candidate/premium/payments` | Candidat |
+| POST | `/api/v1/candidate/premium/deposits`, `/{reference}/declaration` | Candidat : dépôt direct |
 | GET | `/api/v1/candidate/premium/payments` | Candidat : ses paiements |
 | GET | `/api/v1/candidate/premium/payments/{reference}` | Candidat : ses paiements |
 | GET | `/api/v1/public/premium/plans` | Public : formules en vente |
 | GET | `/api/v1/public/premium/payment-methods` | Public |
+| GET | `/api/v1/public/premium/deposits` | Public : opérateurs et pays du dépôt direct, sans les numéros |
 | POST | `/api/v1/public/payments/notifications/{provider}` | Prestataire de paiement |
 | GET, POST | `/api/v1/public/alerts/unsubscribe` | Public : lien d'arrêt reçu par e-mail |
 | POST | `/api/v1/account/password` | Toute personne connectée |
@@ -74,6 +76,10 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET | `/api/v1/admin/users/{id}/history` | SUPER_ADMIN |
 | GET, POST, PUT | `/api/v1/admin/premium/plans`, `/{id}` | SUPER_ADMIN, ADMIN_COMMERCIAL |
 | GET | `/api/v1/admin/premium/subscriptions` | SUPER_ADMIN, ADMIN_COMMERCIAL |
+| GET | `/api/v1/admin/premium/deposits`, `/{id}/proof` | SUPER_ADMIN, ADMIN_COMMERCIAL |
+| POST | `/api/v1/admin/premium/deposits/{id}/validation`, `/refusal` | SUPER_ADMIN, ADMIN_COMMERCIAL |
+| GET | `/api/v1/admin/premium/deposit-accounts` | SUPER_ADMIN, ADMIN_COMMERCIAL |
+| POST, PUT | `/api/v1/admin/premium/deposit-accounts`, `/{id}` | SUPER_ADMIN |
 | GET | `/api/v1/admin/payments`, `/export` | SUPER_ADMIN, ADMIN_COMMERCIAL |
 | GET | `/api/v1/admin/commercial` | SUPER_ADMIN, ADMIN_COMMERCIAL |
 | GET, POST, PUT | `/api/v1/admin/advertisers`, `/{id}` | SUPER_ADMIN, ADMIN_COMMERCIAL |
@@ -234,6 +240,7 @@ porte `type`, `at`, `unseen` et, selon le type, ce qu'il faut pour écrire son t
 | `DATE_LIMITE` | Favori à trois jours de sa fin, puis le dernier jour | `notice` |
 | `OFFRE_CORRIGEE`, `DOSSIER_MODIFIE` | Favori corrigé, ou dont les PDF ont changé | `notice` |
 | `PREMIUM_ACTIF`, `PREMIUM_BIENTOT_FINI`, `PREMIUM_FINI` | Abonnement | `premiumUntil` |
+| `DEPOT_REFUSE` | Dépôt direct refusé ; le motif se lit sur la page web Premium | |
 | `ADRESSE_A_VERIFIER` | Adresse e-mail non vérifiée | |
 
 `POST .../seen` (204) remet `unseen` à zéro. Les réglages se lisent et s'enregistrent en entier :
@@ -292,6 +299,30 @@ Envoyer la personne à `checkoutUrl`, puis suivre `GET .../payments/{reference}`
 `POST /api/v1/admin/premium/plans` et `PUT .../{id}` reçoivent `nameFr`, `nameEn`, `durationDays` (1 à 730), `price` (100 à 1 000 000 FCFA,
 sans décimale) et `active`. Une formule ne se supprime pas : `"active": false` la retire de la vente.
 
+### Dépôt direct
+
+En attendant un prestataire, la personne dépose l'argent sur un numéro de JobKibar et un administrateur vérifie.
+
+1. `GET /api/v1/public/premium/deposits` : `[{"accountId", "method", "countryCode", "countryFr", "countryEn"}]`, vide si aucun
+   numéro n'est ouvert.
+2. `POST /api/v1/candidate/premium/deposits` avec `planId`, `price` et `accountId`. La réponse 201 est un achat dont `deposit`
+   porte `status`, `accountNumber`, `accountHolder`, `transactionId` et `refusalReason`.
+3. `POST .../deposits/{reference}/declaration`, en `multipart/form-data` : `senderPhone`, `transactionId` et `proof`,
+   capture JPEG facultative de 900 Ko au plus.
+
+`deposit.status` vaut `ATTENDU`, `A_VERIFIER`, `VALIDE` ou `REFUSE`. Après un refus, la même déclaration se renvoie corrigée,
+5 envois en tout. 409 si la transaction est déjà déclarée ou validée, quels que soient l'opérateur, la casse et la ponctuation.
+
+Pour l'administration :
+
+- `GET /api/v1/admin/premium/deposits` : filtres `q` et `status`, les plus anciens à vérifier d'abord. Un dépôt annoncé mais
+  pas encore déclaré n'y figure pas.
+- `POST .../{id}/validation` (204) ouvre Premium. `POST .../{id}/refusal` avec `{"reason": "..."}` (204) prévient la personne.
+  409 si le dépôt est déjà traité.
+- `GET .../{id}/proof` : la capture, effacée dès la décision.
+- `.../deposit-accounts` reçoit `countryCode`, `method`, `number`, `holderName` et `active` : un seul numéro actif par pays et
+  opérateur. Un numéro se retire avec `"active": false` ; il ne se supprime pas.
+
 ### Suivi commercial
 
 `GET /api/v1/admin/commercial?from=2026-12-01&to=2026-12-31` compare une période à celle, de même durée, qui la précède. Jours
@@ -303,7 +334,7 @@ totaux : abonnés, paiements réussis, candidats, annonceurs actifs, campagnes e
 pendant la période : les annonceurs règlent hors de JobKibar, qui n'en encaisse rien.
 
 - `GET .../payments` : filtres `q` (référence, nom, e-mail), `status`, `method`, `from`, `to`. `simulated` signale un paiement de
-  développement, sans argent réel. Rien ne permet de confirmer un paiement à la main.
+  développement, sans argent réel. Seul un dépôt direct se confirme à la main.
 - `GET .../payments/export` : les mêmes filtres, en CSV, 10 000 lignes au plus, sans nom, e-mail ni téléphone.
 - `GET .../premium/subscriptions` : filtres `q` et `state` (`ACTIF`, `A_VENIR`, `EN_ATTENTE`, `EXPIRE`, `NON_PAYE`).
 
@@ -546,7 +577,7 @@ supprimé : il ne doit contenir ni nom ni coordonnées. `/reactivate` rend l'acc
 |---|---|
 | `advertisingEnabled` | Aucune campagne n'est diffusée, même en cours, et `networkAds` vaut `false` |
 | `alertEmailsEnabled` | Les alertes de nouveaux avis ne partent plus ; les codes de sécurité partent toujours |
-| `orangeMoneyEnabled`, `moovMoneyEnabled`, `corisMoneyEnabled` | Le moyen de paiement n'est plus proposé ; sans aucun, l'achat est fermé |
+| `orangeMoneyEnabled`, `moovMoneyEnabled`, `corisMoneyEnabled`, `waveEnabled` | Le moyen de paiement n'est plus proposé, dépôt direct compris ; sans aucun, l'achat est fermé |
 
 La réponse ajoute `mailConfigured` et `paymentProvider`, en lecture seule. Les pays couverts se règlent avec
 `PUT /api/v1/admin/countries/{id}`.
@@ -558,7 +589,7 @@ ainsi que les connexions des administrateurs, de la plus récente à la plus anc
 
 | Paramètre | Rôle |
 |---|---|
-| `type` | `NOTICE`, `REPORT`, `ORGANIZATION`, `SOURCE`, `CATEGORY`, `COUNTRY`, `ACCOUNT`, `PLAN`, `ADVERTISER`, `CAMPAIGN`, `CANDIDATE`, `SETTINGS` ; plusieurs valeurs possibles |
+| `type` | `NOTICE`, `REPORT`, `ORGANIZATION`, `SOURCE`, `CATEGORY`, `COUNTRY`, `ACCOUNT`, `PLAN`, `ADVERTISER`, `CAMPAIGN`, `CANDIDATE`, `SETTINGS`, `PAYMENT` (dépôts validés ou refusés), `DEPOSIT_ACCOUNT` ; plusieurs valeurs possibles |
 | `q` | Texte cherché dans l'élément concerné, le détail ou le nom de l'auteur |
 | `actorId` | Auteur de l'action |
 | `from`, `to` | Premier et dernier jours inclus, en UTC (`AAAA-MM-JJ`) |

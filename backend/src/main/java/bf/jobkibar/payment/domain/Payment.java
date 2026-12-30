@@ -80,6 +80,13 @@ public class Payment extends AuditableEntity {
         }
     }
 
+    /** Une nouvelle déclaration du dépôt remet en attente un paiement refusé. */
+    public void reopen() {
+        if (status == PaymentStatus.ECHOUE) {
+            this.status = PaymentStatus.EN_ATTENTE;
+        }
+    }
+
     public void checked(Instant now) {
         this.lastCheckedAt = now;
     }

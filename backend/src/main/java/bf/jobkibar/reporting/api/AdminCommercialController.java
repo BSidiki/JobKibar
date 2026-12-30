@@ -3,10 +3,12 @@ package bf.jobkibar.reporting.api;
 import bf.jobkibar.common.api.PageResponse;
 import bf.jobkibar.common.config.OpenApiConfig;
 import bf.jobkibar.common.security.Roles;
+import bf.jobkibar.payment.domain.DepositStatus;
 import bf.jobkibar.payment.domain.PaymentMethod;
 import bf.jobkibar.payment.domain.PaymentStatus;
 import bf.jobkibar.reporting.application.CommercialReportResponse;
 import bf.jobkibar.reporting.application.CommercialReportService;
+import bf.jobkibar.reporting.application.DepositRow;
 import bf.jobkibar.reporting.application.PaymentFilter;
 import bf.jobkibar.reporting.application.PaymentRow;
 import bf.jobkibar.reporting.application.SalesService;
@@ -62,6 +64,14 @@ public class AdminCommercialController {
             @RequestParam(required = false) SubscriptionState state,
             @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
         return PageResponse.of(sales.subscriptions(q, state, pageable));
+    }
+
+    @GetMapping("/premium/deposits")
+    @Operation(summary = "Lister les dépôts déclarés par les candidats", description = "Ceux à vérifier d'abord.")
+    public PageResponse<DepositRow> deposits(@RequestParam(required = false) String q,
+            @RequestParam(required = false) DepositStatus status,
+            @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
+        return PageResponse.of(sales.deposits(q, status, pageable));
     }
 
     @GetMapping("/payments")

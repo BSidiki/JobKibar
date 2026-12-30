@@ -46,6 +46,8 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/doublons` | Paires d'avis à comparer, puis à fusionner ou à garder toutes les deux |
 | `/commercial` | Abonnés, paiements, campagnes et revenus d'une période |
 | `/abonnements`, `/paiements` | Achats des candidats, en lecture seule ; export des paiements en CSV |
+| `/depots` | Dépôts directs à comparer au relevé de l'opérateur, puis à valider ou à refuser avec un motif |
+| `/depots/numeros` | Numéros de dépôt par pays et opérateur ; modifiables par le SUPER_ADMIN seulement |
 | `/statistiques` | Rapport d'une période, par rubrique, à exporter en CSV |
 | `/campagnes/emplacements` | Les deux emplacements de l'application et leurs résultats sur 30 jours |
 | `/campagnes`, `/campagnes/annonceurs` | Campagnes publicitaires, filtrées par état, et annonceurs |
@@ -103,11 +105,12 @@ Le design suit les maquettes de NBS (27 écrans, livrés en 4 lots). Les couleur
   temps, le dernier enregistrement l'emporte. La désactivation relit la fiche juste avant l'envoi.
 - Une traduction ne change ni l'original ni le statut de l'avis. À chaque enregistrement, l'administrateur confirme qu'il l'a
   comparée avec l'original ; sinon elle n'est pas visible du public. Aucun service de traduction automatique n'est utilisé.
-- Un paiement ne se confirme jamais à la main : seul le prestataire le peut. Un paiement de développement porte « Simulé ».
+- Un paiement en ligne ne se confirme jamais à la main : seul le prestataire le peut. Un dépôt direct se valide sur le relevé de
+  l'opérateur, jamais sur la capture seule. Un paiement de développement porte « Simulé ».
 - Les annonceurs règlent hors de JobKibar : le montant d'une campagne est « convenu », jamais présenté comme encaissé.
 - Les fichiers exportés ne contiennent ni nom, ni adresse e-mail, ni téléphone.
 - Les avantages affichés sur `/formules` sont ceux qui existent, les mêmes pour toutes les formules.
-- L'aperçu d'une image de campagne passe par une adresse `data:` : la politique de sécurité refuse les adresses `blob:`.
+- L'aperçu d'une image de campagne et la capture d'un dépôt passent par une adresse `data:` : la politique de sécurité refuse les adresses `blob:`.
 - « Traité » et « Rejeté » correspondent à `CORRIGE` et `SANS_SUITE`. Marquer un signalement comme traité ne corrige pas
   l'avis : il faut suspendre celui-ci, le corriger, puis le valider de nouveau.
 - Un candidat ne se crée, ne se modifie et ne se supprime pas depuis l'administration. Le motif d'une suspension ne doit

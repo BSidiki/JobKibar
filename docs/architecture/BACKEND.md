@@ -36,7 +36,7 @@ Package racine : `bf.jobkibar`.
 | `notification` | Recherches enregistrées et alertes par e-mail |
 | `candidacy` | Suivi par un abonné Premium de ses propres candidatures |
 | `subscription` | Formules Premium et périodes achetées ; seul juge de l'accès Premium |
-| `payment` | Paiements, prestataires Mobile Money et simulateur |
+| `payment` | Paiements, prestataires Mobile Money, simulateur et dépôts directs |
 | `advertising` | Annonceurs, campagnes publicitaires vendues directement, sélection à afficher et comptage |
 | `reporting` | Suivi commercial : chiffres d'une période, listes des paiements et des abonnements, en lecture seule |
 | `settings` | Réglages généraux de la plateforme, lus par la publicité, les alertes et le paiement |
@@ -85,6 +85,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V24__review_duplicates` | Paires d'avis déclarées différentes, et index de ressemblance des titres |
 | `V25__describe_advertisers` | `advertiser.kind`, `advertiser.country_id`, index des paiements et des chiffres par jour |
 | `V26__create_platform_settings` | `platform_settings` (une seule ligne), index des comptes par date d'inscription |
+| `V27__add_deposits` | `deposit_account`, `deposit`, `deposit_sender`, `platform_settings.wave_enabled` |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -122,6 +123,8 @@ Une nouvelle route est donc protégée par défaut. Seuls les avis au statut PUB
 | Catégories, organismes, sources, avis, signalements | Lecture et écriture | Lecture et écriture | Aucun |
 | Comptes administrateurs | Lecture et écriture | Aucun | Aucun |
 | Formules Premium | Lecture et écriture | Aucun | Lecture et écriture |
+| Dépôts directs | Lecture et décision | Aucun | Lecture et décision |
+| Numéros de dépôt | Lecture et écriture | Aucun | Lecture |
 | Annonceurs et campagnes publicitaires | Lecture et écriture | Aucun | Lecture et écriture |
 | Journal des actions | Lecture | Aucun | Aucun |
 
@@ -303,11 +306,11 @@ corriger quand un avis est retiré. Seule la date de dernière consultation est 
   formule n'existe. Elles se modifient ensuite dans l'administration. La page signale comme
   « Populaire » celle de 90 jours, choix de la maquette et non mesure des ventes.
 - La page `/premium/` (`resources/static/premium`) est servie par l'API, sans dépendance ni script en ligne. L'application ne
-  montre ni prix, ni bouton, ni lien d'achat (voir [MOBILE.md](MOBILE.md)). L'abonnement et l'historique des paiements s'y consultent aussi.
+  montre aucun prix, et un lien d'achat seulement hors de Google Play (voir [MOBILE.md](MOBILE.md)). L'abonnement et l'historique des paiements s'y consultent aussi.
 
 ### Ce qui confirme un paiement
 
-Uniquement la réponse du prestataire à `MobileMoneyProvider.check`, si la référence, le montant et la devise sont ceux que
+Pour un paiement en ligne, uniquement la réponse du prestataire à `MobileMoneyProvider.check`, si la référence, le montant et la devise sont ceux que
 l'API a enregistrés. Une notification, même authentique, ne fait que déclencher cette vérification.
 
 | Statut | Sens |
@@ -321,6 +324,21 @@ l'API a enregistrés. Une notification, même authentique, ne fait que déclench
 - Une confirmation arrivée après un échec ou une expiration est acceptée, car la personne a payé.
 - Le paiement survit à la suppression du compte, sans lien avec la personne. S'il est confirmé ensuite, le journal le signale
   « à rembourser ». Un montant différent y est signalé aussi et n'ouvre rien.
+
+### Dépôt direct, en attendant un prestataire
+
+La personne dépose l'argent sur un numéro de JobKibar, puis envoie son numéro et l'identifiant de la transaction. Un
+administrateur les compare au relevé de l'opérateur, puis valide ou refuse. Le dépôt est un `payment` du prestataire `depot` :
+l'abonnement, l'historique et les revenus ne le distinguent pas d'un paiement en ligne.
+
+- Aucun numéro n'existe au départ : l'achat s'ouvre avec le premier. Seul un SUPER_ADMIN les modifie, car changer un numéro
+  détourne l'argent. Une commande commencée garde le numéro qu'elle a montré.
+- Une transaction déclarée ou validée ne peut plus servir, chez aucun opérateur : un index unique l'impose. La comparaison
+  ignore la casse, la ponctuation et les confusions O/0 et I/L/1. Un refus la libère.
+- La capture ne prouve rien à elle seule, car elle se falsifie. Elle est facultative, réduite en JPEG par la page, gardée en base et
+  effacée dès la décision. Le téléphone et la capture partent aussi avec le compte.
+- Sans déclaration, la commande expire après 7 jours. Un dépôt déclaré n'expire jamais.
+- Validation et refus sont inscrits au journal des actions.
 
 ### Ajouter un prestataire
 
@@ -356,8 +374,8 @@ montant convenu n'est qu'une note.
 
 ## Pas encore en place
 
-- Prestataire Mobile Money réel : seul le simulateur existe. Liste des paiements, remboursements et abonnements offerts dans
-  l'administration.
+- Prestataire Mobile Money réel : seul le simulateur existe. D'ici là, dépôt direct vérifié à la main.
+  Remboursements et abonnements offerts dans l'administration.
 - Notifications push par Firebase, prévues par `DECISIONS.md` : les alertes ne partent que par e-mail.
 - Le journal dit qui a modifié un avis et quand, mais pas quels champs ont changé.
 - Configuration CORS : inutile tant que l'administration est servie sur la même origine que l'API (voir

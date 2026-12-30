@@ -10,6 +10,7 @@ enum NotificationKind {
   premiumActive('PREMIUM_ACTIF'),
   premiumEnding('PREMIUM_BIENTOT_FINI'),
   premiumEnded('PREMIUM_FINI'),
+  depositRefused('DEPOT_REFUSE'),
   verifyEmail('ADRESSE_A_VERIFIER');
 
   const NotificationKind(this.code);

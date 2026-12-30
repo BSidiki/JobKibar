@@ -35,16 +35,20 @@ public class PlatformSettings {
     @Column(name = "coris_money_enabled", nullable = false)
     private boolean corisMoneyEnabled;
 
+    @Column(name = "wave_enabled", nullable = false)
+    private boolean waveEnabled;
+
     protected PlatformSettings() {
     }
 
     public void update(boolean advertising, boolean alertEmails, boolean orangeMoney, boolean moovMoney,
-            boolean corisMoney) {
+            boolean corisMoney, boolean wave) {
         this.advertisingEnabled = advertising;
         this.alertEmailsEnabled = alertEmails;
         this.orangeMoneyEnabled = orangeMoney;
         this.moovMoneyEnabled = moovMoney;
         this.corisMoneyEnabled = corisMoney;
+        this.waveEnabled = wave;
     }
 
     public long getVersion() {
@@ -69,5 +73,9 @@ public class PlatformSettings {
 
     public boolean isCorisMoneyEnabled() {
         return corisMoneyEnabled;
+    }
+
+    public boolean isWaveEnabled() {
+        return waveEnabled;
     }
 }

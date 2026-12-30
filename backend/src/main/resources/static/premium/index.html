@@ -56,14 +56,37 @@
   <form id="payment" hidden>
     <fieldset>
       <legend data-text="chooseMethod"></legend>
+      <label id="country-field" hidden><span data-text="country"></span> <select id="country"></select></label>
       <div id="methods"></div>
     </fieldset>
     <div class="amount">
       <p><span data-text="amount"></span> <b id="amount"></b></p>
       <p id="plan"></p>
     </div>
-    <button class="primary" data-text="payNow"></button>
+    <p id="by-hand" class="note" data-text="byHand"></p>
+    <button id="pay" class="primary"></button>
     <p class="muted" data-text="terms"></p>
+  </form>
+
+  <form id="deposit" hidden>
+    <p id="refusal" class="error" hidden></p>
+    <h2 data-text="depositFirst"></h2>
+    <p id="deposit-to"></p>
+    <dl id="deposit-lines"></dl>
+    <button type="button" id="copy" class="secondary" data-text="copy"></button>
+    <p class="muted" data-text="depositWarning"></p>
+    <h2 data-text="depositThen"></h2>
+    <label><span data-text="senderPhone"></span>
+      <input name="senderPhone" type="tel" autocomplete="tel" required></label>
+    <label><span data-text="transactionId"></span>
+      <input name="transactionId" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" required
+        aria-describedby="transaction-hint">
+      <small id="transaction-hint" class="hint" data-text="transactionHint"></small></label>
+    <label><span data-text="proof"></span>
+      <input name="proof" type="file" accept="image/*" aria-describedby="proof-hint">
+      <small id="proof-hint" class="hint" data-text="proofHint"></small></label>
+    <button class="primary" data-text="declare"></button>
+    <p class="muted" data-text="later"></p>
   </form>
 
   <section id="confirmation" hidden>

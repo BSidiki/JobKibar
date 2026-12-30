@@ -243,8 +243,9 @@ Ne **jamais** lancer `docker compose down --volumes` : cette option efface la ba
 
 ## Pas encore en place
 
-- Vente de Premium : la page `https://DOMAINE/premium/` existe, mais annonce que l'achat n'est pas ouvert. Laisser
-  `JOBKIBAR_PAYMENT_PROVIDER` vide tant qu'aucun prestataire réel n'est intégré.
+- Paiement en ligne de Premium : laisser `JOBKIBAR_PAYMENT_PROVIDER` vide tant qu'aucun prestataire réel n'est intégré. La page
+  `https://DOMAINE/premium/` vend par dépôt direct dès qu'un numéro est ajouté dans l'administration, **Numéros de dépôt**. Sans
+  numéro, elle annonce que l'achat n'est pas ouvert.
 - Seconde copie des PDF, si le fournisseur de leur bucket venait à les perdre.
 - Alerte automatique en cas d'échec de sauvegarde : seul l'état `unhealthy` le signale.
 - Protection des sauvegardes contre un serveur piraté : la clé S3 du serveur permet aussi de les effacer.

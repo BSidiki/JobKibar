@@ -205,5 +205,6 @@ describe('Comptes', () => {
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/tableau-de-bord'));
     await settle();
     backend.expectOne('/api/v1/admin/dashboard');
+    backend.expectOne((request) => request.url === '/api/v1/admin/premium/deposits');
   });
 });

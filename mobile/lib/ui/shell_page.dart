@@ -50,6 +50,7 @@ class ShellPage extends StatefulWidget {
     required this.onTheme,
     this.onServerChanged,
     this.adNetwork,
+    this.purchaseLink = false,
     @visibleForTesting this.now = DateTime.now,
   });
 
@@ -72,6 +73,9 @@ class ShellPage extends StatefulWidget {
 
   /// Régie extérieure ; `null` : seules les campagnes de JobKibar s'affichent.
   final AdNetwork? adNetwork;
+
+  /// Propose d'ouvrir la page d'achat de Premium.
+  final bool purchaseLink;
   final DateTime Function() now;
 
   @override
@@ -307,7 +311,13 @@ class _ShellPageState extends State<ShellPage> {
   Future<void> _openPremium() async {
     if (!await _signedIn() || !mounted) return;
     await Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => PremiumPage(account: widget.account)),
+      MaterialPageRoute(
+        builder: (_) => PremiumPage(
+          account: widget.account,
+          openLink: widget.openLink,
+          purchaseUrl: widget.purchaseLink ? widget.api.premiumPage : null,
+        ),
+      ),
     );
   }
 

@@ -67,8 +67,8 @@ Les modules doivent communiquer par des services/interfaces métier. Éviter les
 | Modèle économique | Freemium |
 | Publicités | AdMob + campagnes directes dès la V1 |
 | Premium | Sans publicité, alertes/recherches avancées |
-| Vente de Premium | Sur le site web de JobKibar, pas dans l'application (décidé le 29/12/2026) |
-| Paiement | Agrégateur Mobile Money couvrant les trois pays |
+| Vente de Premium | Sur le site web de JobKibar, pas dans l'application (décidé le 29/12/2026) ; lien vers cette page dans l'application (30/12/2026), hors version Google Play |
+| Paiement | Agrégateur Mobile Money couvrant les trois pays ; en attendant, dépôt direct (Orange Money, Wave) vérifié par un administrateur (décidé le 30/12/2026) |
 | Langues | Français et anglais |
 | Stockage | Objet S3-compatible |
 | Administration | Web uniquement |
@@ -96,6 +96,8 @@ Le fournisseur S3 reste à choisir après comparaison du coût, de la disponibil
 ## 7. Paiement
 
 Le backend expose une interface `MobileMoneyProvider` indépendante du fournisseur. L'intégration concrète ne sera activée qu'après vérification contractuelle de la couverture Burkina Faso, Mali et Niger, des opérateurs disponibles, des paiements XOF, des webhooks, de la sandbox et des remboursements.
+
+Tant qu'aucun prestataire n'est sous contrat, la personne fait un dépôt direct et envoie l'identifiant de sa transaction. Un administrateur le compare au relevé de l'opérateur avant d'ouvrir l'abonnement. Le prestataire remplacera cette étape sans changer les abonnements.
 
 Un simulateur/sandbox sera utilisé pendant le développement. Aucun abonnement Premium n'est activé à partir du seul retour du client mobile.
 

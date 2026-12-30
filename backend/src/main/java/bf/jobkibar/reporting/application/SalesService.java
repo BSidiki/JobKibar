@@ -1,5 +1,6 @@
 package bf.jobkibar.reporting.application;
 
+import bf.jobkibar.payment.domain.DepositStatus;
 import bf.jobkibar.reporting.infrastructure.SalesListings;
 import java.time.Clock;
 import java.time.ZoneOffset;
@@ -10,7 +11,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Consultation des ventes Premium. Rien ne s'y modifie : seul le prestataire confirme un paiement. */
+/** Consultation des ventes Premium. Rien ne s'y modifie : le prestataire confirme un paiement en ligne, et
+ * {@code DepositService} un dépôt direct. */
 @Service
 @Transactional(readOnly = true)
 public class SalesService {
@@ -35,6 +37,10 @@ public class SalesService {
 
     public Page<SubscriptionRow> subscriptions(String q, SubscriptionState state, Pageable pageable) {
         return listings.subscriptions(q, state, clock.instant(), unsorted(pageable));
+    }
+
+    public Page<DepositRow> deposits(String q, DepositStatus status, Pageable pageable) {
+        return listings.deposits(q, status, unsorted(pageable));
     }
 
     /** Tableau lisible par Excel en français. Sans nom ni adresse : un fichier circule plus facilement qu'une page. */

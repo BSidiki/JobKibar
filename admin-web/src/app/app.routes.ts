@@ -190,6 +190,19 @@ export const routes: Routes = [
           import('./commercial/payment-list-page').then((m) => m.PaymentListPage),
       },
       {
+        path: 'depots',
+        title: 'Dépôts à vérifier',
+        canActivate: [canManagePremium],
+        loadComponent: () => import('./deposits/deposit-list-page').then((m) => m.DepositListPage),
+      },
+      {
+        path: 'depots/numeros',
+        title: 'Numéros de dépôt',
+        canActivate: [canManagePremium],
+        loadComponent: () =>
+          import('./deposits/deposit-account-page').then((m) => m.DepositAccountPage),
+      },
+      {
         path: 'statistiques',
         title: 'Statistiques et rapports',
         canActivate: [canManagePremium],

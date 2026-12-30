@@ -1,6 +1,7 @@
 import {
   AdvertiserKind,
   CampaignState,
+  DepositStatus,
   PaymentMethod,
   PaymentStatus,
   SubscriptionState,
@@ -16,6 +17,12 @@ export const COMMERCIAL_TABS: SectionTab[] = [
   { path: '/statistiques', icon: 'chart-bar', label: 'Statistiques & Revenus' },
 ];
 
+/** Dépôts directs, vérifiés à la main. */
+export const DEPOSIT_TABS: SectionTab[] = [
+  { path: '/depots', icon: 'clipboard-list', label: 'Dépôts à vérifier' },
+  { path: '/depots/numeros', icon: 'device-mobile', label: 'Numéros de dépôt' },
+];
+
 interface View {
   label: string;
   tone: string;
@@ -25,6 +32,7 @@ export const METHOD_LABELS: Record<PaymentMethod, string> = {
   ORANGE_MONEY: 'Orange Money',
   MOOV_MONEY: 'Moov Money',
   CORIS_MONEY: 'Coris Money',
+  WAVE: 'Wave',
 };
 
 export const PAYMENT_VIEWS: Record<PaymentStatus, View> = {
@@ -32,6 +40,12 @@ export const PAYMENT_VIEWS: Record<PaymentStatus, View> = {
   EN_ATTENTE: { label: 'En attente', tone: 'gold' },
   ECHOUE: { label: 'Échoué', tone: 'red' },
   EXPIRE: { label: 'Abandonné', tone: 'grey' },
+};
+
+export const DEPOSIT_VIEWS: Record<DepositStatus, View & { tab: string }> = {
+  A_VERIFIER: { label: 'À vérifier', tab: 'À vérifier', tone: 'gold' },
+  VALIDE: { label: 'Validé', tab: 'Validés', tone: 'green' },
+  REFUSE: { label: 'Refusé', tab: 'Refusés', tone: 'red' },
 };
 
 export const SUBSCRIPTION_VIEWS: Record<SubscriptionState, View & { tab: string }> = {

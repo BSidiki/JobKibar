@@ -47,7 +47,7 @@ public class PlatformSettingsService {
         }
         Map<String, String> before = valuesOf(settings);
         settings.update(request.advertisingEnabled(), request.alertEmailsEnabled(), request.orangeMoneyEnabled(),
-                request.moovMoneyEnabled(), request.corisMoneyEnabled());
+                request.moovMoneyEnabled(), request.corisMoneyEnabled(), request.waveEnabled());
         repository.saveAndFlush(settings);
         audit.updated(AuditSubject.SETTINGS, PlatformSettings.ID, "Paramètres généraux", before, valuesOf(settings),
                 actorId);
@@ -66,6 +66,7 @@ public class PlatformSettingsService {
         values.put("Orange Money", yesNo(settings.isOrangeMoneyEnabled()));
         values.put("Moov Money", yesNo(settings.isMoovMoneyEnabled()));
         values.put("Coris Money", yesNo(settings.isCorisMoneyEnabled()));
+        values.put("Wave", yesNo(settings.isWaveEnabled()));
         return values;
     }
 

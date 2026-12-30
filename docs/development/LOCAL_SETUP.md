@@ -153,6 +153,14 @@ l'indiquer avant `npm.cmd start` : `$env:JOBKIBAR_SERVER_PORT = "8081"`.
 2. Ouvrir <http://localhost:8080/premium/> et se connecter avec un compte candidat, créé dans l'application.
 3. Choisir la formule, puis l'issue du paiement sur la page du simulateur. Aucun argent ne circule.
 
+Pour essayer le dépôt direct, sans argent non plus :
+
+1. Dans l'administration, en SUPER_ADMIN, ouvrir **Abonnements & Paiements**, puis **Numéros de dépôt**, et ajouter un numéro
+   inventé.
+2. Sur la page Premium, choisir cet opérateur sans la mention « (en ligne) », puis envoyer un identifiant inventé, par exemple
+   `PP261230.1403.A12345`.
+3. Dans **Dépôts à vérifier**, valider ou refuser la demande.
+
 L'application affiche ensuite l'abonnement dans **Mon compte**. Sur ce poste, les abonnés reçoivent leurs alertes dans la minute,
 comme les autres.
 

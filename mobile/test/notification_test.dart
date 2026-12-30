@@ -83,6 +83,7 @@ void main() {
     FakeApi.notification('PREMIUM_FINI', {
       'premiumUntil': '2026-12-15T12:00:00Z',
     }),
+    FakeApi.notification('DEPOT_REFUSE'),
     FakeApi.notification('ADRESSE_A_VERIFIER'),
     FakeApi.notification('PLUS_TARD'),
   ]);

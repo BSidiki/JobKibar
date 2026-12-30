@@ -65,6 +65,7 @@ export interface PlatformSettings {
   orangeMoneyEnabled: boolean;
   moovMoneyEnabled: boolean;
   corisMoneyEnabled: boolean;
+  waveEnabled: boolean;
   /** Dépendent du serveur, pas de cette page. */
   mailConfigured: boolean;
   paymentProvider: string | null;
@@ -368,6 +369,8 @@ export const AUDIT_SUBJECTS = [
   'CAMPAIGN',
   'CANDIDATE',
   'SETTINGS',
+  'PAYMENT',
+  'DEPOSIT_ACCOUNT',
 ] as const;
 export type AuditSubject = (typeof AUDIT_SUBJECTS)[number];
 
@@ -569,7 +572,7 @@ export interface ReferenceUsage {
   sectors: { sector: OrganizationSector; organizations: number; published: number }[];
 }
 
-export const PAYMENT_METHODS = ['ORANGE_MONEY', 'MOOV_MONEY', 'CORIS_MONEY'] as const;
+export const PAYMENT_METHODS = ['ORANGE_MONEY', 'MOOV_MONEY', 'CORIS_MONEY', 'WAVE'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const PAYMENT_STATUSES = ['CONFIRME', 'EN_ATTENTE', 'ECHOUE', 'EXPIRE'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
@@ -596,6 +599,48 @@ export interface Payment {
   buyerEmail: string | null;
   createdAt: string;
   confirmedAt: string | null;
+}
+
+export const DEPOSIT_STATUSES = ['A_VERIFIER', 'VALIDE', 'REFUSE'] as const;
+export type DepositStatus = (typeof DEPOSIT_STATUSES)[number];
+
+/** Dépôt direct déclaré par un candidat. Nom, adresse et téléphone manquent si le compte a été supprimé. */
+export interface Deposit {
+  id: string;
+  reference: string;
+  status: DepositStatus;
+  method: PaymentMethod;
+  amount: number;
+  plan: string | null;
+  /** Numéro de JobKibar montré à la personne. */
+  accountNumber: string;
+  transactionId: string;
+  declarations: number;
+  declaredAt: string;
+  senderPhone: string | null;
+  hasProof: boolean;
+  buyerName: string | null;
+  buyerEmail: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  refusalReason: string | null;
+}
+
+export interface DepositAccountRequest {
+  countryCode: string;
+  method: PaymentMethod;
+  number: string;
+  holderName: string;
+  active: boolean;
+}
+
+/** Numéro où les candidats déposent leur paiement. */
+export interface DepositAccount extends DepositAccountRequest {
+  id: string;
+  countryName: string;
+  /** Faux aussi si le pays n'est plus couvert ou l'opérateur désactivé. */
+  open: boolean;
+  updatedAt: string;
 }
 
 export interface Subscription {

@@ -86,13 +86,18 @@
         }
         @if (!values.paymentProvider) {
           <p class="alert warning">
-            Aucun prestataire de paiement n’est branché : rien n’est en vente pour le moment.
+            Aucun prestataire de paiement en ligne n’est branché : seul le dépôt direct est
+            possible.
           </p>
         } @else if (values.paymentProvider === 'simulateur') {
           <p class="alert warning">Paiements simulés : aucun argent ne circule.</p>
         } @else {
           <p class="hint">Prestataire : {{ values.paymentProvider }}</p>
         }
+        <p class="hint">
+          Pour le dépôt direct, réglez aussi vos
+          <a routerLink="/depots/numeros">numéros de dépôt</a>.
+        </p>
       </section>
       <section class="card" aria-labelledby="ads-title">
         <h2 id="ads-title"><app-icon name="speakerphone" />Publicités</h2>

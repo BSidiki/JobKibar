@@ -106,6 +106,15 @@ class ApiClient {
   Future<NoticeDetail> notice(String id) =>
       _get(['notices', id], const {}, NoticeDetail.fromJson);
 
+  /// Page web où Premium s'achète, servie à côté de l'API.
+  Uri get premiumPage => baseUrl.replace(
+    pathSegments: [
+      ...baseUrl.pathSegments.where((segment) => segment.isNotEmpty),
+      'premium',
+      '',
+    ],
+  );
+
   Uri documentUri(String noticeId, String documentId) =>
       _uri(['public', 'notices', noticeId, 'documents', documentId]);
 

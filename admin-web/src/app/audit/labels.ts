@@ -15,6 +15,8 @@ export const SUBJECT_LABELS: Record<AuditSubject, string> = {
   CAMPAIGN: 'Campagne',
   CANDIDATE: 'Candidat',
   SETTINGS: 'Plateforme',
+  PAYMENT: 'Paiement',
+  DEPOSIT_ACCOUNT: 'Numéro de dépôt',
 };
 
 const OTHER_LABELS: Record<string, string> = {
@@ -24,6 +26,8 @@ const OTHER_LABELS: Record<string, string> = {
   START_CAMPAIGN: 'Mise en diffusion',
   STOP_CAMPAIGN: 'Suspension de la diffusion',
   SET_IMAGE: "Ajout ou remplacement de l'image",
+  VALIDATE_DEPOSIT: 'Validation du dépôt',
+  REFUSE_DEPOSIT: 'Refus du dépôt',
   REMOVE_IMAGE: "Retrait de l'image",
 };
 
@@ -49,6 +53,8 @@ export function auditLink({ subjectType, subjectId }: AuditEntry): string[] | nu
       return ['/campagnes', subjectId];
     case 'SETTINGS':
       return ['/parametres'];
+    case 'DEPOSIT_ACCOUNT':
+      return ['/depots/numeros'];
     default:
       return null;
   }
