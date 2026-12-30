@@ -7,6 +7,7 @@ const TEXTS = {
   fr: {
     other: 'English',
     back: 'Retour',
+    cv: 'CV professionnels dans l’application, en français et en anglais',
     alerts: 'Alertes prioritaires et personnalisées',
     searches: '30 recherches enregistrées, contre 10',
     applications: 'Suivi de vos candidatures',
@@ -105,6 +106,7 @@ const TEXTS = {
   en: {
     other: 'Français',
     back: 'Back',
+    cv: 'Professional CVs in the app, in French and English',
     alerts: 'Priority, personalised alerts',
     searches: '30 saved searches instead of 10',
     applications: 'Full tracking of your applications',

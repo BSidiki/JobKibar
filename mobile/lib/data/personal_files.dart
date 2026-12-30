@@ -3,9 +3,13 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+
+import 'cv.dart';
+import 'models.dart';
 
 typedef PersonalFile = ({String name, Uint8List content});
 
@@ -32,6 +36,9 @@ abstract interface class DeviceFiles {
   Future<PersonalFile?> pickPdf();
 
   Future<void> sharePdf(PersonalFile file);
+
+  /// Enregistre le fichier là où la personne le choisit. Faux si elle renonce.
+  Future<bool> savePdf(PersonalFile file);
 }
 
 /// Dossier privé de l'application, que ni les autres applications ni les sauvegardes d'Android ne lisent.
@@ -56,7 +63,10 @@ class PrivateDeviceFiles implements DeviceFiles {
     final file = File('${(await _folder(owner)).path}/$name');
     if (content != null) {
       await file.parent.create(recursive: true);
-      await file.writeAsBytes(content, flush: true);
+      // Une coupure pendant l'écriture laisse l'ancien fichier intact.
+      final draft = File('${file.path}.tmp');
+      await draft.writeAsBytes(content, flush: true);
+      await draft.rename(file.path);
     } else if (await file.exists()) {
       await file.delete();
     }
@@ -105,6 +115,17 @@ class PrivateDeviceFiles implements DeviceFiles {
       fileNameOverrides: [file.name],
     ),
   );
+
+  @override
+  Future<bool> savePdf(PersonalFile file) async =>
+      await FlutterFileDialog.saveFile(
+        params: SaveFileDialogParams(
+          data: file.content,
+          fileName: file.name,
+          mimeTypesFilter: const ['application/pdf'],
+        ),
+      ) !=
+      null;
 }
 
 /// Fichier trop lourd, ou qui n'est pas un PDF.
@@ -112,23 +133,30 @@ class ResumeRefused implements Exception {
   const ResumeRefused();
 }
 
-/// Photo et CV du compte ouvert, gardés sur ce téléphone seulement. Un autre compte ne les voit pas.
+/// Photo, CV en PDF et CV saisi du compte ouvert, gardés sur ce téléphone seulement. Un autre compte ne les voit pas.
 class PersonalFiles extends ChangeNotifier {
   PersonalFiles(this._device);
 
   static const _photo = 'photo';
   static const _resume = 'cv.pdf';
   static const _resumeName = 'cv-nom';
+  static const _cvName = 'cv-saisi.json';
 
   final DeviceFiles _device;
   String? _owner;
   Uint8List? _photoContent;
   PersonalFile? _resumeFile;
+  Cv? _cv;
+  bool _cvChanged = false;
+  Future<void>? _cvWriting;
   bool _disposed = false;
 
   Uint8List? get photo => _photoContent;
 
   PersonalFile? get resume => _resumeFile;
+
+  /// CV saisi dans l'application, ou `null`.
+  Cv? get cv => _cv;
 
   /// Lit les fichiers de ce compte ; `null` : personne n'est connecté.
   Future<void> open(String? owner) async {
@@ -136,6 +164,7 @@ class PersonalFiles extends ChangeNotifier {
     _owner = owner;
     _photoContent = null;
     _resumeFile = null;
+    _cv = null;
     if (owner == null) return _notify();
     try {
       final photo = await _device.read(owner, _photo);
@@ -151,6 +180,13 @@ class PersonalFiles extends ChangeNotifier {
       }
     } on Object {
       // Fichiers illisibles : la page propose d'en choisir d'autres.
+    }
+    try {
+      final cv = await _device.read(owner, _cvName);
+      if (_owner != owner) return;
+      if (cv != null) _cv ??= Cv.fromJson(jsonDecode(utf8.decode(cv)) as Json);
+    } on Object {
+      // CV illisible : la personne en commence un autre.
     }
     _notify();
   }
@@ -201,6 +237,42 @@ class PersonalFiles extends ChangeNotifier {
   Future<void> shareResume() async {
     if (_resumeFile case final file?) await _device.sharePdf(file);
   }
+
+  /// Commence un CV ; il n'est écrit qu'au premier [saveCv].
+  Cv startCv({String? name, String? email, String? phone}) =>
+      _cv = Cv(name: name ?? '', email: email ?? '', phone: phone ?? '');
+
+  /// Écrit le CV tel qu'il est maintenant. Les frappes rapprochées ne font qu'une écriture, et la dernière l'emporte.
+  Future<void> saveCv() {
+    _cvChanged = true;
+    _notify();
+    return _cvWriting ??= _writeCv().whenComplete(() => _cvWriting = null);
+  }
+
+  Future<void> _writeCv() async {
+    while (_cvChanged) {
+      _cvChanged = false;
+      final (owner, cv) = (_owner, _cv);
+      if (owner == null || cv == null) return;
+      await _device.write(owner, _cvName, utf8.encode(jsonEncode(cv)));
+    }
+  }
+
+  Future<void> removeCv() async {
+    final owner = _owner;
+    _cv = null;
+    try {
+      await _cvWriting;
+    } on Object {
+      // Rien à garder de cette écriture.
+    }
+    if (owner != null) await _device.write(owner, _cvName, null);
+    _notify();
+  }
+
+  Future<void> sharePdf(PersonalFile file) => _device.sharePdf(file);
+
+  Future<bool> savePdf(PersonalFile file) => _device.savePdf(file);
 
   /// Efface les fichiers d'un compte supprimé.
   Future<void> forget(String owner) async {

@@ -891,5 +891,144 @@
   "lineReference": "Référence",
   "lineOperator": "Opérateur",
   "lineTransaction": "Transaction",
-  "lineStatus": "Statut"
+  "lineStatus": "Statut",
+  "cvCreate": "Créer mon CV",
+  "cvEdit": "Modifier mon CV",
+  "cvIntro": "Répondez étape par étape : JobKibar met votre CV en page et en fait un PDF.",
+  "cvOwnPdf": "Vous avez déjà un CV en PDF ?",
+  "cvInfo": "Ce que vous écrivez est enregistré au fur et à mesure sur ce téléphone seulement. JobKibar ne le reçoit pas.",
+  "cvLanguage": "Langue du CV",
+  "cvEnglishInfo": "Écrivez votre texte en anglais : votre texte français s’affiche sous chaque champ. Le PDF en anglais s’enregistre avec Premium.",
+  "cvStepOf": "Étape {step} sur {count}",
+  "@cvStepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cvStepEmpty": "À remplir",
+  "cvStepDone": "Rempli",
+  "cvEntries": "{count, plural, =0{À remplir} =1{1 élément} other{{count} éléments}}",
+  "@cvEntries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cvContact": "Coordonnées",
+  "cvSummary": "Profil",
+  "cvExperiences": "Expériences professionnelles",
+  "cvEducations": "Formations et diplômes",
+  "cvSkills": "Compétences",
+  "cvLanguages": "Langues",
+  "cvExtras": "Informations complémentaires",
+  "cvPersonal": "Informations personnelles",
+  "cvInterests": "Centres d’intérêt",
+  "cvReferences": "Références",
+  "cvName": "Nom et prénoms",
+  "cvHeadline": "Métier ou poste recherché",
+  "cvHeadlineHint": "Exemple : Comptable",
+  "cvEmail": "Adresse e-mail",
+  "cvPhone": "Téléphone",
+  "cvAddress": "Ville, quartier",
+  "cvPhoto": "Afficher ma photo de profil",
+  "cvPhotoNone": "Ajoutez d’abord une photo dans votre profil.",
+  "cvSummaryHint": "Exemple : Comptable avec cinq ans d’expérience en ONG, à l’aise avec la paie et les rapports aux bailleurs.",
+  "cvSummaryInfo": "Deux ou trois phrases : votre métier, votre expérience et ce que vous recherchez.",
+  "cvExperiencesInfo": "Ajoutez vos emplois, stages et missions. Ils se classent tout seuls, du plus récent au plus ancien.",
+  "cvEducationsInfo": "Ajoutez vos diplômes, certificats et formations. Ils se classent tout seuls, du plus récent au plus ancien.",
+  "cvAddExperience": "Ajouter une expérience",
+  "cvAddEducation": "Ajouter une formation",
+  "cvExperience": "Expérience",
+  "cvEducation": "Formation",
+  "cvUntitled": "Sans titre",
+  "cvJob": "Poste occupé",
+  "cvDiploma": "Diplôme ou formation",
+  "cvEmployer": "Employeur",
+  "cvSchool": "Établissement",
+  "cvPlace": "Ville, pays",
+  "cvStart": "Début",
+  "cvEnd": "Fin",
+  "cvMonth": "Mois",
+  "cvYear": "Année",
+  "cvNoMonth": "Mois non précisé",
+  "cvNoYear": "Non précisée",
+  "cvJobOngoing": "J’occupe encore ce poste",
+  "cvStudyOngoing": "Formation en cours",
+  "cvEndBeforeStart": "La fin est avant le début.",
+  "cvTasks": "Tâches et résultats",
+  "cvTasksHint": "Une tâche par ligne\nExemple : Préparation de la paie de 40 agents",
+  "cvStudyDetails": "Précisions (mention, spécialité…)",
+  "cvOngoing": "En cours",
+  "cvSince": "Depuis {date}",
+  "@cvSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cvOnePerLine": "Une par ligne",
+  "cvSkillsHint": "Exemple :\nSage Comptabilité\nExcel avancé\nTravail en équipe",
+  "cvSkillsInfo": "Commencez par celles que demandent les offres qui vous intéressent.",
+  "cvLanguagesInfo": "Touchez une langue pour l’ajouter, puis indiquez votre niveau.",
+  "cvOtherLanguage": "Autre langue",
+  "cvLanguageName": "Langue",
+  "cvLevel": "Niveau",
+  "cvLevelBasic": "notions",
+  "cvLevelIntermediate": "intermédiaire",
+  "cvLevelFluent": "courant",
+  "cvLevelNative": "langue maternelle",
+  "cvPersonalHint": "Exemple :\nNationalité burkinabè\nPermis de conduire B",
+  "cvReferencesHint": "Exemple :\nM. Ouédraogo, directeur, ONG Exemple, +226 …",
+  "cvReferencesInfo": "Demandez leur accord aux personnes citées.",
+  "cvFrenchText": "En français : {text}",
+  "@cvFrenchText": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "cvOtherText": "En anglais : {text}",
+  "@cvOtherText": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "cvNext": "Suivant",
+  "cvSee": "Voir mon CV",
+  "cvNameNeeded": "Indiquez d’abord votre nom dans « Coordonnées ».",
+  "cvRemove": "Supprimer",
+  "cvRemoveTitle": "Supprimer ce CV ?",
+  "cvRemoveInfo": "Tout ce que vous avez saisi pour ce CV sera effacé de ce téléphone. Les PDF déjà enregistrés ne changent pas.",
+  "cvPreview": "Aperçu",
+  "cvTemplate": "Modèle",
+  "cvTemplateSimple": "Simple",
+  "cvTemplateModern": "Moderne",
+  "cvTemplateElegant": "Élégant",
+  "cvTemplateBanner": "Bandeau",
+  "cvSave": "Enregistrer le PDF",
+  "cvShare": "Partager",
+  "cvSaved": "CV enregistré.",
+  "cvLocked": "Ce modèle s’enregistre avec Premium. Le modèle Simple en français est gratuit.",
+  "cvLockedEnglish": "Le CV en anglais s’enregistre avec Premium. Le modèle Simple en français est gratuit.",
+  "cvUntranslated": "{count, plural, =1{1 texte n’est pas traduit et reste dans l’autre langue.} other{{count} textes ne sont pas traduits et restent dans l’autre langue.}}",
+  "@cvUntranslated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cvLostLetters": "Certaines lettres, par exemple arabes, ne peuvent pas figurer dans ce PDF.",
+  "cvWatermark": "APERÇU",
+  "premiumCv": "CV professionnels : tous les modèles, en français et en anglais"
 }

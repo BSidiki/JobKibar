@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../data/account_controller.dart';
 import '../data/personal_files.dart';
 import '../l10n/app_localizations.dart';
 import 'brand/icons.dart';
+import 'cv_page.dart';
 import 'document_page.dart';
 import 'formats.dart';
 import 'message_view.dart';
@@ -26,11 +28,18 @@ Future<void> tryWithFile(
   }
 }
 
-/// CV de la personne, gardé sur ce téléphone seulement.
+/// CV saisi dans l'application et CV ajouté en PDF, gardés sur ce téléphone seulement.
 class ResumePage extends StatelessWidget {
-  const ResumePage({super.key, required this.files});
+  const ResumePage({
+    super.key,
+    required this.files,
+    required this.account,
+    required this.onPremium,
+  });
 
   final PersonalFiles files;
+  final AccountController account;
+  final Future<void> Function() onPremium;
 
   void _open(BuildContext context, PersonalFile file) =>
       Navigator.of(context).push<void>(
@@ -76,6 +85,28 @@ class ResumePage extends StatelessWidget {
                 child: Text(l10n.resumeInfo, style: theme.textTheme.bodyMedium),
               ),
               const SizedBox(height: 20),
+              Text(l10n.cvIntro, style: theme.textTheme.bodyLarge),
+              const SizedBox(height: 14),
+              FilledButton(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => CvPage(
+                      files: files,
+                      account: account,
+                      onPremium: onPremium,
+                    ),
+                  ),
+                ),
+                child: Text(files.cv == null ? l10n.cvCreate : l10n.cvEdit),
+              ),
+              const SizedBox(height: 28),
+              const Divider(),
+              const SizedBox(height: 20),
+              Semantics(
+                header: true,
+                child: Text(l10n.cvOwnPdf, style: theme.textTheme.titleMedium),
+              ),
+              const SizedBox(height: 14),
               if (file != null) ...[
                 Card.outlined(
                   margin: EdgeInsets.zero,
@@ -102,7 +133,7 @@ class ResumePage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 18),
-                FilledButton(
+                OutlinedButton(
                   onPressed: () => _open(context, file),
                   child: Text(l10n.resumeOpen),
                 ),
@@ -114,7 +145,7 @@ class ResumePage extends StatelessWidget {
                 const SizedBox(height: 10),
               ],
               if (file == null)
-                FilledButton(
+                OutlinedButton(
                   onPressed: () => tryWithFile(context, files.chooseResume),
                   child: Text(l10n.resumeAdd),
                 )

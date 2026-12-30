@@ -25,6 +25,10 @@ class MemorySessionStore implements SessionStore {
 class MemoryDeviceFiles implements DeviceFiles {
   final Map<String, Uint8List> stored = {};
   final List<String> shared = [];
+  final List<PersonalFile> saved = [];
+
+  /// Vrai si la personne renonce à enregistrer.
+  bool saveRefused = false;
   Uint8List? photo;
   PersonalFile? pdf;
   Uint8List? proof;
@@ -57,6 +61,13 @@ class MemoryDeviceFiles implements DeviceFiles {
 
   @override
   Future<void> sharePdf(PersonalFile file) async => shared.add(file.name);
+
+  @override
+  Future<bool> savePdf(PersonalFile file) async {
+    if (saveRefused) return false;
+    saved.add(file);
+    return true;
+  }
 }
 
 /// API simulée : mêmes chemins et mêmes champs que docs/development/API.md.

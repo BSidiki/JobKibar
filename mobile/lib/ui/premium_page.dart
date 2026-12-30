@@ -165,6 +165,7 @@ class _PremiumPageState extends State<PremiumPage> {
         ),
         const SizedBox(height: 24),
         for (final benefit in [
+          l10n.premiumCv,
           l10n.premiumAlerts,
           l10n.premiumSearches,
           l10n.premiumCandidacies,

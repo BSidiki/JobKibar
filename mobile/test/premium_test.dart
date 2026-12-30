@@ -5,6 +5,7 @@ import 'package:jobkibar/ui/premium_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_api.dart';
+import 'screen.dart';
 
 void main() {
   late FakeApi api;
@@ -66,6 +67,7 @@ void main() {
   testWidgets(
     'hors de Google Play, ouvre la page d’achat puis relit l’abonnement',
     (tester) async {
+      usePhone(tester);
       await openPremium(tester, link: true);
       await tester.tap(find.text('Acheter Premium sur le site'));
       await tester.pumpAndSettle();

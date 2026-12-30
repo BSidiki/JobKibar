@@ -220,7 +220,11 @@ void main() {
     api.depositOptions = [];
     await open(tester);
     expect(find.text('S’abonner maintenant'), findsNothing);
-    expect(find.text('Acheter Premium sur le site'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Acheter Premium sur le site'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
   });
 
   testWidgets('petit écran et grands caractères : rien ne déborde', (
