@@ -482,6 +482,32 @@ export interface Dashboard {
 }
 
 /** Collecte assistée et référentiels, en totaux. */
+/** Offre d'une liste importée. Les pays et catégories sont désignés par leur code. */
+export interface OfferImport {
+  sourceUrl: string;
+  title: string;
+  description: string | null;
+  language: NoticeLanguage | null;
+  organizationName: string | null;
+  countryCode: string | null;
+  categoryCode: string | null;
+  publicationDate: string | null;
+  type: NoticeType | null;
+  deadline: string | null;
+  positionCount: number | null;
+  educationLevel: string | null;
+  locality: string | null;
+  applicationUrl: string | null;
+  /** Informations sans champ correspondant, gardées dans l'historique de l'avis. */
+  comment: string | null;
+}
+
+export interface OfferImportResult {
+  outcome: 'CREATED' | 'ALREADY_KNOWN';
+  noticeId: string;
+  title: string;
+}
+
 export interface CollectionOverview {
   sources: Indicator;
   organizations: Indicator;

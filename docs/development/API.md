@@ -62,6 +62,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET, DELETE | `/api/v1/admin/notices/{id}/documents/{documentId}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, PUT | `/api/v1/admin/notices/{id}/translation` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/collection`, `/usage` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| POST | `/api/v1/admin/collection/notices` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/reports`, `/counts` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST | `/api/v1/admin/reports/handling` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/candidates`, `/counts` | SUPER_ADMIN |
@@ -445,6 +446,9 @@ les deux avis sont différents : la paire n'est plus proposée. Pour écarter un
 
 `GET /api/v1/admin/collection` renvoie les chiffres de la collecte et des référentiels ; `/usage` donne le nombre d'avis par source
 et par catégorie, et celui des organismes par secteur. Ce sont des totaux, sans donnée personnelle.
+
+`POST /api/v1/admin/collection/notices` importe en brouillon une offre d'une liste relue par un administrateur : voir
+[COLLECTION.md](COLLECTION.md#importer-une-liste-doffres).
 
 ### Recherche
 

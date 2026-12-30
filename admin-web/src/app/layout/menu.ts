@@ -41,6 +41,7 @@ export function menuFor(session: Session): MenuGroup[] {
       icon: 'database',
       links: [
         { label: 'Vue d’ensemble', path: '/collecte' },
+        { label: 'Importer une liste', path: '/collecte/import' },
         { label: 'Avis détectés', path: '/collecte/avis' },
         { label: 'Vérification', path: '/collecte/verification' },
         { label: 'Sources officielles', path: '/sources' },

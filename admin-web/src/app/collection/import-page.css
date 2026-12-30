@@ -1,0 +1,101 @@
+.card {
+  margin-bottom: 1.25rem;
+}
+.alert {
+  margin-bottom: 1rem;
+}
+.alert p {
+  margin: 0;
+}
+textarea {
+  font-size: 0.875rem;
+}
+details {
+  margin-top: 1rem;
+}
+summary {
+  font: 500 0.875rem/1.5 var(--menu-font);
+  color: var(--link);
+  cursor: pointer;
+}
+pre {
+  max-height: 18rem;
+  padding: 0.9rem 1rem;
+  overflow: auto;
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  background: #f7f8fa;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.offers {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.offers > li {
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  font-size: 1rem;
+}
+.choice input {
+  flex: none;
+  width: 1.15rem;
+  min-height: 0;
+  height: 1.15rem;
+  margin: 0.2rem 0 0;
+}
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  margin: 0.6rem 0 0;
+}
+.offers .alert {
+  margin: 0.7rem 0 0;
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.6rem 1rem;
+  margin: 0.9rem 0;
+}
+dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+dd {
+  margin: 0;
+}
+.description {
+  margin: 0 0 0.7rem;
+  white-space: pre-line;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
+  margin: 0;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.warnings {
+  margin: 0.8rem 0 0;
+  padding: 0.6rem 1rem 0.6rem 2rem;
+  font-size: 0.875rem;
+  background: var(--warning-soft);
+  border-radius: var(--radius);
+}

@@ -23,6 +23,7 @@ describe('Menu', () => {
     expect(at('/avis?status=REJETE')).toBe('Tous les avis');
     expect(at('/collecte')).toBe('Vue d’ensemble');
     expect(at('/collecte/avis?etape=nouveaux')).toBe('Avis détectés');
+    expect(at('/collecte/import')).toBe('Importer une liste');
     expect(at('/avis/n1/modifier?status=PUBLIE')).toBe('Tous les avis');
     expect(at('/campagnes/annonceurs')).toBe('Annonceurs');
     expect(at('/campagnes/emplacements')).toBe('Emplacements publicitaires');

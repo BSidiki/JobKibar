@@ -1,6 +1,7 @@
 package bf.jobkibar.reference.infrastructure;
 
 import bf.jobkibar.reference.domain.Source;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -18,6 +19,8 @@ public interface SourceRepository extends JpaRepository<Source, UUID>, JpaSpecif
 
     @EntityGraph(attributePaths = {"country", "organization"})
     Page<Source> findByActiveTrueAndCollectionAuthorizedTrue(Pageable pageable);
+
+    List<Source> findByActiveTrue();
 
     Optional<Source> findByUrl(String url);
 }

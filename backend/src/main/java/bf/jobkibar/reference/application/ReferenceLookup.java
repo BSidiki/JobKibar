@@ -69,6 +69,10 @@ public class ReferenceLookup {
         return sources.findByActiveTrueAndCollectionAuthorizedTrue(pageable);
     }
 
+    public List<Source> activeSources() {
+        return sources.findByActiveTrue();
+    }
+
     public Source collectableSource(UUID id) {
         return sources.findById(id)
                 .filter(source -> source.isActive() && source.isCollectionAuthorized())

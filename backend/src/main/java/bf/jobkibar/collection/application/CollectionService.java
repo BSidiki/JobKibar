@@ -17,6 +17,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -25,7 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-/** Reçoit les offres trouvées sur les sources autorisées. Ne fait que déposer des brouillons. */
+/** Reçoit les offres du collecteur, ou d'une liste importée par un administrateur. Ne dépose que des brouillons. */
 @Service
 @Transactional(readOnly = true)
 public class CollectionService {
@@ -73,6 +74,38 @@ public class CollectionService {
         }
         return new CollectionResult(notice.created() ? Outcome.CREATED : Outcome.ALREADY_KNOWN,
                 notice.id(), notice.title());
+    }
+
+    /**
+     * Offre d'une liste relue puis importée par un administrateur : la source n'a pas à être ouverte au collecteur.
+     * Elle est rattachée si une seule source active correspond à l'adresse, sinon elle reste à choisir.
+     */
+    @Transactional
+    public CollectionResult importOffer(ImportedOfferRequest offer, UUID actorId) {
+        Country country = references.countryByCode(offer.countryCode());
+        Category category = references.categoryByCode(offer.categoryCode());
+        List<Source> sources = references.activeSources().stream()
+                .filter(source -> isOnSite(offer.sourceUrl(), source.getUrl())).toList();
+        CollectedNotice notice = notices.importOffer(new NoticeRequest(
+                offer.title(), offer.description(), offer.language(),
+                organizationCited(offer.organizationName(), country).map(Organization::getId).orElse(null),
+                country == null ? null : country.getId(), category == null ? null : category.getId(),
+                sources.size() == 1 ? sources.getFirst().getId() : null, offer.sourceUrl(), offer.publicationDate(),
+                offer.type(), offer.deadline(), offer.positionCount(), offer.educationLevel(), offer.locality(),
+                offer.applicationUrl(), null),
+                offer.organizationName(), offer.comment(), actorId);
+        return new CollectionResult(notice.created() ? Outcome.CREATED : Outcome.ALREADY_KNOWN,
+                notice.id(), notice.title());
+    }
+
+    /** Une liste ajoute souvent une précision, comme « ALIMA (ONG médicale) » : le nom est aussi cherché sans elle. */
+    private Optional<Organization> organizationCited(String name, Country country) {
+        if (!StringUtils.hasText(name)) {
+            return Optional.empty();
+        }
+        String shortName = name.strip().replaceFirst("\\s*\\([^()]*\\)$", "");
+        return references.organizationNamed(name, country)
+                .or(() -> shortName.isEmpty() ? Optional.empty() : references.organizationNamed(shortName, country));
     }
 
     /** Même domaine que la source, ou l'un de ses sous-domaines : l'autorisation ne vaut que pour ce site. */

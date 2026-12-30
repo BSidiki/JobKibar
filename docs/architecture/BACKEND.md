@@ -28,7 +28,7 @@ Package racine : `bf.jobkibar`.
 | `identity` | Comptes administrateurs et candidats, rôles, connexion, renouvellement de jeton, mots de passe |
 | `reference` | Pays, catégories, organismes, sources |
 | `recruitment` | Avis : saisie, vérification, publication, expiration, historique, consultation publique, favoris des candidats |
-| `collection` | Dépôt de brouillons par un collecteur externe, sur les sources autorisées (voir [COLLECTION.md](../development/COLLECTION.md)) |
+| `collection` | Dépôt de brouillons par un collecteur externe, sur les sources autorisées, ou par import d'une liste (voir [COLLECTION.md](../development/COLLECTION.md)) |
 | `moderation` | Signalements anonymes d'informations incorrectes et leur traitement |
 | `common.mail` | Envoi d'e-mails par un serveur SMTP |
 | `document`, `common.storage` | PDF joints aux avis : contrôle, métadonnées, stockage S3 |
