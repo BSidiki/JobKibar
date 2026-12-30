@@ -126,8 +126,10 @@ String printable(String text) => text
     .replaceAll(_unprintable, '');
 
 /// Vrai si des lettres, par exemple arabes, manqueraient dans le PDF.
-bool losesLetters(Cv cv) => _unprintable
-    .allMatches(jsonEncode(cv))
+bool losesLetters(Cv cv) => textLosesLetters(jsonEncode(cv));
+
+bool textLosesLetters(String text) => _unprintable
+    .allMatches(text)
     .any((match) => RegExp(r'\p{L}', unicode: true).hasMatch(match[0]!));
 
 String cvDateLabel(AppLocalizations l10n, CvDate date) => switch (date.month) {

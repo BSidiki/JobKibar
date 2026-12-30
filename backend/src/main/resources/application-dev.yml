@@ -20,3 +20,6 @@ jobkibar:
   payment:
     # Faux prestataire : aucun argent ne circule. Il n'existe pas hors de ce profil.
     provider: ${JOBKIBAR_PAYMENT_PROVIDER:simulateur}
+  assistance:
+    # Faux prestataire : rien ne sort de ce poste. Il n'existe pas hors de ce profil.
+    provider: ${JOBKIBAR_AI_PROVIDER:simulateur}

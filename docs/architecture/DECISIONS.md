@@ -69,6 +69,7 @@ Les modules doivent communiquer par des services/interfaces métier. Éviter les
 | Premium | Sans publicité, alertes/recherches avancées |
 | Vente de Premium | Sur le site web de JobKibar (décidé le 29/12/2026) et dans l'application distribuée hors de Google Play (maquette du 30/12/2026) ; jamais dans la version Google Play |
 | Paiement | Agrégateur Mobile Money couvrant les trois pays ; en attendant, dépôt direct (Orange Money, Moov Money, Coris Money, Wave) vérifié par un administrateur, avec des codes USSD réglables (décidé le 30/12/2026) |
+| Aide par intelligence artificielle | Claude Haiku, payé par les crédits d'API du forfait Max ; OVHcloud en secours (décidé le 30/12/2026). Prestataire remplaçable |
 | Langues | Français et anglais |
 | Stockage | Objet S3-compatible |
 | Administration | Web uniquement |

@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'cv.dart';
 import 'interview_guide.dart';
+import 'letter.dart';
 import 'models.dart';
 
 typedef PersonalFile = ({String name, Uint8List content});
@@ -176,6 +177,7 @@ class PersonalFiles extends ChangeNotifier {
   Cv? _cv;
   bool _cvChanged = false;
   Future<void>? _cvWriting;
+  Future<void>? _letterWriting;
   bool _disposed = false;
 
   Uint8List? get photo => _photoContent;
@@ -317,6 +319,39 @@ class PersonalFiles extends ChangeNotifier {
         await _device.write(owner, _sentName(noticeId, file.id), null);
       }
     }
+  }
+
+  static String _letterName(String noticeId) => 'lettre-$noticeId.json';
+
+  /// Lettre rédigée pour cette offre, ou `null`.
+  Future<Letter?> letter(String noticeId) async {
+    final owner = _owner;
+    if (owner == null) return null;
+    try {
+      final content = await _device.read(owner, _letterName(noticeId));
+      return content == null
+          ? null
+          : Letter.fromJson(jsonDecode(utf8.decode(content)) as Json);
+    } on Object {
+      // Lettre illisible : la personne en demande une autre.
+      return null;
+    }
+  }
+
+  /// `null` efface la lettre. Les écritures se suivent : la dernière l'emporte.
+  Future<void> saveLetter(String noticeId, Letter? letter) {
+    final owner = _owner;
+    if (owner == null) return Future.value();
+    final content = letter == null ? null : utf8.encode(jsonEncode(letter));
+    final previous = _letterWriting;
+    return _letterWriting = () async {
+      try {
+        await previous;
+      } on Object {
+        // Déjà signalé à la page qui l'avait demandée.
+      }
+      await _device.write(owner, _letterName(noticeId), content);
+    }();
   }
 
   /// Dernières fiches d'entretien reçues, pour les relire sans réseau.

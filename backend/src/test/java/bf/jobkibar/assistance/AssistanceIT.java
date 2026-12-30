@@ -1,0 +1,148 @@
+package bf.jobkibar.assistance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import bf.jobkibar.assistance.simulator.SimulatedWriter;
+import bf.jobkibar.common.security.Roles;
+import bf.jobkibar.support.IntegrationTest;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** Limite de trois lettres par mois dans les tests. */
+class AssistanceIT extends IntegrationTest {
+
+    private static final String ASSISTANCE = "/api/v1/candidate/assistance";
+
+    private String email;
+    private String bearer;
+    private String noticeId;
+
+    @BeforeEach
+    void prepare() throws Exception {
+        bearer = candidateBearer();
+        email = jdbc.queryForObject("select email from app_user where account_type = 'CANDIDATE' "
+                + "order by created_at desc limit 1", String.class);
+        noticeId = insertNotice("Comptable", "PUBLIE", "null");
+        jdbc.update("delete from assistance_spending");
+    }
+
+    @AfterEach
+    void cleanUp() {
+        deleteInsertedNotices();
+        jdbc.update("delete from assistance_spending");
+    }
+
+    private ResultActions consent() throws Exception {
+        return call(json(put(ASSISTANCE + "/consent"), "{\"textVersion\": \"essai-1\"}"), bearer);
+    }
+
+    private ResultActions write(String notice, String language, String style, String cv) throws Exception {
+        return call(json(post(ASSISTANCE + "/letters"), "{\"noticeId\": \"" + notice + "\", \"language\": \"" + language
+                + "\", \"style\": \"" + style + "\", \"cv\": \"" + cv + "\"}"), bearer);
+    }
+
+    private ResultActions write() throws Exception {
+        return write(noticeId, "FR", "CLASSIQUE", "Comptable pendant cinq ans");
+    }
+
+    private ResultActions state() throws Exception {
+        return call(get(ASSISTANCE), bearer).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Un abonné qui a donné son accord reçoit sa lettre, dans la limite du mois")
+    void writesLetters() throws Exception {
+        makePremium(email);
+        state().andExpect(jsonPath("$.open").value(true)).andExpect(jsonPath("$.consent").value(false))
+                .andExpect(jsonPath("$.recipientFr", containsString("simulateur")))
+                .andExpect(jsonPath("$.letterLimit").value(3)).andExpect(jsonPath("$.lettersUsed").value(0));
+        consent().andExpect(status().isNoContent());
+
+        write().andExpect(status().isOk())
+                .andExpect(jsonPath("$.subject").value("Candidature au poste : Comptable"))
+                .andExpect(jsonPath("$.body", containsString("Madame, Monsieur,\n\n")))
+                .andExpect(jsonPath("$.missing", hasSize(1)))
+                .andExpect(jsonPath("$.lettersUsed").value(1));
+        write(noticeId, "EN", "MODERNE", "Accountant").andExpect(status().isOk())
+                .andExpect(jsonPath("$.body", containsString("Dear Hiring Manager")));
+        write(noticeId, "FR", "CONCIS", "Comptable").andExpect(status().isOk())
+                .andExpect(jsonPath("$.lettersUsed").value(3));
+        write().andExpect(status().isTooManyRequests()).andExpect(header().exists("Retry-After"));
+        state().andExpect(jsonPath("$.consent").value(true)).andExpect(jsonPath("$.lettersUsed").value(3));
+
+        assertThat(jdbc.queryForObject("select cost_micros from assistance_spending", Long.class))
+                .isEqualTo(3 * SimulatedWriter.COST_MICROS);
+
+        // Le mois suivant, tout est de nouveau disponible.
+        jdbc.update("update assistance_usage set month = month - interval '1 month'");
+        write().andExpect(status().isOk()).andExpect(jsonPath("$.lettersUsed").value(1));
+    }
+
+    @Test
+    @DisplayName("Ni sans abonnement, ni sans accord, ni après son retrait ; rien n'est alors compté")
+    void requiresPremiumAndConsent() throws Exception {
+        consent().andExpect(status().isNoContent());
+        write().andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("PREMIUM_REQUIRED"));
+
+        makePremium(email);
+        call(delete(ASSISTANCE + "/consent"), bearer).andExpect(status().isNoContent());
+        write().andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select withdrawn_at is not null from assistance_consent where user_id = "
+                + "(select id from app_user where email = ?)", Boolean.class, email)).isTrue();
+
+        consent().andExpect(status().isNoContent());
+        // L'accord vaut pour un prestataire précis.
+        jdbc.update("update assistance_consent set provider = 'autre'");
+        state().andExpect(jsonPath("$.consent").value(false)).andExpect(jsonPath("$.lettersUsed").value(0));
+        write().andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("Le plafond de dépense ferme l'aide à tous")
+    void stopsAtBudget() throws Exception {
+        makePremium(email);
+        consent().andExpect(status().isNoContent());
+        jdbc.update("insert into assistance_spending (month, calls, cost_micros) "
+                + "values (date_trunc('month', now() at time zone 'utc')::date, 1, 20000000)");
+        state().andExpect(jsonPath("$.open").value(false));
+        write().andExpect(status().isServiceUnavailable());
+        state().andExpect(jsonPath("$.lettersUsed").value(0));
+    }
+
+    @Test
+    @DisplayName("Demandes invalides et avis non publiés refusés sans rien compter")
+    void refusesInvalidRequests() throws Exception {
+        makePremium(email);
+        consent().andExpect(status().isNoContent());
+        write(noticeId, "FR", "CLASSIQUE", " ").andExpect(status().isBadRequest());
+        write(noticeId, "FR", "CLASSIQUE", "a".repeat(12_001)).andExpect(status().isBadRequest());
+        write(noticeId, "FR", "LYRIQUE", "Comptable").andExpect(status().isBadRequest());
+        write(UUID.randomUUID().toString(), "FR", "CLASSIQUE", "Comptable").andExpect(status().isNotFound());
+        write(insertNotice("Brouillon", "BROUILLON", "null"), "FR", "CLASSIQUE", "Comptable")
+                .andExpect(status().isNotFound());
+        state().andExpect(jsonPath("$.lettersUsed").value(0));
+    }
+
+    @Test
+    @DisplayName("Réservé aux candidats connectés")
+    void protectsRoutes() throws Exception {
+        mvc.perform(get("/api/v1/public/assistance")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.letters").value(true));
+        assertUnauthenticated(mvc.perform(get(ASSISTANCE)));
+        assertUnauthenticated(mvc.perform(json(post(ASSISTANCE + "/letters"), "{}")));
+        call(get(ASSISTANCE), bearerFor(Roles.SUPER_ADMIN)).andExpect(status().isForbidden());
+    }
+}

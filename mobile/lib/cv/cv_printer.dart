@@ -37,11 +37,16 @@ Future<Uint8List> layOutCv(
   return compute(printCv, job);
 }
 
-/// « CV Awa OUÉDRAOGO.pdf », sans les signes qu'un téléphone ou un PC refuse dans un nom de fichier.
-String cvFileName(Cv cv) {
-  final name = cv.name
+/// « CV Awa OUÉDRAOGO.pdf ».
+String cvFileName(Cv cv) => pdfFileName(
+  'CV ${cv.name}${cv.language == CvLanguage.en ? ' (English)' : ''}',
+);
+
+/// Nom de fichier sans les signes qu'un téléphone ou un PC refuse, et d'une longueur raisonnable.
+String pdfFileName(String title) {
+  final name = title
       .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
-  return 'CV $name${cv.language == CvLanguage.en ? ' (English)' : ''}.pdf';
+  return '${name.length <= 120 ? name : name.substring(0, 120).trim()}.pdf';
 }

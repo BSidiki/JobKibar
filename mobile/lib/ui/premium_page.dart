@@ -50,6 +50,7 @@ class _PremiumPageState extends State<PremiumPage> {
   bool _buying = false;
 
   Future<_Premium> _read() async {
+    await widget.account.loadLetterOffer();
     if (widget.purchase == null) {
       return (
         status: await widget.account.premium(),
@@ -166,6 +167,7 @@ class _PremiumPageState extends State<PremiumPage> {
         const SizedBox(height: 14),
         for (final benefit in [
           l10n.premiumCv,
+          if (widget.account.writesLetters) l10n.premiumLetters,
           l10n.premiumAlerts,
           l10n.premiumSearches,
           l10n.premiumCandidacies,

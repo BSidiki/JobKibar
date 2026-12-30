@@ -46,6 +46,9 @@ $octets = New-Object byte[] 32
 | `JOBKIBAR_PUBLIC_URL` | Adresse du lien d'arrêt des alertes ; inutile en local, où elle vaut `http://localhost:PORT` |
 | `JOBKIBAR_ALERTS_DAILY_LIMIT` | E-mails d'alerte par jour ; 200 par défaut, sans effet en local |
 | `JOBKIBAR_PAYMENT_PROVIDER` | Prestataire de paiement ; inutile en local, où le simulateur est actif |
+| `JOBKIBAR_AI_PROVIDER` | Aide à la rédaction ; inutile en local, où un simulateur est actif. `claude` appelle le vrai service |
+| `JOBKIBAR_AI_CLAUDE_KEY` | Clé d'API d'Anthropic, obligatoire avec `claude` |
+| `JOBKIBAR_AI_MONTHLY_BUDGET` | Dépense totale par mois, en dollars ; 20 par défaut |
 | `JOBKIBAR_JWT_SECRET` | Clé de signature, 32 caractères au moins |
 | `JOBKIBAR_JWT_ACCESS_TTL`, `JOBKIBAR_JWT_REFRESH_TTL` | Durées de vie des jetons (`PT15M`, `P7D`) |
 | `JOBKIBAR_JWT_CANDIDATE_REFRESH_TTL` | Durée de la session d'un candidat, prolongée à chaque usage (`P90D`) |
