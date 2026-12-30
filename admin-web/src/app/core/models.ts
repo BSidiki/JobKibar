@@ -502,8 +502,33 @@ export interface OfferImport {
   comment: string | null;
 }
 
+/** Ce que l'administrateur a décidé pour l'organisme et la source d'une offre importée. */
+export interface OfferReferenceChoice {
+  organizationId: string | null;
+  createOrganization: boolean;
+  createSource: boolean;
+}
+
+export interface ReferenceMatch {
+  id: string;
+  name: string;
+  detail: string | null;
+}
+
+/** Rapprochement de l'organisme et du site d'une offre avec les fiches existantes. */
+export interface OfferReferences {
+  organization: ReferenceMatch | null;
+  similarOrganizations: ReferenceMatch[];
+  /** Fiche à créer si aucune ne convient. */
+  newOrganization: { name: string; acronym: string | null } | null;
+  source: ReferenceMatch | null;
+  /** Absente si le site a déjà une ou plusieurs sources. */
+  newSource: { name: string; url: string } | null;
+}
+
 export interface OfferImportResult {
-  outcome: 'CREATED' | 'ALREADY_KNOWN';
+  /** COMPLETED : brouillon déjà connu, dont l'organisme ou la source manquait. */
+  outcome: 'CREATED' | 'COMPLETED' | 'ALREADY_KNOWN';
   noticeId: string;
   title: string;
 }

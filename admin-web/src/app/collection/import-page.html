@@ -75,6 +75,9 @@
               @if (result.outcome === 'CREATED') {
                 <span class="badge tone-green">Brouillon créé</span>
                 <a [routerLink]="['/avis', result.noticeId, 'modifier']">Compléter le brouillon</a>
+              } @else if (result.outcome === 'COMPLETED') {
+                <span class="badge tone-green">Brouillon complété</span>
+                <a [routerLink]="['/avis', result.noticeId, 'modifier']">Ouvrir le brouillon</a>
               } @else {
                 <span class="badge tone-gold">Déjà connue</span>
                 <a [routerLink]="['/avis', result.noticeId]">Voir l’avis « {{ result.title }} »</a>
@@ -129,6 +132,74 @@
               <dd>{{ request.positionCount ?? '—' }}</dd>
             </div>
           </dl>
+          @if (!blocked && !result && matchOf(request); as found) {
+            <div class="references">
+              <div class="field">
+                @if (found.organization; as organization) {
+                  <span class="label">Organisme</span>
+                  <p><span class="badge tone-green">Reconnu</span> {{ organization.name }}</p>
+                } @else if (found.newOrganization; as created) {
+                  <label [for]="'organization-' + $index">Organisme</label>
+                  <select
+                    [id]="'organization-' + $index"
+                    #organization
+                    [disabled]="sending()"
+                    (change)="chooseOrganization(request, organization.value)"
+                  >
+                    <option value="NONE" [selected]="organizationChoice(request) === 'NONE'">
+                      {{
+                        found.similarOrganizations.length
+                          ? 'À choisir…'
+                          : 'Laisser vide dans le brouillon'
+                      }}
+                    </option>
+                    @for (similar of found.similarOrganizations; track similar.id) {
+                      <option
+                        [value]="similar.id"
+                        [selected]="organizationChoice(request) === similar.id"
+                      >
+                        Utiliser « {{ similar.name }} »{{
+                          similar.detail ? ' (' + similar.detail + ')' : ''
+                        }}
+                      </option>
+                    }
+                    <option value="CREATE" [selected]="organizationChoice(request) === 'CREATE'">
+                      Créer « {{ created.name }} »{{
+                        created.acronym ? ' (' + created.acronym + ')' : ''
+                      }}
+                    </option>
+                  </select>
+                  @if (
+                    found.similarOrganizations.length && organizationChoice(request) === 'NONE'
+                  ) {
+                    <p class="choose">
+                      Un nom proche existe déjà. Choisissez-le, ou créez un nouvel organisme.
+                    </p>
+                  }
+                } @else {
+                  <span class="label">Organisme</span>
+                  <p class="muted">Non cité par la liste : à choisir dans le brouillon.</p>
+                }
+              </div>
+              <div class="field">
+                <span class="label">Source</span>
+                @if (found.source; as source) {
+                  <p><span class="badge tone-green">Reconnue</span> {{ source.name }}</p>
+                } @else if (found.newSource; as created) {
+                  <label class="choice source">
+                    <input
+                      type="checkbox"
+                      [checked]="createsSource(request)"
+                      [disabled]="sending()"
+                      (change)="toggleSource(request)"
+                    />Créer « {{ created.name }} »
+                  </label>
+                } @else {
+                  <p class="muted">Plusieurs sources ont ce site : à choisir dans le brouillon.</p>
+                }
+              </div>
+            </div>
+          }
           @if (request.description) {
             <p class="description">{{ request.description }}</p>
           }
@@ -156,32 +227,37 @@
     </ul>
     @if (offers().length) {
       <p class="muted">
-        Ce qui n’entre dans aucun champ, comme les sources citées, reste dans l’historique de
-        l’avis.
+        Une offre déjà en brouillon n’est pas créée de nouveau : son organisme et sa source sont
+        renseignés s’ils manquent. Ce qui n’entre dans aucun champ, comme les sources citées, reste
+        dans l’historique de l’avis.
       </p>
+      @if (matchFailed()) {
+        <div class="alert" role="alert">
+          Les organismes et les sources n’ont pas pu être cherchés.
+          <button type="button" class="button quiet" (click)="matchFailed.set(false)">
+            Réessayer
+          </button>
+        </div>
+      }
       <div class="buttons">
         <button
           type="button"
           class="button primary"
-          [disabled]="sending() || !selected().length"
+          [disabled]="sending() || matching() || !selected().length"
           (click)="send()"
         >
           <app-icon name="plus" />{{
             sending()
-              ? 'Création en cours…'
+              ? 'Import en cours…'
               : selected().length > 1
-                ? 'Créer ' + selected().length + ' brouillons'
-                : 'Créer le brouillon'
+                ? 'Importer ' + selected().length + ' offres'
+                : 'Importer l’offre'
           }}
         </button>
       </div>
       <p class="muted" role="status">
         @if (!sending() && results().size) {
-          {{ created() }} brouillon{{ created() > 1 ? 's' : '' }} créé{{
-            created() > 1 ? 's' : ''
-          }}, {{ results().size - created() }} déjà connu{{
-            results().size - created() > 1 ? 's' : ''
-          }}.
+          {{ summary() }}.
         }
       </p>
     }

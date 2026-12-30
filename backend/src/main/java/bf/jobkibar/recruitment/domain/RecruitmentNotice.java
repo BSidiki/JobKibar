@@ -134,6 +134,23 @@ public class RecruitmentNotice extends AuditableEntity {
         this.applicationUrl = content.applicationUrl();
     }
 
+    /** Renseigne l'organisme et la source seulement s'ils manquent. Renvoie faux si rien n'a changé. */
+    public boolean completeReferences(Organization organization, Source source) {
+        if (!status.isEditable()) {
+            throw new IllegalStateException("Avis non modifiable au statut " + status);
+        }
+        boolean changed = false;
+        if (this.organization == null && organization != null) {
+            this.organization = organization;
+            changed = true;
+        }
+        if (this.source == null && source != null) {
+            this.source = source;
+            changed = true;
+        }
+        return changed;
+    }
+
     /**
      * Empreinte du titre, du texte et de la langue, ou {@code null} si l'un d'eux manque. Même calcul que la fonction
      * PostgreSQL {@code notice_fingerprint}.

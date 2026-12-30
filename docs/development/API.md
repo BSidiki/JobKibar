@@ -62,6 +62,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | GET, DELETE | `/api/v1/admin/notices/{id}/documents/{documentId}` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET, PUT | `/api/v1/admin/notices/{id}/translation` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/collection`, `/usage` | SUPER_ADMIN, ADMIN_RECRUITMENT |
+| GET | `/api/v1/admin/collection/references` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST | `/api/v1/admin/collection/notices` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | GET | `/api/v1/admin/reports`, `/counts` | SUPER_ADMIN, ADMIN_RECRUITMENT |
 | POST | `/api/v1/admin/reports/handling` | SUPER_ADMIN, ADMIN_RECRUITMENT |

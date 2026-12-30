@@ -104,6 +104,11 @@ public class ReferenceLookup {
         return matches.size() == 1 ? Optional.of(matches.getFirst()) : Optional.empty();
     }
 
+    /** Organismes actifs qui sont peut-être celui-ci, cinq au plus : à proposer, jamais à rattacher d'office. */
+    public List<Organization> organizationsLike(String name, String acronym) {
+        return organizations.findActiveSimilar(name.strip(), acronym == null ? "" : acronym);
+    }
+
     private static <T> T find(JpaRepository<T, UUID> repository, Predicate<T> active, UUID id, UUID currentId,
             String field, String message) {
         return id == null ? null : repository.findById(id)

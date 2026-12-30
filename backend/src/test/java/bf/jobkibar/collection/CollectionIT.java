@@ -415,6 +415,86 @@ class CollectionIT extends IntegrationTest {
         assertThat(jdbc.queryForObject("select count(*) from recruitment_notice", Integer.class)).isZero();
     }
 
+    @Test
+    @DisplayName("L'import crée l'organisme et la source manquants une seule fois, sans ouvrir la source au collecteur")
+    void createsMissingReferences() throws Exception {
+        String site = "https://www.bid.test/bourses/";
+        references("Banque islamique (BID)", site + 1).andExpect(status().isOk())
+                .andExpect(jsonPath("$.organization").isEmpty())
+                .andExpect(jsonPath("$.similarOrganizations", hasSize(0)))
+                .andExpect(jsonPath("$.newOrganization.name").value("Banque islamique"))
+                .andExpect(jsonPath("$.newOrganization.acronym").value("BID"))
+                .andExpect(jsonPath("$.newSource.name").value("bid.test"))
+                .andExpect(jsonPath("$.newSource.url").value("https://www.bid.test"));
+        for (int page = 1; page <= 2; page++) {
+            String id = read(importOffer(creating("Banque islamique (BID)", site + page))
+                    .andExpect(status().isCreated()), "$.noticeId");
+            flush();
+            asAdmin(get(ADMIN + "/" + id)).andExpect(jsonPath("$.organizationName").value("Banque islamique"))
+                    .andExpect(jsonPath("$.sourceName").value("bid.test"));
+        }
+        assertThat(jdbc.queryForObject("select count(*) from organization where acronym = 'BID'", Integer.class))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForList("select collection_authorized from source where url = 'https://www.bid.test'",
+                Boolean.class)).containsExactly(false);
+        references("Banque islamique (BID)", site + 3)
+                .andExpect(jsonPath("$.organization.name").value("Banque islamique"))
+                .andExpect(jsonPath("$.newOrganization").isEmpty())
+                .andExpect(jsonPath("$.source.name").value("bid.test"))
+                .andExpect(jsonPath("$.newSource").isEmpty());
+    }
+
+    @Test
+    @DisplayName("Un organisme au nom proche est signalé, et celui que choisit l'administrateur est rattaché")
+    void proposesSimilarOrganizations() throws Exception {
+        String chosen = organization("ALIMA Burkina", "AB", "BF");
+        organization("Office de Santé", "OSB", "BF");
+        references("ALIMA (ONG)", "https://alima.test/1")
+                .andExpect(jsonPath("$.similarOrganizations[*].id", contains(chosen)))
+                .andExpect(jsonPath("$.newOrganization.acronym").isEmpty());
+        Map<String, Object> offer = imported("https://alima.test/1");
+        offer.putAll(Map.of("organizationName", "ALIMA (ONG)", "organizationId", chosen));
+        String id = read(importOffer(offer).andExpect(status().isCreated()), "$.noticeId");
+        flush();
+        asAdmin(get(ADMIN + "/" + id)).andExpect(jsonPath("$.organizationId").value(chosen));
+    }
+
+    @Test
+    @DisplayName("Importer de nouveau complète le brouillon sans remplacer ce qui est renseigné, ni toucher un autre statut")
+    void completesKnownDraft() throws Exception {
+        String address = "https://alima.test/1";
+        String id = read(importOffer(imported(address)).andExpect(status().isCreated()), "$.noticeId");
+        importOffer(creating("ALIMA", address)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("COMPLETED"))
+                .andExpect(jsonPath("$.noticeId").value(id));
+        flush();
+        asAdmin(get(ADMIN + "/" + id)).andExpect(jsonPath("$.organizationName").value("ALIMA"))
+                .andExpect(jsonPath("$.sourceName").value("alima.test"));
+        asAdmin(get(ADMIN + "/" + id + "/history"))
+                .andExpect(jsonPath("$.content[*].action", contains("IMPORT", "UPDATE")));
+
+        importOffer(creating("Autre organisme", address)).andExpect(jsonPath("$.outcome").value("ALREADY_KNOWN"));
+
+        String archived = read(importOffer(imported("https://autre.test/1")), "$.noticeId");
+        flush();
+        apply(archived, "ARCHIVE").andExpect(status().isOk());
+        importOffer(creating("Autre organisme", "https://autre.test/1"))
+                .andExpect(jsonPath("$.outcome").value("ALREADY_KNOWN"));
+        assertThat(jdbc.queryForObject("select count(*) from organization where name = 'Autre organisme'",
+                Integer.class)).isZero();
+    }
+
+    private Map<String, Object> creating(String organizationName, String address) {
+        Map<String, Object> offer = imported(address);
+        offer.putAll(Map.of("organizationName", organizationName, "createOrganization", true, "createSource", true));
+        return offer;
+    }
+
+    private ResultActions references(String organizationName, String address) throws Exception {
+        return asAdmin(get("/api/v1/admin/collection/references").param("organizationName", organizationName)
+                .param("sourceUrl", address));
+    }
+
     private static Map<String, Object> imported(String address) {
         return new HashMap<>(Map.of("sourceUrl", address, "title", "Infirmier"));
     }

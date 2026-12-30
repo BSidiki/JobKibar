@@ -99,3 +99,26 @@ dd {
   background: var(--warning-soft);
   border-radius: var(--radius);
 }
+.references {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.8rem 1.2rem;
+  margin-bottom: 0.9rem;
+  padding: 0.8rem 1rem;
+  background: #f7f8fa;
+  border-radius: var(--radius);
+}
+.references p {
+  margin: 0;
+}
+.choice.source {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 400;
+}
+.choose {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.875rem;
+  background: var(--warning-soft);
+  border-radius: var(--radius);
+}

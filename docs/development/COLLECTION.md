@@ -97,14 +97,20 @@ un brouillon par offre retenue.
 - Une information douteuse reste vide : deux dates, deux types, plusieurs pays, domaine qui n'est pas une catégorie. Le texte
   d'origine et les sources citées sont gardés dans l'historique de l'avis, 1 000 caractères au plus.
 - Le lien vers l'avis d'origine est obligatoire : il sert à reconnaître une offre déjà enregistrée. Une offre close est refusée.
-- L'administrateur choisit ce qu'il importe : la source n'a pas à être ouverte à la collecte assistée. Elle est rattachée si
-  une seule source active est sur le même domaine, sinon elle reste à choisir. Les conditions d'utilisation du site restent
+- L'administrateur choisit ce qu'il importe : la source n'a pas à être ouverte à la collecte assistée. Les conditions d'utilisation du site restent
   à respecter : ne pas recopier le texte d'un site d'annonces.
+- L'organisme et la source sont rattachés s'ils sont reconnus (nom ou sigle exact ; une seule source active sur le même
+  domaine). Sinon l'aperçu propose de les créer, avec le nom cité et l'adresse du site ; un organisme au nom proche est
+  signalé et l'administrateur choisit. Une fiche ainsi créée n'a ni pays ni secteur, et sa source reste fermée à la collecte.
+- Coller de nouveau une liste renseigne l'organisme et la source des brouillons où ils manquent, sans rien remplacer.
 - La limite quotidienne ne bloque pas un import, mais les brouillons importés comptent dans celle du collecteur.
 
 `POST /api/v1/admin/collection/notices` reçoit une offre à la fois, avec un compte `SUPER_ADMIN` ou `ADMIN_RECRUITMENT`. Les
-champs et les réponses sont ceux du dépôt, sauf : pas de `sourceId` ni de `reference`, et `comment` (1 000 caractères au plus)
-pour ce qui n'a pas de champ.
+champs et les réponses sont ceux du dépôt, sauf : pas de `sourceId` ni de `reference`, et en plus `organizationId`,
+`createOrganization`, `createSource` et `comment` (1 000 caractères au plus, pour ce qui n'a pas de champ). La réponse
+`COMPLETED` signale un brouillon connu qui vient de recevoir son organisme ou sa source.
+`GET /api/v1/admin/collection/references?organizationName=...&countryCode=...&sourceUrl=...` donne le rapprochement affiché
+dans l'aperçu, sans rien enregistrer.
 
 ## Pas encore en place
 
