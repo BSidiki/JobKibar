@@ -9,5 +9,6 @@ public record SettingsRequest(
         @NotNull Boolean alertEmailsEnabled,
         @NotNull Boolean orangeMoneyEnabled,
         @NotNull Boolean moovMoneyEnabled,
-        @NotNull Boolean corisMoneyEnabled) {
+        @NotNull Boolean corisMoneyEnabled,
+        @NotNull Boolean waveEnabled) {
 }

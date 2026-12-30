@@ -92,6 +92,9 @@ flutter build apk --profile --dart-define=JOBKIBAR_API_URL=http://localhost:1808
 adb install -r build\app\outputs\flutter-apk\app-profile.apk
 ```
 
+Pour ajouter à la page Premium un bouton vers la page d'achat du site, ajouter `--dart-define=JOBKIBAR_PURCHASE_LINK=true` à la
+commande. Ne jamais l'employer pour la version envoyée à Google Play, qui interdit ce lien.
+
 APK relié à l'API en ligne, quand elle existera. L'adresse doit être en HTTPS :
 
 ```powershell

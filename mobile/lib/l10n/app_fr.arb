@@ -210,6 +210,8 @@
   },
   "premiumNone": "Vous n’avez pas d’abonnement Premium.",
   "premiumWhere": "Premium s’achète sur le site web de JobKibar, avec ce même compte.",
+  "premiumBuy": "Acheter Premium sur le site",
+  "premiumExtend": "Prolonger Premium sur le site",
   "premiumNoAds": "Aucune publicité",
   "premiumSearches": "30 recherches enregistrées au lieu de 10",
   "premiumAlerts": "Alertes prioritaires et personnalisées",
@@ -426,6 +428,8 @@
   },
   "notifyPremium": "Abonnement Premium activé",
   "notifyPremiumEnding": "Votre Premium se termine bientôt",
+  "notifyDepositRefused": "Dépôt non retrouvé",
+  "notifyDepositRefusedText": "Le motif est dans votre historique de paiements, sur le site web de JobKibar. Vous pouvez y corriger votre déclaration.",
   "notifyPremiumEnded": "Abonnement Premium terminé",
   "notifyPremiumEndedText": "Il a pris fin le {date}.",
   "@notifyPremiumEndedText": {

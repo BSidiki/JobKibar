@@ -1,7 +1,10 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { toApiError } from '../core/api-error';
-import { Dashboard } from '../core/models';
+import { DEPOSITS_URL } from '../core/deposits';
+import { Dashboard, Deposit, Page } from '../core/models';
+import { Session } from '../core/session';
 import { AreaChart, ChartPoint } from '../shared/charts/area-chart';
 import { DonutChart, DonutPart } from '../shared/charts/donut-chart';
 import { monthNames } from '../shared/charts/months';
@@ -13,9 +16,16 @@ const COUNTRY_COLORS: Record<string, string> = { BF: '#c50011', ML: '#fcc104', N
 /** Tableau de bord général : uniquement des chiffres calculés par l'API. */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [AreaChart, DonutChart, KpiCard, PageHeader],
+  imports: [AreaChart, DonutChart, KpiCard, PageHeader, RouterLink],
   template: `
     <app-page-header heading="Tableau de bord" />
+    @if (pendingDeposits(); as count) {
+      <p class="alert warning" role="status">
+        <a routerLink="/depots">{{
+          count > 1 ? count + ' dépôts Premium à vérifier' : 'Un dépôt Premium à vérifier'
+        }}</a>
+      </p>
+    }
     @if (error(); as failure) {
       <div class="alert" role="alert">
         {{ failure.message }}
@@ -66,6 +76,9 @@ const COUNTRY_COLORS: Record<string, string> = { BF: '#c50011', ML: '#fcc104', N
     }
   `,
   styles: `
+    .alert {
+      margin-bottom: 1.25rem;
+    }
     .charts {
       display: grid;
       grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
@@ -80,6 +93,16 @@ const COUNTRY_COLORS: Record<string, string> = { BF: '#c50011', ML: '#fcc104', N
 })
 export class DashboardPage {
   protected readonly resource = httpResource<Dashboard>(() => '/api/v1/admin/dashboard');
+  private readonly session = inject(Session);
+  /** Une personne attend l'ouverture de Premium. Un échec de cette lecture ne gêne pas le tableau de bord. */
+  private readonly deposits = httpResource<Page<Deposit>>(() =>
+    this.session.canManagePremium()
+      ? { url: DEPOSITS_URL, params: { status: 'A_VERIFIER', size: 1 } }
+      : undefined,
+  );
+  protected readonly pendingDeposits = computed(() =>
+    this.deposits.hasValue() ? this.deposits.value().totalElements : 0,
+  );
   protected readonly error = computed(() => {
     const error = this.resource.error();
     return error ? toApiError(error) : null;

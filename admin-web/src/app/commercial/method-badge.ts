@@ -27,6 +27,10 @@ import { METHOD_LABELS } from './labels';
       color: #fff;
       background: #143a73;
     }
+    .WAVE {
+      color: #1a1a1a;
+      background: #1dc8ff;
+    }
   `,
 })
 export class MethodBadge {

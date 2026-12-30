@@ -35,8 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Cycle de vie des paiements. Seule la réponse du prestataire à {@link MobileMoneyProvider#check} confirme un paiement :
- * ni le retour du client sur le site, ni le contenu d'une notification n'y suffisent.
+ * Cycle de vie des paiements en ligne. Seule la réponse du prestataire à {@link MobileMoneyProvider#check} les confirme : ni
+ * le retour du client sur le site, ni le contenu d'une notification n'y suffisent. Les dépôts suivent {@link DepositService}.
  */
 @Service
 public class PaymentService {
@@ -79,7 +79,7 @@ public class PaymentService {
         }
     }
 
-    /** Vrai si un prestataire peut recevoir de nouveaux paiements, par au moins un moyen autorisé. */
+    /** Vrai si un prestataire peut recevoir de nouveaux paiements en ligne, par au moins un moyen autorisé. */
     public boolean isOpen() {
         return !methods().isEmpty();
     }
@@ -89,12 +89,18 @@ public class PaymentService {
         if (current == null) {
             return List.of();
         }
+        return current.methods().stream().filter(this::isAllowed).toList();
+    }
+
+    /** Vrai si l'administration autorise ce moyen, en ligne comme par dépôt. */
+    boolean isAllowed(PaymentMethod method) {
         PlatformSettings allowed = settings.current();
-        return current.methods().stream().filter(method -> switch (method) {
+        return switch (method) {
             case ORANGE_MONEY -> allowed.isOrangeMoneyEnabled();
             case MOOV_MONEY -> allowed.isMoovMoneyEnabled();
             case CORIS_MONEY -> allowed.isCorisMoneyEnabled();
-        }).toList();
+            case WAVE -> allowed.isWaveEnabled();
+        };
     }
 
     /** Enregistre un paiement à faire. L'appelant garde son identifiant, puis appelle {@link #open} hors transaction. */
@@ -105,11 +111,17 @@ public class PaymentService {
             throw ApiException.invalid(List.of(
                     new FieldViolation("method", "UnsupportedMethod", "Ce moyen de paiement n'est pas proposé.")));
         }
+        return start(userId, amount, method, current.code());
+    }
+
+    /** Enregistre un paiement en attente, quel que soit celui qui le confirmera. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    Payment start(UUID userId, BigDecimal amount, PaymentMethod method, String provider) {
         if (payments.countByUserIdAndCreatedAtAfter(userId, clock.instant().minus(Duration.ofHours(1))) >= MAX_PER_HOUR) {
             throw ApiException.tooManyRequests(
                     "Trop de paiements commencés. Veuillez réessayer plus tard.", Duration.ofHours(1));
         }
-        return payments.save(new Payment(newReference(), userId, amount, CURRENCY, current.code(), method));
+        return payments.save(new Payment(newReference(), userId, amount, CURRENCY, provider, method));
     }
 
     /** Ouvre la transaction chez le prestataire et renvoie l'adresse de la page de paiement. */
@@ -161,7 +173,7 @@ public class PaymentService {
     /** Rattrape les notifications perdues et abandonne les paiements sans issue. Renvoie le nombre de paiements confirmés. */
     public int checkPending() {
         int confirmed = 0;
-        for (Payment payment : payments.findPending(Limit.of(CHECKS_PER_RUN))) {
+        for (Payment payment : payments.findPending(DepositService.PROVIDER, Limit.of(CHECKS_PER_RUN))) {
             String reference = payment.getReference();
             try {
                 if (settle(payment)) {

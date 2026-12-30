@@ -1,6 +1,8 @@
 package bf.jobkibar.subscription.api;
 
 import bf.jobkibar.common.api.PageResponse;
+import bf.jobkibar.payment.application.DepositAccountService;
+import bf.jobkibar.payment.application.DepositOption;
 import bf.jobkibar.payment.application.PaymentService;
 import bf.jobkibar.payment.domain.PaymentMethod;
 import bf.jobkibar.subscription.application.PlanResponse;
@@ -22,10 +24,13 @@ public class PublicPlanController {
 
     private final PlanService service;
     private final PaymentService payments;
+    private final DepositAccountService deposits;
 
-    public PublicPlanController(PlanService service, PaymentService payments) {
+    public PublicPlanController(PlanService service, PaymentService payments,
+            DepositAccountService deposits) {
         this.service = service;
         this.payments = payments;
+        this.deposits = deposits;
     }
 
     @GetMapping("/plans")
@@ -36,8 +41,15 @@ public class PublicPlanController {
     }
 
     @GetMapping("/payment-methods")
-    @Operation(summary = "Moyens de paiement acceptés", description = "Vide tant que le paiement n'est pas ouvert.")
+    @Operation(summary = "Moyens de paiement en ligne", description = "Vide si aucun prestataire n'est branché.")
     public List<PaymentMethod> paymentMethods() {
         return payments.methods();
+    }
+
+    @GetMapping("/deposits")
+    @Operation(summary = "Dépôts possibles, par pays et par opérateur",
+            description = "Le numéro n'est donné qu'une fois l'achat commencé. Vide si aucun numéro n'est réglé.")
+    public List<DepositOption> deposits() {
+        return deposits.options();
     }
 }

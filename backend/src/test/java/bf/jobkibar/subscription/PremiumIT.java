@@ -265,7 +265,7 @@ class PremiumIT extends IntegrationTest {
     @DisplayName("Le moyen de paiement est obligatoire, choisi dans la liste publique, et gardé avec le paiement")
     void asksForMethod() throws Exception {
         mvc.perform(get("/api/v1/public/premium/payment-methods")).andExpect(status().isOk())
-                .andExpect(jsonPath("$", contains("ORANGE_MONEY", "MOOV_MONEY", "CORIS_MONEY")));
+                .andExpect(jsonPath("$", contains("ORANGE_MONEY", "MOOV_MONEY", "CORIS_MONEY", "WAVE")));
         for (String method : List.of("", ", \"method\": \"CHEQUE\"")) {
             call(json(post(PREMIUM + "/payments"),
                     "{\"planId\": \"" + plan + "\", \"price\": 1000" + method + "}"), bearer)

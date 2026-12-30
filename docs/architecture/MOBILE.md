@@ -95,7 +95,9 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
 - **Candidatures** : suivi personnel réservé à Premium, depuis une offre ou le profil. JobKibar n'envoie rien et n'apprend aucune
   réponse : la personne note elle-même chaque étape. Après l'abonnement, elle peut encore lire et effacer son suivi.
 - **Premium** : l'application montre l'état de l'abonnement, donné par le serveur, et dit qu'il se prend sur le site. Ne jamais y
-  mettre de prix, de bouton ni de lien d'achat : Google Play impose alors sa propre facturation.
+  mettre de prix. Le lien vers la page d'achat n'existe que dans un APK construit avec `JOBKIBAR_PURCHASE_LINK=true`, distribué
+  hors de Google Play. Il est absent par défaut : Google Play interdit de mener à un autre moyen de paiement, et ses exceptions
+  ne couvrent pas nos trois pays ([règles](https://support.google.com/googleplay/android-developer/answer/9858738), lues le 30/12/2026).
   La formule et le paiement des maquettes sont donc sur la page web `/premium/`. N'annoncer que des avantages qui existent.
 - **Publicité** : fond doré et étiquette « Pub », lue « Publicité », avec le nom de l'annonceur, pour ne jamais passer pour un avis. Dans la
   liste, après le 2e avis puis tous les 12 ; sur une fiche, une seule, en bas. L'accueil montre celles de la liste, sous la

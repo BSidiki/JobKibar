@@ -1,5 +1,6 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { toApiError } from '../core/api-error';
 import { Flash } from '../core/flash';
@@ -19,12 +20,13 @@ type Switch =
   | 'alertEmailsEnabled'
   | 'orangeMoneyEnabled'
   | 'moovMoneyEnabled'
-  | 'corisMoneyEnabled';
+  | 'corisMoneyEnabled'
+  | 'waveEnabled';
 
 /** Réglages qui changent réellement la plateforme. Ce qui est fixé dans le code y figure en lecture seule. */
 @Component({
   selector: 'app-settings-page',
-  imports: [Flag, Icon, Logo, MethodBadge, PageHeader],
+  imports: [Flag, Icon, Logo, MethodBadge, PageHeader, RouterLink],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.css',
 })
@@ -46,6 +48,7 @@ export class SettingsPage {
     { name: 'orangeMoneyEnabled', method: 'ORANGE_MONEY', label: 'Orange Money' },
     { name: 'moovMoneyEnabled', method: 'MOOV_MONEY', label: 'Moov Money' },
     { name: 'corisMoneyEnabled', method: 'CORIS_MONEY', label: 'Coris Money' },
+    { name: 'waveEnabled', method: 'WAVE', label: 'Wave' },
   ] as const;
 
   /** Copies modifiées à l'écran, remises à zéro à chaque lecture. */

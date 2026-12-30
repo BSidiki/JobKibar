@@ -93,7 +93,7 @@ class PlatformSettingsIT extends IntegrationTest {
     private ResultActions save(long version, boolean advertising, boolean orange, boolean others) throws Exception {
         return call(json(put(SETTINGS), """
                 {"version": %d, "advertisingEnabled": %b, "alertEmailsEnabled": true, "orangeMoneyEnabled": %b,
-                 "moovMoneyEnabled": %b, "corisMoneyEnabled": %b}
-                """.formatted(version, advertising, orange, others, others)), bearer);
+                 "moovMoneyEnabled": %b, "corisMoneyEnabled": %b, "waveEnabled": %b}
+                """.formatted(version, advertising, orange, others, others, others)), bearer);
     }
 }

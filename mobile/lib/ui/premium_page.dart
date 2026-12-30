@@ -6,17 +6,27 @@ import '../data/premium_status.dart';
 import '../l10n/app_localizations.dart';
 import 'brand/icons.dart';
 import 'formats.dart';
+import 'links.dart';
 import 'message_view.dart';
 import 'theme.dart';
 
 /// État de l'abonnement et contenu de Premium.
 ///
-/// Ni prix, ni bouton, ni lien d'achat : Google Play interdit de mener vers un autre moyen de paiement que le sien.
-/// Dire que l'achat se fait sur le site est admis.
+/// Jamais de prix. Le bouton vers la page d'achat n'existe que dans l'APK distribué hors de Google Play : Google interdit de mener
+/// vers un autre moyen de paiement que le sien. Dire que l'achat se fait sur le site est admis partout.
 class PremiumPage extends StatefulWidget {
-  const PremiumPage({super.key, required this.account});
+  const PremiumPage({
+    super.key,
+    required this.account,
+    required this.openLink,
+    this.purchaseUrl,
+  });
 
   final AccountController account;
+  final OpenLink openLink;
+
+  /// Page d'achat ; `null` dans une version destinée à Google Play.
+  final Uri? purchaseUrl;
 
   @override
   State<PremiumPage> createState() => _PremiumPageState();
@@ -24,6 +34,34 @@ class PremiumPage extends StatefulWidget {
 
 class _PremiumPageState extends State<PremiumPage> {
   late Future<PremiumStatus> _status = widget.account.premium();
+  late final AppLifecycleListener _lifecycle;
+
+  /// Vrai entre l'ouverture de la page d'achat et le retour dans l'application.
+  bool _buying = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (!_buying) return;
+        _buying = false;
+        setState(() {
+          _status = widget.account.premium();
+        });
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _buy(Uri page) async {
+    _buying = await openNoticeLink(context, widget.openLink, '$page');
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -121,6 +159,16 @@ class _PremiumPageState extends State<PremiumPage> {
             ],
           ),
         ),
+        if (widget.purchaseUrl case final page? when status.onSale) ...[
+          const SizedBox(height: 18),
+          FilledButton(
+            onPressed: () => _buy(page),
+            child: Text(
+              status.until == null ? l10n.premiumBuy : l10n.premiumExtend,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
         const SizedBox(height: 18),
         Text(l10n.premiumFree, style: theme.textTheme.bodySmall),
       ],

@@ -33,6 +33,8 @@ public record CandidateNotification(Type type, Instant at, boolean unseen, Publi
         PREMIUM_ACTIF,
         PREMIUM_BIENTOT_FINI,
         PREMIUM_FINI,
+        /** Un dépôt déclaré n'a pas été retrouvé. Le motif se lit sur le site. */
+        DEPOT_REFUSE,
         ADRESSE_A_VERIFIER
     }
 }

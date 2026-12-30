@@ -59,6 +59,8 @@ export function menuFor(session: Session): MenuGroup[] {
         { label: 'Abonnements Premium', path: '/abonnements' },
         { label: 'Formules et tarifs', path: '/formules' },
         { label: 'Paiements Mobile Money', path: '/paiements' },
+        { label: 'Dépôts à vérifier', path: '/depots' },
+        { label: 'Numéros de dépôt', path: '/depots/numeros' },
       ],
     },
     session.canManageAdvertising() && {

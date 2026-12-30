@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { PlatformSettings } from '../core/models';
 import { References } from '../core/references';
 import { SETTINGS_URL, SettingsPage } from './settings-page';
@@ -13,6 +14,7 @@ const settings: PlatformSettings = {
   orangeMoneyEnabled: true,
   moovMoneyEnabled: true,
   corisMoneyEnabled: true,
+  waveEnabled: true,
   mailConfigured: true,
   paymentProvider: 'simulateur',
 };
@@ -61,6 +63,7 @@ describe('Paramètres généraux', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         { provide: References, useValue: { retry: () => undefined } },
       ],
     });

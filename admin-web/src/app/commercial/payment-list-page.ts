@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { toApiError } from '../core/api-error';
 import { Commercial, PAYMENTS_URL } from '../core/commercial';
@@ -18,16 +18,28 @@ import { COMMERCIAL_TABS, METHOD_LABELS, PAYMENT_VIEWS } from './labels';
 import { MethodBadge } from './method-badge';
 import { PERIODS, periodOf } from './period';
 
-/** Paiements des candidats. Rien ne s'y confirme à la main : seul le prestataire le peut. */
+/** Paiements des candidats, en lecture seule. Un dépôt direct se valide sur sa propre page. */
 @Component({
   selector: 'app-payment-list-page',
-  imports: [DatePipe, Icon, MethodBadge, MoneyPipe, PageHeader, Pagination, SectionTabs],
+  imports: [
+    DatePipe,
+    Icon,
+    MethodBadge,
+    MoneyPipe,
+    PageHeader,
+    Pagination,
+    RouterLink,
+    SectionTabs,
+  ],
   template: `
     <app-page-header
       icon="device-mobile"
       heading="Suivi des paiements Mobile Money"
-      subtitle="Paiements des candidats, confirmés par le prestataire et jamais à la main."
+      subtitle="Paiements en ligne confirmés par le prestataire, et dépôts directs que vous validez."
     >
+      <a class="button primary" routerLink="/depots"
+        ><app-icon name="clipboard-list" />Dépôts à vérifier</a
+      >
       <button type="button" class="button outline" [disabled]="exporting()" (click)="export()">
         <app-icon name="download" />Exporter
       </button>

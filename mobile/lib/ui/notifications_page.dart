@@ -108,7 +108,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
         _verifyEmail();
       case NotificationKind.premiumActive ||
           NotificationKind.premiumEnding ||
-          NotificationKind.premiumEnded:
+          NotificationKind.premiumEnded ||
+          NotificationKind.depositRefused:
         widget.onPremium();
       default:
         widget.onSearch(
@@ -292,6 +293,11 @@ class _NotificationTile extends StatelessWidget {
         JobKibarColors.gold,
         true,
       ),
+      NotificationKind.depositRefused => (
+        JkIcons.info,
+        context.jk.reminder,
+        true,
+      ),
       NotificationKind.verifyEmail => (JkIcons.mail, context.jk.primary, false),
     };
     return JkIcon(icon, size: 36, color: color, filled: filled);
@@ -352,6 +358,10 @@ class _NotificationTile extends StatelessWidget {
       NotificationKind.premiumEnded => (
         l10n.notifyPremiumEnded,
         l10n.notifyPremiumEndedText(until),
+      ),
+      NotificationKind.depositRefused => (
+        l10n.notifyDepositRefused,
+        l10n.notifyDepositRefusedText,
       ),
       NotificationKind.verifyEmail => (
         l10n.notifyVerify,

@@ -6,6 +6,7 @@ import bf.jobkibar.notification.domain.AlertRecipient;
 import bf.jobkibar.notification.domain.SavedSearch;
 import bf.jobkibar.notification.infrastructure.AlertRecipientRepository;
 import bf.jobkibar.notification.infrastructure.SavedSearchRepository;
+import bf.jobkibar.payment.application.DepositService;
 import bf.jobkibar.recruitment.application.FavoriteOrganizationService;
 import bf.jobkibar.recruitment.application.FavoriteService;
 import bf.jobkibar.recruitment.application.NoticeSearchCriteria;
@@ -54,18 +55,20 @@ public class NotificationService {
     private final FavoriteService favorites;
     private final FavoriteOrganizationService organizations;
     private final PremiumAccess premium;
+    private final DepositService deposits;
     private final UserDirectory users;
     private final Clock clock;
 
     NotificationService(SavedSearchRepository searches, AlertRecipientRepository recipients,
             PublicNoticeService notices, FavoriteService favorites, FavoriteOrganizationService organizations,
-            PremiumAccess premium, UserDirectory users, Clock clock) {
+            PremiumAccess premium, DepositService deposits, UserDirectory users, Clock clock) {
         this.searches = searches;
         this.recipients = recipients;
         this.notices = notices;
         this.favorites = favorites;
         this.organizations = organizations;
         this.premium = premium;
+        this.deposits = deposits;
         this.users = users;
         this.clock = clock;
     }
@@ -154,6 +157,8 @@ public class NotificationService {
 
     private void addAccount(Feed feed, UUID userId) {
         users.unverifiedCandidateSince(userId).ifPresent(since -> feed.add(Type.ADRESSE_A_VERIFIER, since, null));
+        deposits.lastRefusal(userId).filter(at -> at.isAfter(feed.oldest()))
+                .ifPresent(at -> feed.add(Type.DEPOT_REFUSE, at, null));
         premium.latest(userId).ifPresent(period -> {
             Instant now = clock.instant();
             Instant reminder = period.until().minus(Duration.ofDays(REMINDER_DAYS));

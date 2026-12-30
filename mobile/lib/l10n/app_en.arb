@@ -151,6 +151,8 @@
   "premiumUntil": "You are Premium until {date}.",
   "premiumNone": "You do not have a Premium subscription.",
   "premiumWhere": "Premium can be bought on the JobKibar website, with this same account.",
+  "premiumBuy": "Buy Premium on the website",
+  "premiumExtend": "Extend Premium on the website",
   "premiumNoAds": "No advertising",
   "premiumSearches": "30 saved searches instead of 10",
   "premiumAlerts": "Priority, personalised alerts",
@@ -367,6 +369,8 @@
   },
   "notifyPremium": "Premium subscription active",
   "notifyPremiumEnding": "Your Premium ends soon",
+  "notifyDepositRefused": "Deposit not found",
+  "notifyDepositRefusedText": "The reason is in your payment history, on the JobKibar website. You can correct your details there.",
   "notifyPremiumEnded": "Premium subscription ended",
   "notifyPremiumEndedText": "It ended on {date}.",
   "@notifyPremiumEndedText": {

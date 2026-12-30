@@ -26,9 +26,13 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     @Query("select p from Payment p where p.reference = :reference")
     Optional<Payment> lockByReference(String reference);
 
+    @Query("select p.reference from Payment p, Deposit d where d.paymentId = p.id and d.id = :depositId")
+    Optional<String> findReferenceOfDeposit(UUID depositId);
+
     long countByUserIdAndCreatedAtAfter(UUID userId, Instant since);
 
-    @Query("select p from Payment p where p.status = PaymentStatus.EN_ATTENTE "
+    /** Paiements en ligne à revérifier. Un dépôt attend une personne : aucun prestataire ne le connaît. */
+    @Query("select p from Payment p where p.status = PaymentStatus.EN_ATTENTE and p.provider <> :deposit "
             + "order by p.lastCheckedAt asc nulls first, p.createdAt")
-    List<Payment> findPending(Limit limit);
+    List<Payment> findPending(String deposit, Limit limit);
 }
