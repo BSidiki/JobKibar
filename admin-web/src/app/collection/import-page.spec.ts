@@ -33,6 +33,22 @@ describe('Import d’une liste d’offres', () => {
     await settle();
   };
 
+  const nothingFound = {
+    organization: null,
+    similarOrganizations: [],
+    newOrganization: { name: 'ALIMA', acronym: null },
+    source: null,
+    newSource: { name: 'a.test', url: 'https://a.test' },
+  };
+  /** Répond aux recherches de fiches lancées après la frappe. */
+  const match = async (found: object = nothingFound) => {
+    await new Promise((resolve) => setTimeout(resolve, 320));
+    const requests = backend.match((r) => r.url === '/api/v1/admin/collection/references');
+    requests.forEach((request) => request.flush(found));
+    await settle();
+    return requests.length;
+  };
+
   beforeEach(async () => {
     refresh.mockClear();
     TestBed.configureTestingModule({
@@ -68,13 +84,15 @@ describe('Import d’une liste d’offres', () => {
         )
         .join('\n\n') + '\n\nTitre : Sans lien\nPays : Burkina Faso',
     );
+    expect(submit().disabled).toBe(true);
+    expect(await match()).toBe(4);
     // Le texte collé n'est jamais interprété.
     expect(root().querySelector('.choice strong')?.textContent).toBe('<b>Offre 1</b>');
-    const boxes = root().querySelectorAll<HTMLInputElement>('.choice input');
+    const boxes = root().querySelectorAll<HTMLInputElement>('.offers > li > .choice input');
     expect(boxes[4].disabled).toBe(true);
     boxes[3].click();
     await settle();
-    expect(submit().textContent).toContain('Créer 3 brouillons');
+    expect(submit().textContent).toContain('Importer 3 offres');
 
     submit().click();
     const first = backend.expectOne(IMPORT);
@@ -82,6 +100,9 @@ describe('Import d’une liste d’offres', () => {
       sourceUrl: 'https://a.test/1',
       countryCode: 'BF',
       type: null,
+      organizationId: null,
+      createOrganization: true,
+      createSource: true,
     });
     first.flush({ outcome: 'CREATED', noticeId: 'n1', title: 'Offre 1' });
     await settle();
@@ -98,7 +119,7 @@ describe('Import d’une liste d’offres', () => {
     await settle();
 
     expect(root().querySelector('[role=status]')?.textContent).toContain('1 brouillon créé');
-    expect(root().querySelector('[role=status]')?.textContent).toContain('1 déjà connu.');
+    expect(root().querySelector('[role=status]')?.textContent).toContain('1 offre déjà connue.');
     expect(root().querySelector('a[href="/avis/n1/modifier"]')).not.toBeNull();
     expect(root().querySelector('a[href="/avis/n3"]')?.textContent).toContain('Connue');
     expect(root().querySelector('.offers [role=alert]')?.textContent).toContain('Titre refusé.');
@@ -110,6 +131,47 @@ describe('Import d’une liste d’offres', () => {
     retry.flush({ outcome: 'CREATED', noticeId: 'n2', title: 'Offre 2' });
     await settle();
     expect(submit().disabled).toBe(true);
+  });
+
+  it('fait choisir entre un organisme proche et un nouveau, et respecte le refus de la source', async () => {
+    await write("Titre : Offre\nOrganisme : ALIMA\nAvis d'origine : https://a.test/1");
+    await match({
+      ...nothingFound,
+      similarOrganizations: [{ id: 'o1', name: 'ALIMA Burkina', detail: null }],
+    });
+    const select = root().querySelector<HTMLSelectElement>('.references select')!;
+    expect(select.value).toBe('NONE');
+    expect(root().querySelector('.choose')).not.toBeNull();
+    select.value = 'o1';
+    select.dispatchEvent(new Event('change'));
+    root().querySelector<HTMLInputElement>('.source input')!.click();
+    await settle();
+    expect(root().querySelector('.choose')).toBeNull();
+
+    submit().click();
+    const request = backend.expectOne(IMPORT);
+    expect(request.request.body).toMatchObject({
+      organizationId: 'o1',
+      createOrganization: false,
+      createSource: false,
+    });
+    request.flush({ outcome: 'COMPLETED', noticeId: 'n1', title: 'Offre' });
+    await settle();
+    expect(root().querySelector('[role=status]')?.textContent).toContain('1 brouillon complété.');
+  });
+
+  it('bloque l’import et propose de réessayer si les fiches n’ont pas pu être cherchées', async () => {
+    await write("Titre : Offre\nOrganisme : ALIMA\nAvis d'origine : https://a.test/1");
+    await new Promise((resolve) => setTimeout(resolve, 320));
+    backend
+      .expectOne((r) => r.url === '/api/v1/admin/collection/references')
+      .flush(null, { status: 503, statusText: 'Indisponible' });
+    await settle();
+    expect(submit().disabled).toBe(true);
+    root().querySelector<HTMLButtonElement>('.alert button')!.click();
+    await settle();
+    expect(await match()).toBe(1);
+    expect(submit().disabled).toBe(false);
   });
 
   it('signale une liste illisible', async () => {

@@ -32,6 +32,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -166,6 +167,29 @@ public class NoticeAdministrationService {
     public CollectedNotice importOffer(NoticeRequest request, String organizationName, String comment, UUID actorId) {
         return deposit(request, null, organizationName, NoticeEvent.IMPORT,
                 StringUtils.hasText(comment) ? comment.strip() : null, actorId);
+    }
+
+    /** Avis déjà enregistré pour cette page, quel que soit son statut. */
+    public Optional<KnownOffer> knownOffer(String sourceUrl) {
+        return notices.findKnownOffer(sourceUrl, "").map(notice -> {
+            boolean draft = notice.getStatus() == NoticeStatus.BROUILLON;
+            return new KnownOffer(notice.getId(), notice.getTitle(),
+                    draft && notice.getOrganization() == null, draft && notice.getSource() == null);
+        });
+    }
+
+    /** Renseigne l'organisme et la source d'un brouillon, sans rien remplacer. Renvoie faux si rien n'a changé. */
+    @Transactional
+    public boolean completeReferences(UUID id, UUID organizationId, UUID sourceId, UUID actorId) {
+        RecruitmentNotice notice = find(id);
+        requireEditable(notice);
+        if (!notice.completeReferences(references.organization(organizationId, null),
+                references.source(sourceId, null))) {
+            return false;
+        }
+        notices.saveAndFlush(notice);
+        record(notice, NoticeEvent.UPDATE, notice.getStatus(), "Complété par l'import d'une liste", actorId, now());
+        return true;
     }
 
     private CollectedNotice deposit(NoticeRequest request, String reference, String organizationName,

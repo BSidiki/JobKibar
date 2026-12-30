@@ -35,4 +35,25 @@ public interface OrganizationRepository
                   function('normalize_search', o.name), function('normalize_search', o.acronym))
             """)
     List<Organization> findActiveNamed(String name);
+
+    /**
+     * Organismes actifs au nom proche, ou dont le nom contient l'autre, ou de même sigle. Les plus proches d'abord.
+     *
+     * @param acronym vide s'il n'est pas connu
+     */
+    @Query(nativeQuery = true, value = """
+            select o.* from organization o
+            cross join lateral (select normalize_search(o.name) as name, normalize_search(:name) as cited) as compared
+            cross join lateral (select greatest(similarity(compared.name, cited),
+                case when strict_word_similarity(compared.name, cited) >= 0.9
+                       or strict_word_similarity(cited, compared.name) >= 0.9
+                       or normalize_search(o.acronym) = cited
+                       or (:acronym <> '' and normalize_search(:acronym)
+                           in (compared.name, normalize_search(o.acronym)))
+                    then 0.9 else 0 end) as likeness) as measured
+            where o.active and likeness >= 0.5
+            order by likeness desc, o.name
+            limit 5
+            """)
+    List<Organization> findActiveSimilar(String name, String acronym);
 }
