@@ -95,10 +95,29 @@ describe('Signalements', () => {
   });
 
   it("traduit les filtres de l'adresse en requête", async () => {
-    await harness.navigateByUrl('/signalements?status=tous&motif=FRAUDE&page=3');
+    await harness.navigateByUrl('/signalements?status=tous&q=lieu&motif=FRAUDE&page=3');
     const request = await reply('GET', URL, page([]));
-    expect(request.params.toString()).toBe('reason=FRAUDE&page=2');
+    expect(request.params.toString()).toBe('q=lieu&reason=FRAUDE&page=2');
     expect(root().textContent).toContain('Aucun signalement ne correspond');
+  });
+
+  it('compte par statut et rejette depuis la liste, après confirmation', async () => {
+    await harness.navigateByUrl('/signalements');
+    await reply('GET', URL, page([pending]));
+    await reply('GET', `${URL}/counts`, { A_TRAITER: 2, CORRIGE: 1, SANS_SUITE: 3 });
+    const tabs = [...root().querySelectorAll('.tabs a')].map((tab) => tab.textContent?.trim());
+    expect(tabs).toEqual(['Tous (6)', 'En attente (2)', 'Traités (1)', 'Rejetés (3)']);
+    root().querySelector<HTMLElement>('button[title="Rejeter"]')!.click();
+    await settle();
+    backend.expectNone((request) => request.method === 'POST');
+    root().querySelector('textarea')!.value = ' Date exacte ';
+    await click('Rejeter');
+    const { body } = await reply('POST', `${URL}/handling`, null, 204);
+    expect(body).toEqual({ ids: ['r1'], outcome: 'SANS_SUITE', comment: 'Date exacte' });
+    await reply('GET', URL, page([]));
+    await reply('GET', `${URL}/counts`, { A_TRAITER: 1, CORRIGE: 1, SANS_SUITE: 4 });
+    expect(root().querySelector('dialog')).toBeNull();
+    expect(root().textContent).toContain('Aucun signalement en attente.');
   });
 
   it("n'affiche rien sur un avis sans signalement", async () => {
@@ -116,7 +135,7 @@ describe('Signalements', () => {
     expect([...boxes].map((box) => box.checked)).toEqual([true, true]);
     boxes[1].click();
     root().querySelector('textarea')!.value = ' Corrigé ';
-    await click('Marquer comme corrigé');
+    await click('Marquer comme traité');
     const { body } = await reply('POST', `${URL}/handling`, null, 204);
     expect(body).toEqual({ ids: ['r1'], outcome: 'CORRIGE', comment: 'Corrigé' });
     await reply('GET', URL, page([handled]));
@@ -127,7 +146,7 @@ describe('Signalements', () => {
     await harness.navigateByUrl('/avis/n1');
     await reply('GET', URL, page([pending]));
     root().querySelector('textarea')!.value = 'Ma note';
-    await click('Classer sans suite');
+    await click('Rejeter');
     const conflict = { code: 'CONFLICT', detail: 'Déjà traité.', errors: [] };
     await reply('POST', `${URL}/handling`, conflict, 409);
     expect(root().querySelector('[role=alert]')?.textContent).toContain('Déjà traité.');

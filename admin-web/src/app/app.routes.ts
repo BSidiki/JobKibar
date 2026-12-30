@@ -213,6 +213,25 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'candidats',
+        title: 'Candidats (Utilisateurs)',
+        canActivate: [canManageAccounts],
+        loadComponent: () =>
+          import('./candidates/candidate-list-page').then((m) => m.CandidateListPage),
+      },
+      {
+        path: 'roles',
+        title: 'Rôles & Permissions',
+        canActivate: [canManageAccounts],
+        loadComponent: () => import('./accounts/role-list-page').then((m) => m.RoleListPage),
+      },
+      {
+        path: 'parametres',
+        title: 'Paramètres généraux',
+        canActivate: [canManageAccounts],
+        loadComponent: () => import('./settings/settings-page').then((m) => m.SettingsPage),
+      },
+      {
         path: 'journal',
         title: 'Journal d’audit',
         canActivate: [canManageAccounts],

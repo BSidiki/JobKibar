@@ -10,7 +10,13 @@ export const REASON_LABELS: Record<ReportReason, string> = {
 };
 
 export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
-  A_TRAITER: 'À traiter',
-  CORRIGE: 'Corrigé',
-  SANS_SUITE: 'Sans suite',
+  A_TRAITER: 'En attente',
+  CORRIGE: 'Traité',
+  SANS_SUITE: 'Rejeté',
+};
+
+export const REPORT_TONES: Record<ReportStatus, string> = {
+  A_TRAITER: 'gold',
+  CORRIGE: 'green',
+  SANS_SUITE: 'red',
 };

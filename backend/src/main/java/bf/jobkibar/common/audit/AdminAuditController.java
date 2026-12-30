@@ -38,6 +38,8 @@ public class AdminAuditController {
     @Operation(summary = "Consulter le journal des actions",
             description = "Avis, signalements, référentiels, comptes et connexions des administrateurs.")
     public PageResponse<AuditLogResponse> search(
+            @Parameter(description = "Fragment de l'élément, du détail ou du nom de l'auteur")
+            @RequestParam(required = false) String q,
             @RequestParam(required = false) List<AuditSubject> type,
             @Parameter(description = "Auteur de l'action") @RequestParam(required = false) UUID actorId,
             @Parameter(description = "Premier jour inclus, en UTC") @RequestParam(required = false)
@@ -46,6 +48,6 @@ public class AdminAuditController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return PageResponse.of(service.search(type, actorId, from, to, pageable));
+        return PageResponse.of(service.search(q, type, actorId, from, to, pageable));
     }
 }

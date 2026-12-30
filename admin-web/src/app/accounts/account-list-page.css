@@ -1,14 +1,8 @@
-.filters {
-  display: grid;
-  grid-template-columns: minmax(17rem, 2fr) 1fr 1fr;
-  gap: 0.75rem 1rem;
+.roles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
-
-@media (max-width: 48rem) {
-  .filters {
-    grid-template-columns: 1fr 1fr;
-  }
-  .search {
-    grid-column: 1 / -1;
-  }
+.email {
+  overflow-wrap: anywhere;
 }

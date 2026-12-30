@@ -1,6 +1,6 @@
 <app-page-header
   icon="users-group"
-  heading="Administrateurs"
+  heading="Gestion des administrateurs"
   subtitle="Comptes d’administration et accès à la plateforme."
 >
   <button type="button" class="button primary" (click)="creating.set(true)">
@@ -8,21 +8,23 @@
   </button>
 </app-page-header>
 
-<form class="filters" role="search" (submit)="$event.preventDefault(); filter({ q: search.value })">
-  <div class="field search">
-    <label for="q">Rechercher</label>
-    <div class="search-row">
-      <input
-        #search
-        id="q"
-        type="search"
-        maxlength="100"
-        placeholder="Nom ou adresse e-mail"
-        [value]="q() ?? ''"
-      />
-      <button type="submit" class="button">Chercher</button>
-    </div>
-  </div>
+<div class="filters">
+  <form
+    class="search"
+    role="search"
+    (submit)="$event.preventDefault(); filter({ q: search.value })"
+  >
+    <app-icon name="search" />
+    <input
+      #search
+      id="q"
+      type="search"
+      maxlength="100"
+      aria-label="Rechercher un administrateur"
+      placeholder="Rechercher un administrateur…"
+      [value]="q() ?? ''"
+    />
+  </form>
   <div class="field">
     <label for="role">Rôle</label>
     <select id="role" #roleField (change)="filter({ role: roleField.value })">
@@ -33,14 +35,14 @@
     </select>
   </div>
   <div class="field">
-    <label for="etat">État</label>
+    <label for="etat">Statut</label>
     <select id="etat" #stateField (change)="filter({ etat: stateField.value })">
       <option value="">Tous</option>
       <option value="actif" [selected]="etat() === 'actif'">Actifs</option>
       <option value="desactive" [selected]="etat() === 'desactive'">Désactivés</option>
     </select>
   </div>
-</form>
+</div>
 
 @if (loadError(); as failure) {
   <div class="alert" role="alert">
@@ -59,10 +61,12 @@
       <table>
         <thead>
           <tr>
-            <th scope="col">Personne</th>
+            <th scope="col">Nom et prénoms</th>
+            <th scope="col">E-mail</th>
             <th scope="col">Rôles</th>
             <th scope="col">Dernière connexion</th>
-            <th scope="col">État</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -70,19 +74,34 @@
             <tr>
               <td class="title">
                 <a [routerLink]="['/comptes', item.id]">{{ item.fullName }}</a>
-                <span class="muted">{{ item.email }}</span>
               </td>
-              <td data-label="Rôles">{{ roleNames(item.roles) }}</td>
+              <td data-label="E-mail" class="email">{{ item.email }}</td>
+              <td data-label="Rôles">
+                <span class="roles">
+                  @for (held of item.roles; track held) {
+                    <app-role-badge [role]="held" />
+                  }
+                </span>
+              </td>
               <td data-label="Dernière connexion">
                 {{ (item.lastLoginAt | date: "d MMM y 'à' HH:mm") ?? 'Jamais' }}
               </td>
-              <td data-label="État">
+              <td data-label="Statut">
                 <app-active-badge [active]="item.active" />
                 @if (item.temporaryPasswordExpiresAt) {
                   <div class="muted">
                     Mot de passe provisoire{{ expired(item) ? ' expiré' : '' }}
                   </div>
                 }
+              </td>
+              <td class="actions">
+                <a
+                  class="icon-button"
+                  title="Voir et modifier"
+                  [routerLink]="['/comptes', item.id]"
+                  [attr.aria-label]="'Voir et modifier ' + item.fullName"
+                  ><app-icon name="eye"
+                /></a>
               </td>
             </tr>
           }

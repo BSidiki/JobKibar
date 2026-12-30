@@ -10,6 +10,7 @@ import bf.jobkibar.recruitment.application.NoticeSearchCriteria;
 import bf.jobkibar.recruitment.application.PublicNoticeService;
 import bf.jobkibar.recruitment.application.PublicNoticeSummary;
 import bf.jobkibar.recruitment.domain.NoticeType;
+import bf.jobkibar.settings.application.PlatformSettingsService;
 import bf.jobkibar.subscription.application.PremiumAccess;
 import java.time.Clock;
 import java.time.Duration;
@@ -48,12 +49,13 @@ public class AlertService {
     private final PremiumAccess premium;
     private final Mailer mailer;
     private final AlertProperties properties;
+    private final PlatformSettingsService settings;
     private final TransactionTemplate transaction;
     private final Clock clock;
 
     AlertService(SavedSearchRepository searches, AlertRecipientRepository recipients, PublicNoticeService notices,
             UserDirectory users, PremiumAccess premium, Mailer mailer, AlertProperties properties,
-            TransactionTemplate transaction, Clock clock) {
+            PlatformSettingsService settings, TransactionTemplate transaction, Clock clock) {
         this.searches = searches;
         this.recipients = recipients;
         this.notices = notices;
@@ -61,6 +63,7 @@ public class AlertService {
         this.premium = premium;
         this.mailer = mailer;
         this.properties = properties;
+        this.settings = settings;
         this.transaction = transaction;
         this.clock = clock;
         if (mailer.isConfigured() && !properties.isConfigured()) {
@@ -73,7 +76,7 @@ public class AlertService {
      * que la limite d'envoi laisse de côté passent en premier la fois suivante, sans perdre d'avis.
      */
     public int sendDue() {
-        if (!mailer.isConfigured() || !properties.isConfigured()) {
+        if (!mailer.isConfigured() || !properties.isConfigured() || !settings.current().isAlertEmailsEnabled()) {
             return 0;
         }
         Instant start = clock.instant();

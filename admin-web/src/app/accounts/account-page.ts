@@ -12,7 +12,8 @@ import { ActiveBadge } from '../shared/active-badge';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { PageHeader } from '../shared/page-header';
 import { AccountDialog } from './account-dialog';
-import { eventLabel, roleNames, temporaryPasswordExpired } from './labels';
+import { eventLabel, temporaryPasswordExpired } from './labels';
+import { RoleBadge } from './role-badge';
 import { TemporaryPasswordDialog } from './temporary-password-dialog';
 
 @Component({
@@ -23,6 +24,7 @@ import { TemporaryPasswordDialog } from './temporary-password-dialog';
     ActiveBadge,
     ConfirmDialog,
     DatePipe,
+    RoleBadge,
     RouterLink,
     TemporaryPasswordDialog,
   ],
@@ -46,7 +48,6 @@ export class AccountPage {
     return error ? toApiError(error) : null;
   });
   protected readonly own = computed(() => this.id() === this.session.user()?.id);
-  protected readonly roleNames = roleNames;
   protected readonly eventLabel = eventLabel;
   protected readonly expired = temporaryPasswordExpired;
 

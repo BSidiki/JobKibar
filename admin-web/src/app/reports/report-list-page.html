@@ -5,27 +5,42 @@
 >
 </app-page-header>
 
-<nav class="tabs" aria-label="Filtrer par état">
-  @for (tab of tabs; track tab.label) {
+<nav class="tabs" aria-label="Filtrer par statut">
+  @for (tab of tabs(); track tab.label) {
     <a
       routerLink="/signalements"
       [queryParams]="{ status: tab.value, page: null }"
       queryParamsHandling="merge"
+      [class]="tab.tone"
       [class.current]="status() === tab.value"
       [attr.aria-current]="status() === tab.value ? 'true' : null"
-      >{{ tab.label }}</a
+      >{{ tab.label }}{{ tab.count === undefined ? '' : ' (' + tab.count + ')' }}</a
     >
   }
 </nav>
 
-<div class="field reason">
-  <label for="reason">Motif</label>
-  <select id="reason" #reasonField (change)="filterReason(reasonField.value)">
-    <option value="">Tous</option>
-    @for (reason of reasons; track reason) {
-      <option [value]="reason" [selected]="reason === motif()">{{ reasonLabels[reason] }}</option>
-    }
-  </select>
+<div class="filters">
+  <form class="search" role="search" (submit)="$event.preventDefault(); filter('q', field.value)">
+    <app-icon name="search" />
+    <input
+      #field
+      id="q"
+      type="search"
+      maxlength="100"
+      aria-label="Rechercher un signalement"
+      placeholder="Rechercher un signalement (avis, message)…"
+      [value]="q() ?? ''"
+    />
+  </form>
+  <div class="field">
+    <label for="reason">Motif</label>
+    <select id="reason" #reasonField (change)="filter('motif', reasonField.value)">
+      <option value="">Tous</option>
+      @for (reason of reasons; track reason) {
+        <option [value]="reason" [selected]="reason === motif()">{{ reasonLabels[reason] }}</option>
+      }
+    </select>
+  </div>
 </div>
 
 @if (error(); as failure) {
@@ -34,18 +49,16 @@
     <div><button type="button" class="button" (click)="reports.reload()">Réessayer</button></div>
   </div>
 } @else if (shown(); as result) {
-  <p class="count muted" role="status">
-    {{ result.totalElements }} signalement{{ result.totalElements > 1 ? 's' : '' }}
-  </p>
   @if (result.content.length) {
     <div class="list" [class.loading]="reports.isLoading()" [attr.aria-busy]="reports.isLoading()">
       <table>
         <thead>
           <tr>
             <th scope="col">Avis</th>
-            <th scope="col">Problème signalé</th>
-            <th scope="col">Reçu le</th>
-            <th scope="col">État</th>
+            <th scope="col">Motif du signalement</th>
+            <th scope="col">Date</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -61,13 +74,44 @@
                   <p [textContent]="report.message"></p>
                 }
               </td>
-              <td data-label="Reçu le" class="date">{{ report.createdAt | date: 'd MMM y' }}</td>
-              <td data-label="État">
-                {{ statusLabels[report.status] }}
+              <td data-label="Date" class="date">{{ report.createdAt | date: 'd MMM y' }}</td>
+              <td data-label="Statut">
+                <span [class]="'badge tone-' + tones[report.status]">{{
+                  statusLabels[report.status]
+                }}</span>
                 @if (report.handledAt) {
                   <div class="muted">
                     {{ report.handledByName }}, le {{ report.handledAt | date: 'd MMM y' }}
                   </div>
+                }
+              </td>
+              <td class="actions">
+                <a
+                  class="icon-button"
+                  title="Examiner l’avis"
+                  [routerLink]="['/avis', report.noticeId]"
+                  [attr.aria-label]="'Examiner l’avis ' + report.noticeTitle"
+                  ><app-icon name="eye"
+                /></a>
+                @if (report.status === 'A_TRAITER') {
+                  <button
+                    type="button"
+                    class="icon-button approve"
+                    title="Marquer comme traité"
+                    [attr.aria-label]="'Marquer comme traité : ' + report.noticeTitle"
+                    (click)="open(report, 'CORRIGE')"
+                  >
+                    <app-icon name="check" />
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-button danger"
+                    title="Rejeter"
+                    [attr.aria-label]="'Rejeter le signalement : ' + report.noticeTitle"
+                    (click)="open(report, 'SANS_SUITE')"
+                  >
+                    <app-icon name="x" />
+                  </button>
                 }
               </td>
             </tr>
@@ -87,8 +131,8 @@
           queryParamsHandling="merge"
           >Revenir à la première page</a
         >
-      } @else if (!status() && !motif()) {
-        <p>Aucun signalement à traiter.</p>
+      } @else if (!status() && !motif() && !q()) {
+        <p>Aucun signalement en attente.</p>
       } @else {
         <p>Aucun signalement ne correspond à ces filtres.</p>
       }
@@ -96,4 +140,40 @@
   }
 } @else {
   <p class="muted" role="status">Chargement…</p>
+}
+
+@if (handling(); as task) {
+  <app-modal
+    [heading]="task.outcome === 'CORRIGE' ? 'Marquer comme traité ?' : 'Rejeter ce signalement ?'"
+    (closed)="handling.set(null)"
+  >
+    <p>
+      @if (task.outcome === 'CORRIGE') {
+        Corrigez d’abord l’avis « {{ task.report.noticeTitle }} » si le signalement est exact : ce
+        bouton ne le modifie pas.
+      } @else {
+        L’avis « {{ task.report.noticeTitle }} » reste inchangé.
+      }
+      Ce traitement est définitif.
+    </p>
+    <form (submit)="$event.preventDefault(); handle(comment.value)">
+      <div class="field">
+        <label for="handling-comment">Note (facultatif)</label>
+        <textarea #comment id="handling-comment" rows="2" maxlength="1000"></textarea>
+      </div>
+      @if (handlingError(); as message) {
+        <p class="alert" role="alert">{{ message }}</p>
+      }
+      <div class="buttons">
+        <button
+          type="submit"
+          [class]="'button ' + (task.outcome === 'CORRIGE' ? 'primary' : 'danger')"
+          [disabled]="pending()"
+        >
+          {{ task.outcome === 'CORRIGE' ? 'Marquer comme traité' : 'Rejeter' }}
+        </button>
+        <button type="button" class="button quiet" (click)="handling.set(null)">Annuler</button>
+      </div>
+    </form>
+  </app-modal>
 }

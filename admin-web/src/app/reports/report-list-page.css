@@ -1,5 +1,9 @@
-.reason {
-  max-width: 20rem;
+.tabs a[class*='tone-']:not(.current) {
+  color: var(--tone);
+  background: var(--tone-bg);
+}
+.approve {
+  color: #0a7a33;
 }
 .problem {
   width: 35%;

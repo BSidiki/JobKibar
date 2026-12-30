@@ -1,0 +1,174 @@
+<app-page-header
+  icon="users"
+  heading="Gestion des candidats (utilisateurs)"
+  subtitle="Liste des utilisateurs inscrits sur la plateforme."
+/>
+
+<div class="stats">
+  <app-stat-card icon="users" tone="green" label="Utilisateurs" [value]="counts()?.total" />
+  <app-stat-card icon="circle-check" tone="blue" label="Actifs" [value]="counts()?.active" />
+  <app-stat-card icon="mail" tone="gold" label="E-mail à vérifier" [value]="counts()?.unverified" />
+  <app-stat-card icon="lock" tone="red" label="Suspendus" [value]="counts()?.suspended" />
+</div>
+
+<div class="filters">
+  <form class="search" role="search" (submit)="$event.preventDefault(); filter('q', field.value)">
+    <app-icon name="search" />
+    <input
+      #field
+      id="q"
+      type="search"
+      maxlength="100"
+      aria-label="Rechercher un candidat"
+      placeholder="Rechercher (nom, e-mail, téléphone)…"
+      [value]="q() ?? ''"
+    />
+  </form>
+  <div class="field">
+    <label for="etat">Statut</label>
+    <select id="etat" #state (change)="filter('etat', state.value)">
+      <option value="">Tous</option>
+      @for (item of states; track item) {
+        <option [value]="item" [selected]="item === etat()">{{ views[item].label }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="pays">Pays (indicatif du téléphone)</label>
+    <select id="pays" #country (change)="filter('pays', country.value)">
+      <option value="">Tous</option>
+      @for (item of countries; track item[0]) {
+        <option [value]="item[0]" [selected]="item[0] === pays()">{{ item[1] }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+@if (loadError(); as failure) {
+  <div class="alert" role="alert">
+    {{ failure.message }}
+    <div><button type="button" class="button" (click)="items.reload()">Réessayer</button></div>
+  </div>
+} @else if (shown(); as result) {
+  @if (result.content.length) {
+    <div class="list" [class.loading]="items.isLoading()" [attr.aria-busy]="items.isLoading()">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Nom et prénoms</th>
+            <th scope="col">E-mail / Téléphone</th>
+            <th scope="col">Pays</th>
+            <th scope="col">Inscription</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of result.content; track item.id) {
+            <tr>
+              <td class="title">
+                @if (item.fullName) {
+                  <strong>{{ item.fullName }}</strong>
+                } @else {
+                  <span class="muted">Nom non donné</span>
+                }
+              </td>
+              <td data-label="E-mail / Téléphone">
+                {{ item.email }}
+                <div class="muted">{{ item.phone }}</div>
+              </td>
+              <td data-label="Pays" class="date">
+                @if (item.country; as code) {
+                  <app-flag [code]="code" /> {{ code }}
+                } @else {
+                  –
+                }
+              </td>
+              <td data-label="Inscription" class="date">{{ item.createdAt | date: 'd MMM y' }}</td>
+              <td data-label="Statut">
+                <span [class]="'badge tone-' + views[item.state].tone">{{
+                  views[item.state].label
+                }}</span>
+              </td>
+              <td class="actions">
+                <button
+                  type="button"
+                  class="icon-button"
+                  title="Voir"
+                  [attr.aria-label]="'Voir ' + (item.fullName ?? item.email)"
+                  (click)="viewing.set(item)"
+                >
+                  <app-icon name="eye" />
+                </button>
+                @if (item.state === 'SUSPENDU') {
+                  <button
+                    type="button"
+                    class="icon-button"
+                    title="Réactiver"
+                    [attr.aria-label]="'Réactiver ' + (item.fullName ?? item.email)"
+                    [disabled]="pending()"
+                    (click)="reactivate(item)"
+                  >
+                    <app-icon name="circle-check" />
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="icon-button danger"
+                    title="Suspendre"
+                    [attr.aria-label]="'Suspendre ' + (item.fullName ?? item.email)"
+                    (click)="suspending.set(item)"
+                  >
+                    <app-icon name="lock" />
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="result" />
+  } @else {
+    <p class="card empty">
+      @if (filtered()) {
+        Aucun candidat ne correspond à ces filtres. <a routerLink="/candidats">Tout afficher</a>
+      } @else {
+        Aucun candidat inscrit pour le moment.
+      }
+    </p>
+  }
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}
+
+@if (viewing(); as item) {
+  <app-modal [heading]="item.fullName ?? 'Nom non donné'" (closed)="viewing.set(null)">
+    <dl>
+      <dt>E-mail</dt>
+      <dd>{{ item.email }}{{ item.emailVerified ? '' : ' (à vérifier)' }}</dd>
+      <dt>Téléphone</dt>
+      <dd>{{ item.phone ?? 'Non donné' }}</dd>
+      <dt>Pays</dt>
+      <dd>{{ item.country ? countryNames[item.country] : 'Inconnu' }}</dd>
+      <dt>Inscription</dt>
+      <dd>{{ item.createdAt | date: "d MMMM y 'à' HH:mm" }}</dd>
+      <dt>Dernière connexion</dt>
+      <dd>{{ (item.lastLoginAt | date: "d MMMM y 'à' HH:mm") ?? 'Jamais' }}</dd>
+      <dt>Statut</dt>
+      <dd>{{ views[item.state].label }}</dd>
+    </dl>
+    <div class="buttons">
+      <a class="button" routerLink="/abonnements" [queryParams]="{ q: item.email, etat: 'TOUS' }"
+        >Voir ses abonnements</a
+      >
+      <button type="button" class="button quiet" (click)="viewing.set(null)">Fermer</button>
+    </div>
+  </app-modal>
+} @else if (suspending(); as item) {
+  <app-suspend-dialog
+    [candidate]="item"
+    (suspended)="onSuspended()"
+    (closed)="suspending.set(null)"
+  />
+}

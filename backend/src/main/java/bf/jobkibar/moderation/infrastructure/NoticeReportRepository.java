@@ -17,5 +17,7 @@ public interface NoticeReportRepository
     @EntityGraph(attributePaths = "notice")
     Page<NoticeReport> findAll(Specification<NoticeReport> spec, Pageable pageable);
 
+    long countByStatus(ReportStatus status);
+
     long countByNoticeIdAndStatus(UUID noticeId, ReportStatus status);
 }

@@ -1,6 +1,7 @@
 package bf.jobkibar.common.audit;
 
 import bf.jobkibar.common.api.SortRules;
+import bf.jobkibar.common.persistence.CommonSpecifications;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -27,8 +28,9 @@ public class AuditLogService {
 
     /** Un critère absent ne restreint pas le résultat. Les deux jours, en UTC, sont inclus. */
     public Page<AuditLogResponse> search(
-            List<AuditSubject> types, UUID actorId, LocalDate from, LocalDate to, Pageable pageable) {
-        Specification<AuditLogEntry> filter = Specification.unrestricted();
+            String text, List<AuditSubject> types, UUID actorId, LocalDate from, LocalDate to, Pageable pageable) {
+        Specification<AuditLogEntry> filter =
+                CommonSpecifications.containsText(text, "subjectLabel", "detail", "actorName");
         if (types != null && !types.isEmpty()) {
             filter = filter.and((root, query, cb) -> root.get("subjectType").in(types));
         }

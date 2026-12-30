@@ -39,6 +39,7 @@ Package racine : `bf.jobkibar`.
 | `payment` | Paiements, prestataires Mobile Money et simulateur |
 | `advertising` | Annonceurs, campagnes publicitaires vendues directement, sélection à afficher et comptage |
 | `reporting` | Suivi commercial : chiffres d'une période, listes des paiements et des abonnements, en lecture seule |
+| `settings` | Réglages généraux de la plateforme, lus par la publicité, les alertes et le paiement |
 
 ### Couches d'un module
 
@@ -83,6 +84,7 @@ Flyway est seul responsable du schéma ; Hibernate le vérifie au démarrage (`d
 | `V23__lowercase_plan_names` | « 3 mois » au lieu de « 3 Mois », si le nom de départ n'a pas été changé |
 | `V24__review_duplicates` | Paires d'avis déclarées différentes, et index de ressemblance des titres |
 | `V25__describe_advertisers` | `advertiser.kind`, `advertiser.country_id`, index des paiements et des chiffres par jour |
+| `V26__create_platform_settings` | `platform_settings` (une seule ligne), index des comptes par date d'inscription |
 
 - Identifiants UUID, dates en `TIMESTAMPTZ`, manipulées en UTC.
 - `organization.country_id` et `source.country_id` sont facultatifs, pour les organismes régionaux.
@@ -239,7 +241,9 @@ antérieures au journal y figurent quand leur module les avait consignées.
 - L'API ne modifie et n'efface aucune ligne. Une personne ayant accès à la base le peut : la trace indépendante est dans les
   sauvegardes.
 - Les connexions refusées n'y sont pas : elles viennent de n'importe qui. Les blocages figurent dans les journaux du serveur.
-- Aucune adresse IP n'est enregistrée. L'activité des candidats n'est pas suivie.
+- Aucune adresse IP n'est enregistrée, celle des administrateurs comprise (décision de NBS, 2026-12-29). L'activité des candidats
+  n'est pas suivie.
+- La suspension d'un candidat y figure avec l'identifiant du compte et le motif, sans son nom ni son adresse e-mail.
 
 ## Documents
 

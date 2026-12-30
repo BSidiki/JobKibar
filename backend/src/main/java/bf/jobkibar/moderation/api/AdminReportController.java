@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -47,12 +48,19 @@ public class AdminReportController {
     @GetMapping
     @Operation(summary = "Lister et filtrer les signalements des visiteurs")
     public PageResponse<ReportResponse> list(
+            @Parameter(description = "Fragment du titre de l'avis ou du message") @RequestParam(required = false) String q,
             @RequestParam(required = false) List<ReportStatus> status,
             @RequestParam(required = false) List<ReportReason> reason,
             @RequestParam(required = false) UUID noticeId,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return PageResponse.of(service.search(status, reason, noticeId, pageable));
+        return PageResponse.of(service.search(q, status, reason, noticeId, pageable));
+    }
+
+    @GetMapping("/counts")
+    @Operation(summary = "Nombre de signalements par état")
+    public Map<ReportStatus, Long> counts() {
+        return service.counts();
     }
 
     @PostMapping("/handling")

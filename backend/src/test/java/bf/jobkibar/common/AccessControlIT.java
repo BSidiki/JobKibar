@@ -37,7 +37,7 @@ class AccessControlIT extends IntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"countries", "categories", "organizations", "sources", "notices", "reports", "users", "premium/plans",
         "advertisers", "campaigns", "dashboard", "collection", "commercial", "payments",
-        "premium/subscriptions", "inconnu"})
+        "premium/subscriptions", "candidates", "settings", "inconnu"})
     void anonymousCannotReadAdministration(String resource) throws Exception {
         assertUnauthenticated(mvc.perform(get("/api/v1/admin/" + resource)));
         assertUnauthenticated(mvc.perform(json(post("/api/v1/admin/" + resource), "{}")));
@@ -62,6 +62,15 @@ class AccessControlIT extends IntegrationTest {
     void commercialAdminCannotManageReferences() throws Exception {
         String bearer = bearerFor(Roles.ADMIN_COMMERCIAL);
         for (String resource : List.of("countries", "categories", "organizations", "sources")) {
+            assertForbidden(mvc.perform(get("/api/v1/admin/" + resource).header("Authorization", bearer)));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {Roles.ADMIN_RECRUITMENT, Roles.ADMIN_COMMERCIAL})
+    void onlySuperAdminSeesCandidatesAndSettings(String role) throws Exception {
+        String bearer = bearerFor(role);
+        for (String resource : List.of("candidates", "candidates/counts", "settings")) {
             assertForbidden(mvc.perform(get("/api/v1/admin/" + resource).header("Authorization", bearer)));
         }
     }

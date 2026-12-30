@@ -1,28 +1,29 @@
 .filters {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.75rem 1rem;
+  grid-template-columns: minmax(15rem, 1.6fr) repeat(4, minmax(9rem, 1fr));
 }
-.action,
-.subject {
-  width: 35%;
+.details {
+  width: 38%;
   overflow-wrap: anywhere;
 }
-.action p {
+.details p {
   margin: 0.2rem 0 0;
+  color: var(--muted);
   white-space: pre-line;
 }
-.subject .muted {
-  display: block;
-  font-size: 0.875rem;
+.code {
+  font-size: 0.75rem;
 }
 
-@media (max-width: 48rem) {
+@media (max-width: 70rem) {
   .filters {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .action,
-  .subject {
+  .search {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 48rem) {
+  .details {
     width: auto;
   }
 }

@@ -140,6 +140,13 @@ public class AppUser extends AuditableEntity {
         return emailVerifiedAt != null;
     }
 
+    public CandidateState getCandidateState() {
+        if (!enabled) {
+            return CandidateState.SUSPENDU;
+        }
+        return isEmailVerified() ? CandidateState.ACTIF : CandidateState.NON_VERIFIE;
+    }
+
     /** Le mot de passe actuel a été remis par un administrateur : il devra être remplacé dès la connexion. */
     public void expireTemporaryPasswordAt(Instant at) {
         this.temporaryPasswordExpiresAt = at;
