@@ -8,6 +8,7 @@ mobile/lib
 ├── app.dart       Thème, langue, démarrage et bienvenue
 ├── config.dart    Contrôle de l'adresse de l'API
 ├── data/          Modèles, critères de recherche, client HTTP, état de la liste, session et favoris
+├── cv/            CV : contenu dans une langue (`cv_sheet.dart`), puis mise en page en PDF (`cv_pdf.dart`)
 ├── ui/            Onglets (`shell_page.dart`), pages et composants ; `brand/` : logo, pictogrammes, drapeaux, décors
 └── l10n/          Textes français (référence) et anglais, au format ARB
 ```
@@ -23,6 +24,8 @@ simulée (`mobile/test/fake_api.dart`).
 | Composants | `material_ui`, qui remplace `package:flutter/material.dart`, déprécié depuis Flutter 3.50 |
 | Versions | Dépendances directes fixées dans `pubspec.yaml`, les autres dans `pubspec.lock` |
 | Lecture des PDF | `pdfrx` (moteur PDFium), dans l'application : aucun lecteur n'est exigé sur le téléphone |
+| Création du CV en PDF | `pdf` ; polices Noto Sans et Noto Serif réduites aux lettres latines, dont celles des langues nationales |
+| Enregistrement d'un PDF | `flutter_file_dialog` : la personne choisit l'emplacement, sans autorisation à demander |
 | Session | `flutter_secure_storage` : chiffrée par une clé du téléphone, exclue des sauvegardes Android |
 | Identifiant Android | `bf.jobkibar.app` ; il ne pourra plus changer après la première publication sur Google Play |
 
@@ -55,6 +58,14 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
   La liste vient de l'API.
 - **Photo et CV** : gardés dans le dossier privé de l'application (`data/personal_files.dart`), séparés par compte, jamais envoyés
   au serveur ni sauvegardés par Android. Ils s'effacent avec le compte. Le CV ne sort du téléphone que par « Partager ».
+- **CV saisi dans l'application** (`data/cv.dart`, `ui/cv_page.dart`) : sept étapes, écrites sur le téléphone à chaque frappe, avec les
+  mêmes règles que la photo et le CV en PDF. Chaque texte existe en français et en anglais ; un texte non traduit reste dans l'autre
+  langue, et l'aperçu le dit. Rien n'est traduit automatiquement.
+- **Modèles de CV** : « Simple » en français est gratuit. « Moderne », « Élégant », « Bandeau » et l'anglais se regardent librement, avec
+  « Aperçu » en travers, et ne s'enregistrent ou ne se partagent qu'avec Premium, d'après la réponse du serveur. Le PDF est fait sur le
+  téléphone : cette limite n'a pas la force d'un contrôle du serveur.
+- **Ajouter un modèle** : une valeur de `CvTemplate` et une classe `_Layout`. Rendre des éléments à plat, chacun plus petit qu'une page, sinon
+  un long CV ne peut pas se couper.
 - **Thème** : clair, comme les maquettes, tant que la personne ne choisit pas « Sombre » ou « Comme le téléphone » dans les
   paramètres. Une page prend ses couleurs dans `context.jk` (`JkPalette`, une palette par thème) ; `JobKibarColors` ne sert qu'aux
   couleurs d'identité, identiques partout. Les cartes dorées et leurs textes gardent leurs couleurs claires (`LightSurface`).

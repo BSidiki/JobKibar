@@ -43,7 +43,7 @@ class AccountPage extends StatelessWidget {
   final AccountController account;
   final PersonalFiles files;
   final VoidCallback onBack;
-  final VoidCallback onPremium;
+  final Future<void> Function() onPremium;
   final VoidCallback onCandidacies;
   final VoidCallback onSearches;
   final VoidCallback onSettings;
@@ -114,9 +114,12 @@ class AccountPage extends StatelessWidget {
       icon: JkIcons.fileCv,
       title: l10n.resume,
       chevron: true,
-      onTap: () => Navigator.of(
-        context,
-      ).push<void>(MaterialPageRoute(builder: (_) => ResumePage(files: files))),
+      onTap: () => Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) =>
+              ResumePage(files: files, account: account, onPremium: onPremium),
+        ),
+      ),
     ),
     SettingLine(
       icon: JkIcons.clipboard,

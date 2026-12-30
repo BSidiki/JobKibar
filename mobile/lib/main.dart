@@ -21,6 +21,7 @@ const _welcomedKey = 'welcomed';
 /// Licences des polices et des pictogrammes fournis avec l'application.
 const _licences = {
   'Montserrat': 'assets/fonts/Montserrat-OFL.txt',
+  'Noto': 'assets/fonts/Noto-OFL.txt',
   'Poppins': 'assets/fonts/Poppins-OFL.txt',
   'Roboto': 'assets/fonts/Roboto-OFL.txt',
   'Tabler Icons': 'assets/TablerIcons-LICENSE.txt',
