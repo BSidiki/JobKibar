@@ -23,6 +23,7 @@ import 'theme.dart';
 class NoticeListPage extends StatelessWidget {
   const NoticeListPage({
     super.key,
+    required this.scroll,
     required this.api,
     required this.account,
     required this.controller,
@@ -34,6 +35,7 @@ class NoticeListPage extends StatelessWidget {
     required this.onRefresh,
   });
 
+  final ScrollController scroll;
   final ApiClient api;
   final AccountController account;
   final NoticeListController controller;
@@ -104,10 +106,11 @@ class NoticeListPage extends StatelessWidget {
           child: NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
             child: CustomScrollView(
+              controller: scroll,
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 if (!controller.query.withoutDates().isDefault)
-                  SliverToBoxAdapter(child: _buildCriteria(l10n)),
+                  SliverToBoxAdapter(child: _buildCriteria(context, l10n)),
                 ..._buildResults(l10n),
               ],
             ),
@@ -117,7 +120,7 @@ class NoticeListPage extends StatelessWidget {
     );
   }
 
-  Widget _buildCriteria(AppLocalizations l10n) {
+  Widget _buildCriteria(BuildContext context, AppLocalizations l10n) {
     final query = controller.query;
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 16, 2),
@@ -131,7 +134,7 @@ class NoticeListPage extends StatelessWidget {
               onDeleted: () => controller.search(''),
               deleteIcon: const JkIcon(JkIcons.close, size: 18),
               deleteButtonTooltipMessage: l10n.clearSearch,
-              backgroundColor: JobKibarColors.chip,
+              backgroundColor: context.jk.chip,
               side: BorderSide.none,
               shape: const StadiumBorder(),
             ),
@@ -176,7 +179,7 @@ class NoticeListPage extends StatelessWidget {
     final entries = withAds(
       notices,
       campaigns.campaigns,
-      networkOpen: campaigns.loaded ? networkAds.isOpen : null,
+      networkOpen: campaigns.networkOpen ? networkAds.isOpen : null,
     );
     return [
       if (controller.failure case final failure?)

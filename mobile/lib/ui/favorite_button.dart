@@ -24,8 +24,7 @@ class FavoriteButton extends StatelessWidget {
     account: account,
     isOn: () => account.isFavorite(noticeId),
     change: (on) => changeFavorite(context, account, noticeId, on),
-    builder: (favorite, onPressed) =>
-        _heart(AppLocalizations.of(context), favorite, onPressed),
+    builder: (favorite, onPressed) => _heart(context, favorite, onPressed),
   );
 }
 
@@ -50,7 +49,7 @@ class SaveButton extends StatelessWidget {
           JkIcons.bookmark,
           size: 30,
           filled: saved,
-          color: saved ? JobKibarColors.primary : JobKibarColors.ink,
+          color: saved ? context.jk.primary : context.jk.ink,
           strokeWidth: 1.7,
         ),
         onPressed: onPressed,
@@ -97,8 +96,7 @@ class FollowHeart extends StatelessWidget {
     account: account,
     isOn: () => account.isFollowed(organizationId),
     change: (on) => changeFollowed(context, account, organizationId, on),
-    builder: (followed, onPressed) =>
-        _heart(AppLocalizations.of(context), followed, onPressed),
+    builder: (followed, onPressed) => _heart(context, followed, onPressed),
   );
 }
 
@@ -122,11 +120,16 @@ class FollowButton extends StatelessWidget {
       change: (on) => changeFollowed(context, account, organizationId, on),
       builder: (followed, onPressed) => TextButton.icon(
         onPressed: onPressed,
+        // Aligné sur le texte de la page.
+        style: TextButton.styleFrom(
+          padding: const EdgeInsetsDirectional.only(end: 12),
+          minimumSize: const Size(48, 48),
+        ),
         icon: JkIcon(
           JkIcons.heart,
           size: 22,
           filled: followed,
-          color: followed ? JobKibarColors.red : JobKibarColors.primary,
+          color: followed ? context.jk.red : context.jk.primary,
         ),
         label: Text(followed ? l10n.followedThis : l10n.followThis),
       ),
@@ -134,15 +137,17 @@ class FollowButton extends StatelessWidget {
   }
 }
 
-Widget _heart(AppLocalizations l10n, bool on, VoidCallback onPressed) =>
+Widget _heart(BuildContext context, bool on, VoidCallback onPressed) =>
     IconButton(
-      tooltip: on ? l10n.favoriteRemove : l10n.favoriteAdd,
+      tooltip: on
+          ? AppLocalizations.of(context).favoriteRemove
+          : AppLocalizations.of(context).favoriteAdd,
       isSelected: on,
       icon: JkIcon(
         JkIcons.heart,
         size: 29,
         filled: on,
-        color: on ? JobKibarColors.red : JobKibarColors.ink,
+        color: on ? context.jk.red : context.jk.ink,
         strokeWidth: 1.7,
       ),
       onPressed: onPressed,

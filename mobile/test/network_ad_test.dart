@@ -205,6 +205,34 @@ void main() {
     expect(network.badges, isEmpty);
   });
 
+  testWidgets('le serveur peut fermer les places à la régie', (tester) async {
+    api
+      ..networkAds = false
+      ..campaigns['LISTE'] = [FakeApi.campaign('ad-1')];
+    await pumpApp(tester);
+    expect(find.text('Avis numéro 0'), findsOneWidget);
+    expect(network.badges, isEmpty);
+    await openList(tester);
+    expect(find.byType(CampaignCard), findsOneWidget);
+
+    // Sans réponse, la dernière consigne connue vaut toujours.
+    api.gate = (uri) async {
+      api.forcedStatus = uri.path.endsWith('/campaigns') ? 500 : null;
+    };
+    await pullToRefresh(tester);
+    expect(find.byType(CampaignCard), findsNothing);
+    expect(find.byType(NetworkAdCard), findsNothing);
+    expect(network.badges, isEmpty);
+
+    api
+      ..gate = null
+      ..forcedStatus = null
+      ..networkAds = true
+      ..campaigns.clear();
+    await pullToRefresh(tester);
+    expect(find.byType(NetworkAdCard), findsOneWidget);
+  });
+
   testWidgets('rien n’est demandé avant la réponse sur les campagnes', (
     tester,
   ) async {

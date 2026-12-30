@@ -247,6 +247,33 @@ class _FilterPageState extends State<FilterPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final apply = FilledButton(
+      onPressed: () => Navigator.of(context).pop(_choice),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(64, 58),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(16)),
+        ),
+      ),
+      child: Text(switch (_count) {
+        final count? => l10n.filtersApplyCount(
+          NumberFormat.decimalPattern(l10n.localeName).format(count),
+        ),
+        null => l10n.filtersApply,
+      }),
+    );
+    final reset = TextButton(
+      onPressed: _clear,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(64, 48),
+        textStyle: const TextStyle(
+          fontFamily: 'Poppins',
+          fontWeight: FontWeight.w500,
+          fontSize: 16,
+        ),
+      ),
+      child: Text(l10n.filtersReset),
+    );
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.filters),
@@ -305,39 +332,19 @@ class _FilterPageState extends State<FilterPage> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(_choice),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(64, 58),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(16)),
-                  ),
+          child: isShortScreen(context)
+              ? Row(
+                  children: [
+                    Expanded(child: reset),
+                    const SizedBox(width: 12),
+                    Expanded(child: apply),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [apply, reset],
                 ),
-                child: Text(switch (_count) {
-                  final count? => l10n.filtersApplyCount(
-                    NumberFormat.decimalPattern(l10n.localeName).format(count),
-                  ),
-                  null => l10n.filtersApply,
-                }),
-              ),
-              TextButton(
-                onPressed: _clear,
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(64, 48),
-                  textStyle: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontWeight: FontWeight.w500,
-                    fontSize: 16,
-                  ),
-                ),
-                child: Text(l10n.filtersReset),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -553,10 +560,10 @@ class _ChoiceField extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     child: Material(
-      color: JobKibarColors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(13)),
-        side: BorderSide(color: JobKibarColors.border),
+      color: context.jk.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(13)),
+        side: BorderSide(color: context.jk.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

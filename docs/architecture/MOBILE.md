@@ -55,7 +55,12 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
   La liste vient de l'API.
 - **Photo et CV** : gardés dans le dossier privé de l'application (`data/personal_files.dart`), séparés par compte, jamais envoyés
   au serveur ni sauvegardés par Android. Ils s'effacent avec le compte. Le CV ne sort du téléphone que par « Partager ».
-- **Thème** : clair seulement ; les paramètres le disent sans proposer d'autre choix.
+- **Thème** : clair, comme les maquettes, tant que la personne ne choisit pas « Sombre » ou « Comme le téléphone » dans les
+  paramètres. Une page prend ses couleurs dans `context.jk` (`JkPalette`, une palette par thème) ; `JobKibarColors` ne sert qu'aux
+  couleurs d'identité, identiques partout. Les cartes dorées et leurs textes gardent leurs couleurs claires (`LightSurface`).
+- **Retour dans l'application** : après trente minutes d'absence, les offres sont rechargées ; une liste en échec l'est toujours.
+  Toucher l'onglet déjà ouvert ramène en haut de la page.
+- **Téléphone couché** : sous 480 points de haut (`isShortScreen`), les barres du bas tiennent sur une ligne.
 - **Langue** : français au premier lancement, quelle que soit la langue du téléphone, puis le dernier choix.
 - **Informations absentes** : une donnée que la source ne communique pas n'est pas affichée. Seule l'absence de date
   limite est dite explicitement.
@@ -101,6 +106,8 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
 - **Google AdMob** (`admob.dart`, `data/network_ads.dart`) : les campagnes de JobKibar passent d'abord ; les annonces de Google prennent
   les places restantes, avec la même étiquette « Pub ». Il faut au moins deux offres. La place est réservée pendant le chargement et
   disparaît sans annonce : rien ne doit bouger sous le doigt. Annonces classées « PG » au plus, son coupé.
+- **Consigne du serveur** : `networkAds` à `false`, dans la réponse des campagnes, retire les annonces de Google. Champ absent :
+  elles restent permises. Sans réponse, la dernière consigne reçue vaut toujours.
 - **AdMob et Premium** : la régie ne démarre, ni ne reçoit de donnée, qu'une fois établi que la personne n'est pas abonnée. Si le serveur
   ne répond pas, un compte connecté ne voit aucune annonce.
 - **Consentement** : demandé par l'outil de Google (UMP) à chaque ouverture, avant toute annonce, dans les pays couverts par les messages

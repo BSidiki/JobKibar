@@ -126,12 +126,7 @@ class _Mark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 14, bottom: 4),
-    child: JkIcon(
-      icon,
-      size: 104,
-      color: JobKibarColors.primary,
-      strokeWidth: 1.7,
-    ),
+    child: JkIcon(icon, size: 104, color: context.jk.primary, strokeWidth: 1.7),
   );
 }
 

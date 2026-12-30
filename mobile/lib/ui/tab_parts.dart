@@ -20,7 +20,7 @@ class TabPill extends StatelessWidget {
     button: true,
     selected: selected,
     child: Material(
-      color: selected ? JobKibarColors.primary : JobKibarColors.chip,
+      color: selected ? JobKibarColors.primary : context.jk.chip,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -34,7 +34,7 @@ class TabPill extends StatelessWidget {
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
               fontSize: 14.5,
-              color: selected ? JobKibarColors.white : JobKibarColors.ink,
+              color: selected ? JobKibarColors.white : context.jk.ink,
             ),
           ),
         ),
@@ -53,11 +53,11 @@ class ListCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(12, 0, 12, 3),
     child: Material(
-      color: JobKibarColors.white,
+      color: context.jk.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: JobKibarColors.line, width: 1.3),
+        side: BorderSide(color: context.jk.line, width: 1.3),
       ),
       child: child,
     ),

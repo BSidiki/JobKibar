@@ -29,6 +29,9 @@ import 'sign_in_page.dart';
 import 'theme.dart';
 import 'trial_server_page.dart';
 
+/// Absence après laquelle les offres affichées ne sont plus sûres : une date limite a pu passer.
+const _staleAfter = Duration(minutes: 30);
+
 enum _Tab { home, notices, favorites, profile }
 
 /// Les quatre onglets de l'application.
@@ -43,8 +46,11 @@ class ShellPage extends StatefulWidget {
     required this.files,
     required this.countries,
     required this.onCountries,
+    required this.theme,
+    required this.onTheme,
     this.onServerChanged,
     this.adNetwork,
+    @visibleForTesting this.now = DateTime.now,
   });
 
   final ApiClient api;
@@ -58,11 +64,15 @@ class ShellPage extends StatefulWidget {
   final ValueNotifier<Set<String>> countries;
   final ValueChanged<Set<String>> onCountries;
 
+  final ValueNotifier<ThemeMode> theme;
+  final ValueChanged<ThemeMode> onTheme;
+
   /// Change l'adresse de l'API ; `null` en version de production.
   final ValueChanged<Uri>? onServerChanged;
 
   /// Régie extérieure ; `null` : seules les campagnes de JobKibar s'affichent.
   final AdNetwork? adNetwork;
+  final DateTime Function() now;
 
   @override
   State<ShellPage> createState() => _ShellPageState();
@@ -81,6 +91,10 @@ class _ShellPageState extends State<ShellPage> {
   late final _homeAds = NetworkAdSlots(widget.adNetwork, _ads);
   late final _listAds = NetworkAdSlots(widget.adNetwork, _ads);
   Set<String> _campaignCountries = const {};
+  final _homeScroll = ScrollController();
+  final _listScroll = ScrollController();
+  late final AppLifecycleListener _lifecycle;
+  DateTime? _hiddenAt;
   _Tab _tab = _Tab.home;
 
   @override
@@ -89,10 +103,17 @@ class _ShellPageState extends State<ShellPage> {
     _recent.open(_query());
     _list.addListener(_followCountries);
     _campaigns.load(_campaignCountries);
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _hiddenAt = widget.now(),
+      onShow: _return,
+    );
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _homeScroll.dispose();
+    _listScroll.dispose();
     _homeAds.dispose();
     _listAds.dispose();
     _ads.dispose();
@@ -100,6 +121,21 @@ class _ShellPageState extends State<ShellPage> {
     _list.dispose();
     _recent.dispose();
     super.dispose();
+  }
+
+  /// Au retour dans l'application, remplace des offres trop anciennes et retente ce qui avait échoué.
+  void _return() {
+    final hiddenAt = _hiddenAt;
+    final stale =
+        hiddenAt != null && widget.now().difference(hiddenAt) >= _staleAfter;
+    final shown = [_recent, if (_list.started) _list];
+    if (stale) {
+      _refresh(shown);
+    } else {
+      for (final notices in shown) {
+        if (notices.failure != null) notices.refresh();
+      }
+    }
   }
 
   /// Les publicités dépendent des pays choisis, pas des autres critères.
@@ -112,6 +148,21 @@ class _ShellPageState extends State<ShellPage> {
 
   void _select(_Tab tab) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    if (tab == _tab) {
+      final scroll = switch (tab) {
+        _Tab.home => _homeScroll,
+        _Tab.notices => _listScroll,
+        _Tab.favorites || _Tab.profile => null,
+      };
+      if (scroll != null && scroll.hasClients) {
+        scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+      return;
+    }
     if (tab == _Tab.notices && !_list.started) _list.open(_query());
     setState(() => _tab = tab);
   }
@@ -242,6 +293,8 @@ class _ShellPageState extends State<ShellPage> {
           references: _list,
           countries: widget.countries,
           onCountries: _changeCountries,
+          theme: widget.theme,
+          onTheme: widget.onTheme,
           onToggleLanguage: widget.onToggleLanguage,
           onPreferences: _openPreferences,
           serverAddress: '${widget.api.baseUrl}',
@@ -278,11 +331,11 @@ class _ShellPageState extends State<ShellPage> {
     ),
   );
 
-  Future<void> _refresh(NoticeListController notices) {
+  Future<void> _refresh(List<NoticeListController> lists) {
     _homeAds.refresh();
     _listAds.refresh();
     return Future.wait([
-      notices.refresh(),
+      for (final notices in lists) notices.refresh(),
       widget.account.loadFavorites(),
       widget.account.countNotifications(),
       // Un abonnement pris sur le site retire aussitôt les publicités.
@@ -306,6 +359,7 @@ class _ShellPageState extends State<ShellPage> {
             index: kept ? _tab.index : 2,
             children: [
               HomePage(
+                scroll: _homeScroll,
                 account: widget.account,
                 recent: _recent,
                 campaigns: _campaigns,
@@ -317,9 +371,10 @@ class _ShellPageState extends State<ShellPage> {
                 onPremium: _openPremium,
                 onSeeAll: () => _search(_query()),
                 onNotice: _openNotice,
-                onRefresh: () => _refresh(_recent),
+                onRefresh: () => _refresh([_recent]),
               ),
               NoticeListPage(
+                scroll: _listScroll,
                 api: widget.api,
                 account: widget.account,
                 controller: _list,
@@ -328,7 +383,7 @@ class _ShellPageState extends State<ShellPage> {
                 openLink: widget.openLink,
                 onNotice: _openNotice,
                 onCreateAlert: _createAlert,
-                onRefresh: () => _refresh(_list),
+                onRefresh: () => _refresh([_list]),
               ),
               // Ces onglets se rechargent à chaque ouverture et à chaque connexion.
               KeyedSubtree(
@@ -376,10 +431,10 @@ class _BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Material(
-      color: JobKibarColors.white,
+      color: context.jk.surface,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: JobKibarColors.line)),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: context.jk.line)),
         ),
         child: SafeArea(
           top: false,
@@ -391,7 +446,7 @@ class _BottomBar extends StatelessWidget {
                 (_Tab.favorites, JkIcons.heart, l10n.tabFavorites),
                 (_Tab.profile, JkIcons.user, l10n.tabProfile),
               ])
-                Expanded(child: _buildItem(tab, icon, label)),
+                Expanded(child: _buildItem(context, tab, icon, label)),
             ],
           ),
         ),
@@ -399,9 +454,14 @@ class _BottomBar extends StatelessWidget {
     );
   }
 
-  Widget _buildItem(_Tab tab, JkIconData icon, String label) {
+  Widget _buildItem(
+    BuildContext context,
+    _Tab tab,
+    JkIconData icon,
+    String label,
+  ) {
     final active = tab == selected;
-    final color = active ? JobKibarColors.primary : JobKibarColors.ink;
+    final color = active ? context.jk.primary : context.jk.ink;
     return Semantics(
       button: true,
       selected: active,
@@ -437,7 +497,7 @@ class _BottomBar extends StatelessWidget {
                 width: 38,
                 height: 2.5,
                 decoration: BoxDecoration(
-                  color: active ? JobKibarColors.primary : null,
+                  color: active ? context.jk.primary : null,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

@@ -86,11 +86,11 @@ class _PremiumPageState extends State<PremiumPage> {
             padding: const EdgeInsets.fromLTRB(12, 7, 0, 7),
             child: Row(
               children: [
-                const JkIcon(
+                JkIcon(
                   JkIcons.check,
                   filled: true,
                   size: 30,
-                  color: JobKibarColors.verified,
+                  color: context.jk.verified,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -103,7 +103,7 @@ class _PremiumPageState extends State<PremiumPage> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: JobKibarColors.selected,
+            color: context.jk.selected,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: JobKibarColors.gold, width: 1.5),
           ),
@@ -133,17 +133,17 @@ class _PremiumTitle extends StatelessWidget {
   const _PremiumTitle();
 
   @override
-  Widget build(BuildContext context) => const FittedBox(
+  Widget build(BuildContext context) => FittedBox(
     fit: BoxFit.scaleDown,
     child: Text.rich(
       TextSpan(
         children: [
-          TextSpan(text: 'Job'),
+          const TextSpan(text: 'Job'),
           TextSpan(
             text: 'Kibar',
-            style: TextStyle(color: JobKibarColors.red),
+            style: TextStyle(color: context.jk.red),
           ),
-          TextSpan(text: ' Premium'),
+          const TextSpan(text: ' Premium'),
         ],
       ),
       style: TextStyle(
@@ -151,7 +151,7 @@ class _PremiumTitle extends StatelessWidget {
         fontWeight: FontWeight.w700,
         fontSize: 29,
         letterSpacing: -.5,
-        color: JobKibarColors.primary,
+        color: context.jk.primary,
       ),
     ),
   );

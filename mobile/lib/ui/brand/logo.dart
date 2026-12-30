@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import 'vector_path.dart';
@@ -47,7 +47,10 @@ class JobKibarLogo extends StatelessWidget {
     image: true,
     child: CustomPaint(
       size: Size(width, width * _bounds.height / _bounds.width),
-      painter: _LogoPainter(_bounds, _onDark),
+      painter: _LogoPainter(
+        _bounds,
+        _onDark || Theme.of(context).brightness == Brightness.dark,
+      ),
     ),
   );
 }
@@ -70,8 +73,9 @@ class _LogoPainter extends CustomPainter {
       draw(_crescent, JobKibarColors.gold);
     }
     if (bounds != _symbol) {
-      draw(_job, JobKibarColors.primaryDark);
-      draw(_kibar, JobKibarColors.red);
+      // Sur fond sombre, les couleurs de l'icône de l'application : blanc et or.
+      draw(_job, onDark ? JobKibarColors.white : JobKibarColors.primaryDark);
+      draw(_kibar, onDark ? JobKibarColors.gold : JobKibarColors.red);
     }
   }
 

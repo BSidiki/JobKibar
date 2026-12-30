@@ -14,6 +14,7 @@ import 'data/session_store.dart';
 import 'trial_server.dart';
 
 const _languageKey = 'language';
+const _themeKey = 'theme';
 const _countriesKey = 'countries';
 const _welcomedKey = 'welcomed';
 
@@ -58,6 +59,8 @@ Future<void> main() async {
           preferences.setStringList(_countriesKey, codes.toList()),
       initialLanguage: preferences.getString(_languageKey),
       onLanguageChanged: (code) => preferences.setString(_languageKey, code),
+      initialTheme: preferences.getString(_themeKey),
+      onThemeChanged: (name) => preferences.setString(_themeKey, name),
       openLink: (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
       share: (text) => SharePlus.instance.share(ShareParams(text: text)),
       splashDuration: const Duration(milliseconds: 1800),

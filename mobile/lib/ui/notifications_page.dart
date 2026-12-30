@@ -227,7 +227,7 @@ class _NotificationTile extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: _buildIcon(),
+                child: _buildIcon(context),
               ),
               const SizedBox(width: 18),
               Expanded(
@@ -240,7 +240,7 @@ class _NotificationTile extends StatelessWidget {
                       text,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         height: 1.35,
-                        color: JobKibarColors.text,
+                        color: context.jk.text,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -260,8 +260,8 @@ class _NotificationTile extends StatelessWidget {
                     width: 11,
                     height: 11,
                     margin: const EdgeInsets.only(top: 6),
-                    decoration: const BoxDecoration(
-                      color: JobKibarColors.red,
+                    decoration: BoxDecoration(
+                      color: context.jk.red,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -275,19 +275,14 @@ class _NotificationTile extends StatelessWidget {
     );
   }
 
-  Widget _buildIcon() {
-    const purple = Color(0xFFA22BC4);
+  Widget _buildIcon(BuildContext context) {
     final (icon, color, filled) = switch (notification.kind) {
       NotificationKind.newNotice ||
-      NotificationKind.newNotices => (JkIcons.bell, purple, true),
-      NotificationKind.deadline => (
-        JkIcons.clock,
-        const Color(0xFF4B2A7B),
-        false,
-      ),
+      NotificationKind.newNotices => (JkIcons.bell, context.jk.novelty, true),
+      NotificationKind.deadline => (JkIcons.clock, context.jk.reminder, false),
       NotificationKind.corrected || NotificationKind.documentsChanged => (
         JkIcons.info,
-        const Color(0xFF1E6BF1),
+        context.jk.info,
         true,
       ),
       NotificationKind.premiumActive ||
@@ -297,11 +292,7 @@ class _NotificationTile extends StatelessWidget {
         JobKibarColors.gold,
         true,
       ),
-      NotificationKind.verifyEmail => (
-        JkIcons.mail,
-        JobKibarColors.primary,
-        false,
-      ),
+      NotificationKind.verifyEmail => (JkIcons.mail, context.jk.primary, false),
     };
     return JkIcon(icon, size: 36, color: color, filled: filled);
   }

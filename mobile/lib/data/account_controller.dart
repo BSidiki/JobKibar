@@ -297,7 +297,7 @@ class AccountController extends ChangeNotifier {
   }
 
   /// Attend de savoir si une personne est connectée : un abonné Premium ne doit voir aucune publicité, même un instant.
-  Future<List<Campaign>> campaigns(
+  Future<CampaignOffer> campaigns(
     Placement placement,
     Set<String> countries,
   ) async {

@@ -11,7 +11,7 @@ class SplashPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: JobKibarColors.white,
+    color: context.jk.surface,
     child: LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -42,7 +42,7 @@ class SplashPage extends StatelessWidget {
                         fontSize: sceneWidth * .058,
                         height: 1.5,
                         fontWeight: FontWeight.w600,
-                        color: JobKibarColors.ink,
+                        color: context.jk.ink,
                       ),
                     ),
                   ),

@@ -55,6 +55,21 @@ class Campaign {
       language == 'en' ? _textEn ?? _textFr : _textFr;
 }
 
+/// Réponse du serveur pour un emplacement.
+class CampaignOffer {
+  CampaignOffer.fromJson(Json json)
+    : campaigns = [
+        for (final item in json['campaigns'] as List)
+          Campaign.fromJson(item as Json),
+      ],
+      networkAds = json['networkAds'] as bool? ?? true;
+
+  final List<Campaign> campaigns;
+
+  /// Faux si la régie extérieure ne doit rien afficher ; absent d'un serveur plus ancien, qui ne l'interdit pas.
+  final bool networkAds;
+}
+
 /// Élément de la liste des offres.
 sealed class ListEntry {
   const ListEntry();

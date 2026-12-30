@@ -32,35 +32,202 @@ abstract final class JobKibarColors {
   static const placeholder = Color(0xFF3E4A5E);
 }
 
-/// Titres en Montserrat, boutons et menus en Poppins, texte en Roboto.
-ThemeData jobKibarTheme() {
-  const colors = ColorScheme.light(
+/// Couleurs qui changent avec le thème ; [JobKibarColors] garde celles de l'identité visuelle, les mêmes partout.
+@immutable
+class JkPalette extends ThemeExtension<JkPalette> {
+  const JkPalette._({
+    required this.surface,
+    required this.raised,
+    required this.ink,
+    required this.text,
+    required this.muted,
+    required this.line,
+    required this.border,
+    required this.chip,
+    required this.bar,
+    required this.tag,
+    required this.primary,
+    required this.primaryDark,
+    required this.primarySoft,
+    required this.typeTag,
+    required this.verified,
+    required this.red,
+    required this.redSoft,
+    required this.selected,
+    required this.notice,
+    required this.link,
+    required this.placeholder,
+    required this.info,
+    required this.reminder,
+    required this.novelty,
+  });
+
+  static const light = JkPalette._(
+    surface: JobKibarColors.white,
+    raised: JobKibarColors.white,
+    ink: JobKibarColors.ink,
+    text: JobKibarColors.text,
+    muted: JobKibarColors.muted,
+    line: JobKibarColors.line,
+    border: JobKibarColors.border,
+    chip: JobKibarColors.chip,
+    bar: Color(0xFFFAFAFA),
+    tag: Color(0xFFF0F0F0),
     primary: JobKibarColors.primary,
-    onPrimary: Colors.white,
-    primaryContainer: JobKibarColors.primarySoft,
-    onPrimaryContainer: JobKibarColors.primaryDark,
-    secondary: JobKibarColors.red,
-    onSecondary: Colors.white,
-    secondaryContainer: JobKibarColors.primarySoft,
-    onSecondaryContainer: JobKibarColors.primaryDark,
-    error: JobKibarColors.red,
-    onError: Colors.white,
-    onSurface: JobKibarColors.ink,
-    onSurfaceVariant: JobKibarColors.muted,
-    surfaceContainerHighest: JobKibarColors.chip,
-    outline: JobKibarColors.border,
-    outlineVariant: JobKibarColors.line,
+    primaryDark: JobKibarColors.primaryDark,
+    primarySoft: JobKibarColors.primarySoft,
+    typeTag: Color(0xFFD3F3DD),
+    verified: JobKibarColors.verified,
+    red: JobKibarColors.red,
+    redSoft: Color(0xFFFFE3E3),
+    selected: JobKibarColors.selected,
+    notice: JobKibarColors.adLight,
+    link: JobKibarColors.link,
+    placeholder: JobKibarColors.placeholder,
+    info: Color(0xFF1E6BF1),
+    reminder: Color(0xFF4B2A7B),
+    novelty: Color(0xFFA22BC4),
   );
+
+  static const dark = JkPalette._(
+    surface: Color(0xFF111714),
+    raised: Color(0xFF1C2420),
+    ink: Color(0xFFF1F4F2),
+    text: Color(0xFFD3DAD6),
+    muted: Color(0xFFA5AFA9),
+    line: Color(0xFF2A332E),
+    border: Color(0xFF6E7B74),
+    chip: Color(0xFF26302B),
+    bar: Color(0xFF171E1A),
+    tag: Color(0xFF26302B),
+    primary: Color(0xFF6FCF97),
+    primaryDark: Color(0xFFA9E2C0),
+    primarySoft: Color(0xFF17342A),
+    typeTag: Color(0xFF17402C),
+    verified: Color(0xFF62C98A),
+    red: Color(0xFFFF8F87),
+    redSoft: Color(0xFF47211F),
+    selected: Color(0xFF3B3213),
+    notice: Color(0xFF3B3213),
+    link: Color(0xFF8ABBFF),
+    placeholder: Color(0xFFA5AFA9),
+    info: Color(0xFF7DAEFF),
+    reminder: Color(0xFFB99AEB),
+    novelty: Color(0xFFE08BF5),
+  );
+
+  /// Fond des pages, des listes et des barres.
+  final Color surface;
+
+  /// Fond de ce qui passe au-dessus d'une page : feuille, menu, fenêtre.
+  final Color raised;
+  final Color ink;
+  final Color text;
+  final Color muted;
+  final Color line;
+  final Color border;
+  final Color chip;
+
+  /// Barre des rubriques d'une fiche.
+  final Color bar;
+  final Color tag;
+
+  /// Vert des textes et des pictogrammes. Un bouton plein garde [JobKibarColors.primary].
+  final Color primary;
+  final Color primaryDark;
+  final Color primarySoft;
+  final Color typeTag;
+  final Color verified;
+  final Color red;
+  final Color redSoft;
+  final Color selected;
+  final Color notice;
+  final Color link;
+  final Color placeholder;
+  final Color info;
+  final Color reminder;
+  final Color novelty;
+
+  @override
+  JkPalette copyWith() => this;
+
+  /// Le changement de thème est immédiat.
+  @override
+  JkPalette lerp(JkPalette? other, double t) =>
+      other == null || t < .5 ? this : other;
+}
+
+/// Téléphone à l'horizontale : la hauteur manque.
+bool isShortScreen(BuildContext context) =>
+    MediaQuery.sizeOf(context).height < 480;
+
+extension JkThemeContext on BuildContext {
+  JkPalette get jk => Theme.of(this).extension<JkPalette>() ?? JkPalette.light;
+}
+
+final _light = _build(Brightness.light);
+final _dark = _build(Brightness.dark);
+
+/// Rend le thème clair à ce qui garde un fond doré ou blanc dans les deux thèmes.
+class LightSurface extends StatelessWidget {
+  const LightSurface({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: _light,
+    child: DefaultTextStyle.merge(
+      style: const TextStyle(color: JobKibarColors.ink),
+      child: child,
+    ),
+  );
+}
+
+ThemeData jobKibarTheme([Brightness brightness = Brightness.light]) =>
+    brightness == Brightness.light ? _light : _dark;
+
+/// Titres en Montserrat, boutons et menus en Poppins, texte en Roboto.
+ThemeData _build(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final palette = dark ? JkPalette.dark : JkPalette.light;
+  final colors = (dark ? const ColorScheme.dark() : const ColorScheme.light())
+      .copyWith(
+        primary: palette.primary,
+        onPrimary: dark ? JobKibarColors.inkGreen : JobKibarColors.white,
+        primaryContainer: palette.primarySoft,
+        onPrimaryContainer: palette.primaryDark,
+        secondary: palette.red,
+        onSecondary: dark ? JobKibarColors.ink : JobKibarColors.white,
+        secondaryContainer: palette.primarySoft,
+        onSecondaryContainer: palette.primaryDark,
+        error: palette.red,
+        onError: dark ? JobKibarColors.ink : JobKibarColors.white,
+        surface: palette.surface,
+        onSurface: palette.ink,
+        onSurfaceVariant: palette.muted,
+        surfaceContainerLowest: dark ? palette.surface : null,
+        surfaceContainerLow: dark ? palette.raised : null,
+        surfaceContainer: dark ? palette.raised : null,
+        surfaceContainerHigh: dark ? palette.raised : null,
+        surfaceContainerHighest: palette.chip,
+        outline: palette.border,
+        outlineVariant: palette.line,
+      );
   TextStyle title(double size, [double height = 1.25]) => TextStyle(
     fontFamily: 'Montserrat',
     fontWeight: FontWeight.w700,
     fontSize: size,
     height: height,
     letterSpacing: -0.2,
-    color: JobKibarColors.ink,
+    color: palette.ink,
   );
-  TextStyle body(double size, [Color color = JobKibarColors.ink]) =>
-      TextStyle(fontSize: size, height: 1.45, letterSpacing: 0, color: color);
+  TextStyle body(double size, [Color? color]) => TextStyle(
+    fontSize: size,
+    height: 1.45,
+    letterSpacing: 0,
+    color: color ?? palette.ink,
+  );
   const button = TextStyle(
     fontFamily: 'Poppins',
     fontWeight: FontWeight.w600,
@@ -73,14 +240,15 @@ ThemeData jobKibarTheme() {
     fontSize: 14,
     letterSpacing: 0,
   );
-  const field = OutlineInputBorder(
-    borderRadius: BorderRadius.all(Radius.circular(12)),
-    borderSide: BorderSide(color: JobKibarColors.border),
+  final field = OutlineInputBorder(
+    borderRadius: const BorderRadius.all(Radius.circular(12)),
+    borderSide: BorderSide(color: palette.border),
   );
   return ThemeData(
+    extensions: [palette],
     colorScheme: colors,
     fontFamily: 'Roboto',
-    scaffoldBackgroundColor: Colors.white,
+    scaffoldBackgroundColor: palette.surface,
     textTheme: TextTheme(
       headlineSmall: title(23),
       titleLarge: title(18.5),
@@ -88,29 +256,28 @@ ThemeData jobKibarTheme() {
       titleSmall: title(14, 1.3),
       bodyLarge: body(16),
       bodyMedium: body(15.5),
-      bodySmall: body(13, JobKibarColors.muted),
+      bodySmall: body(13, palette.muted),
       labelLarge: menu,
     ),
-    dividerTheme: const DividerThemeData(
-      color: JobKibarColors.line,
-      thickness: 1,
-      space: 1,
-    ),
+    dividerTheme: DividerThemeData(color: palette.line, thickness: 1, space: 1),
     actionIconTheme: ActionIconThemeData(
       backButtonIconBuilder: (_) => const JkIcon(JkIcons.chevronLeft),
       closeButtonIconBuilder: (_) => const JkIcon(JkIcons.close),
     ),
-    iconTheme: const IconThemeData(color: JobKibarColors.ink),
+    iconTheme: IconThemeData(color: palette.ink),
     appBarTheme: AppBarTheme(
-      backgroundColor: Colors.white,
+      backgroundColor: palette.surface,
       surfaceTintColor: Colors.transparent,
-      foregroundColor: JobKibarColors.ink,
+      foregroundColor: palette.ink,
       scrolledUnderElevation: 0,
       centerTitle: true,
       titleTextStyle: title(20),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        // Le vert de la marque et le texte blanc servent dans les deux thèmes.
+        backgroundColor: JobKibarColors.primary,
+        foregroundColor: JobKibarColors.white,
         minimumSize: const Size(64, 54),
         shape: const StadiumBorder(),
         textStyle: button,
@@ -120,7 +287,7 @@ ThemeData jobKibarTheme() {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, 50),
         shape: const StadiumBorder(),
-        side: const BorderSide(color: JobKibarColors.primary),
+        side: BorderSide(color: palette.primary),
         textStyle: button,
       ),
     ),
@@ -130,38 +297,41 @@ ThemeData jobKibarTheme() {
     menuButtonTheme: const MenuButtonThemeData(
       style: ButtonStyle(textStyle: WidgetStatePropertyAll(menu)),
     ),
-    checkboxTheme: const CheckboxThemeData(
-      side: BorderSide(color: JobKibarColors.ink, width: 1.8),
-      shape: RoundedRectangleBorder(
+    checkboxTheme: CheckboxThemeData(
+      side: BorderSide(color: palette.ink, width: 1.8),
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(5)),
       ),
     ),
-    listTileTheme: const ListTileThemeData(iconColor: JobKibarColors.ink),
-    snackBarTheme: const SnackBarThemeData(
+    listTileTheme: ListTileThemeData(iconColor: palette.ink),
+    snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: JobKibarColors.ink,
-      contentTextStyle: TextStyle(fontSize: 14, color: Colors.white),
+      backgroundColor: dark ? palette.chip : palette.ink,
+      contentTextStyle: const TextStyle(
+        fontSize: 14,
+        color: JobKibarColors.white,
+      ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: palette.raised,
       titleTextStyle: title(18),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Colors.white,
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: palette.raised,
       surfaceTintColor: Colors.transparent,
     ),
     switchTheme: SwitchThemeData(
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? JobKibarColors.primary
-            : JobKibarColors.border,
+            : palette.border,
       ),
       thumbColor: const WidgetStatePropertyAll(Colors.white),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
-    inputDecorationTheme: const InputDecorationThemeData(
+    inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: palette.surface,
       border: field,
       enabledBorder: field,
     ),

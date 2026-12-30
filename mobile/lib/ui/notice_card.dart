@@ -67,11 +67,11 @@ class NoticeCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontSize: 14.5,
-                      color: JobKibarColors.text,
+                      color: context.jk.text,
                     ),
                   ),
                   const SizedBox(height: 9),
-                  _buildFooter(l10n),
+                  _buildFooter(context, l10n),
                 ],
               ),
             ),
@@ -82,7 +82,7 @@ class NoticeCard extends StatelessWidget {
     );
   }
 
-  Widget _buildFooter(AppLocalizations l10n) => Wrap(
+  Widget _buildFooter(BuildContext context, AppLocalizations l10n) => Wrap(
     spacing: 14,
     runSpacing: 6,
     crossAxisAlignment: WrapCrossAlignment.center,
@@ -102,7 +102,7 @@ class NoticeCard extends StatelessWidget {
       if (expired)
         Text(
           l10n.favoriteExpired,
-          style: const TextStyle(fontSize: 15, color: JobKibarColors.muted),
+          style: TextStyle(fontSize: 15, color: context.jk.muted),
         )
       else
         DeadlineMark(notice.deadline),
@@ -127,7 +127,7 @@ class DeadlineMark extends StatelessWidget {
       semanticsLabel: deadlineSentence(l10n, deadline, now),
       style: TextStyle(
         fontSize: 15,
-        color: urgent ? JobKibarColors.red : JobKibarColors.ink,
+        color: urgent ? context.jk.red : context.jk.ink,
         fontWeight: urgent ? FontWeight.w600 : null,
       ),
     );

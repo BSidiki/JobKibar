@@ -135,90 +135,92 @@ class _CampaignCardState extends State<CampaignCard> {
     const radius = BorderRadius.all(Radius.circular(14));
     final texts = _Texts(campaign: campaign, limited: height != null);
     final image = campaign.image;
-    return SizedBox(
-      height: height,
-      child: Stack(
-        fit: height == null ? StackFit.loose : StackFit.expand,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                borderRadius: radius,
-                gradient: LinearGradient(
-                  colors: [JobKibarColors.adLight, JobKibarColors.adDeep],
-                ),
-              ),
-              child: Semantics(
-                hint: url == null ? null : l10n.adMore,
-                container: true,
-                child: Material(
-                  type: MaterialType.transparency,
+    return LightSurface(
+      child: SizedBox(
+        height: height,
+        child: Stack(
+          fit: height == null ? StackFit.passthrough : StackFit.expand,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
                   borderRadius: radius,
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: url == null ? null : () => _open(url),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 16, 14, 14),
-                      child: image == null
-                          ? Padding(
-                              // Laisse sa place à l'étiquette.
-                              padding: const EdgeInsets.only(right: 52),
-                              child: texts,
-                            )
-                          : Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Expanded(flex: 5, child: texts),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  flex: 4,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(top: 16),
-                                    child: _Banner(
-                                      image: image,
-                                      content: feed.image(campaign, image),
+                  gradient: LinearGradient(
+                    colors: [JobKibarColors.adLight, JobKibarColors.adDeep],
+                  ),
+                ),
+                child: Semantics(
+                  hint: url == null ? null : l10n.adMore,
+                  container: true,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    borderRadius: radius,
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: url == null ? null : () => _open(url),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 14, 14),
+                        child: image == null
+                            ? Padding(
+                                // Laisse sa place à l'étiquette.
+                                padding: const EdgeInsets.only(right: 52),
+                                child: texts,
+                              )
+                            : Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Expanded(flex: 5, child: texts),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    flex: 4,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(top: 16),
+                                      child: _Banner(
+                                        image: image,
+                                        content: feed.image(campaign, image),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
+                                ],
+                              ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            top: 0,
-            right: 1,
-            child: ExcludeSemantics(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
-                decoration: const BoxDecoration(
-                  color: JobKibarColors.adTag,
-                  borderRadius: BorderRadius.all(Radius.circular(8)),
-                ),
-                child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.3,
-                  child: Text(
-                    l10n.adBadge,
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                      height: 1.3,
-                      color: JobKibarColors.ink,
+            Positioned(
+              top: 0,
+              right: 1,
+              child: ExcludeSemantics(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: JobKibarColors.adTag,
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                  ),
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.3,
+                    child: Text(
+                      l10n.adBadge,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        height: 1.3,
+                        color: JobKibarColors.ink,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
