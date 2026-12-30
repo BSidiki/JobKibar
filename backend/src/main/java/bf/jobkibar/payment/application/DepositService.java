@@ -84,7 +84,7 @@ public class DepositService {
     public Payment create(UUID userId, BigDecimal amount, UUID accountId) {
         DepositAccount account = accounts.requireOpen(accountId);
         Payment payment = paymentService.start(userId, amount, account.getMethod(), PROVIDER);
-        deposits.save(new Deposit(payment.getId(), account));
+        deposits.save(new Deposit(payment.getId(), account, amount));
         return payment;
     }
 
@@ -104,7 +104,7 @@ public class DepositService {
         String phone = declaration.senderPhone() == null ? "" : declaration.senderPhone().strip();
         String transactionId = declaration.transactionId() == null
                 ? "" : declaration.transactionId().replaceAll("\\s", "");
-        byte[] proof = declaration.proof() == null || declaration.proof().length == 0 ? null : declaration.proof();
+        byte[] proof = declaration.proof();
         check(phone, transactionId, proof);
 
         Payment payment = payments.lockByReference(reference).filter(found -> userId.equals(found.getUserId()))
@@ -192,7 +192,7 @@ public class DepositService {
             violations.add(new FieldViolation("transactionId", "Pattern",
                     "Identifiant attendu tel que l'opérateur l'a donné : 6 à 40 lettres et chiffres."));
         }
-        if (proof != null && (proof.length > MAX_PROOF_SIZE || !isJpeg(proof))) {
+        if (proof == null || proof.length > MAX_PROOF_SIZE || !isJpeg(proof)) {
             violations.add(new FieldViolation("proof", "NotJpeg", "Capture attendue en JPEG, de 900 Ko au plus."));
         }
         if (!violations.isEmpty()) {

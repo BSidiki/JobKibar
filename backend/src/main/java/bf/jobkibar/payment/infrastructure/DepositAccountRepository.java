@@ -9,11 +9,10 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface DepositAccountRepository extends JpaRepository<DepositAccount, UUID> {
 
-    @Query("select a from DepositAccount a join fetch a.country c order by c.nameFr, a.method, a.createdAt, a.id")
-    List<DepositAccount> findAllSorted();
+    @Query("select a from DepositAccount a join fetch a.country c order by a.createdAt, a.id")
+    List<DepositAccount> findAllOldestFirst();
 
-    @Query("select a from DepositAccount a join fetch a.country c where a.active and c.active "
-            + "order by c.nameFr, a.method")
+    @Query("select a from DepositAccount a join fetch a.country c where a.active and c.active")
     List<DepositAccount> findOpen();
 
     boolean existsByCountryIdAndMethodAndActiveTrue(UUID countryId, PaymentMethod method);

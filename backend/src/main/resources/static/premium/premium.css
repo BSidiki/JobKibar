@@ -66,11 +66,19 @@ label { display: block; margin: 1rem 0; }
 .hint { display: block; margin-top: .25rem; font-size: .875rem; color: var(--muted); }
 #country { font: inherit; padding: .625rem .75rem; background: #fff; border: 1px solid #aab4bd; border-radius: .75rem; }
 .error { margin: 1rem 0; padding: .75rem 1rem; color: #8d000c; background: #fdecee; border-radius: .75rem; }
-#deposit { border-top: 1px solid var(--line); }
-#deposit h2 { margin-top: 1.5rem; font-size: 1.125rem; }
-#deposit dl { padding: 1rem; background: #e5f1ea; border-radius: .875rem; }
-#deposit dd { font-weight: 700; font-family: Montserrat, sans-serif; }
-#sign-in input, #deposit input { display: block; width: 100%; min-height: 3.25rem; margin-top: .375rem; padding: .5rem .875rem; font: inherit; border: 1px solid #aab4bd; border-radius: .75rem; }
+#deposit, #proof { padding-top: 1.25rem; border-top: 1px solid var(--line); }
+#deposit > p:first-child { margin-top: 0; }
+#proof h2 { font-size: 1.125rem; }
+#code { margin: 0; padding: 1.125rem .75rem; font: 700 1.25rem Montserrat, sans-serif; text-align: center; overflow-wrap: anywhere; background: #fff3bf; border: 1.5px solid var(--gold); border-radius: .875rem; }
+#deposit dl { margin-top: 1.25rem; }
+#deposit dd { font: 700 1rem Montserrat, sans-serif; }
+#steps { display: grid; gap: .75rem; margin: 1.25rem 0; padding: 0; list-style: none; counter-reset: step; }
+#steps li { display: flex; align-items: center; gap: .75rem; counter-increment: step; }
+#steps li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; font: 700 .875rem Montserrat, sans-serif; color: #fff; background: var(--primary); border-radius: 50%; }
+#preview { position: relative; width: fit-content; margin: 0; }
+#preview img { display: block; max-width: 100%; max-height: 14rem; border: 1px solid var(--line); border-radius: .75rem; }
+#preview .icon { position: absolute; top: .375rem; right: .375rem; display: grid; color: #fff; background: rgb(18 22 28 / .75); border-radius: 50%; }
+#sign-in input, #proof input { display: block; width: 100%; min-height: 3.25rem; margin-top: .375rem; padding: .5rem .875rem; font: inherit; border: 1px solid #aab4bd; border-radius: .75rem; }
 
 #confirmation, #subscription { padding-top: 1rem; text-align: center; }
 #confirmation h2, #subscription h2 { font-size: 1.5rem; }
@@ -96,6 +104,6 @@ footer { margin-top: auto; padding-top: 1.5rem; text-align: center; }
 #outcome.failed { background: var(--red); }
 #outcome.pending { background: none; border: 6px solid var(--line); border-top-color: var(--primary); animation: turn 1s linear infinite; }
 #outcome.pending svg { display: none; }
-#outcome.sent { color: var(--ink); background: var(--gold); }
+#outcome.sent { color: #8a6100; background: #fff3bf; }
 @keyframes turn { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { #outcome.pending { animation-duration: 6s; } }

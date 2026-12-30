@@ -17,6 +17,7 @@ dependencies:
   flutter_secure_storage: 11.2.0
   google_mobile_ads: 9.2.0
   http: 1.7.0
+  image: 4.15.1
   image_picker: 1.2.4
   intl: 0.20.3
   material_ui: 1.14.0

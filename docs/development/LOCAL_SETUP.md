@@ -156,10 +156,10 @@ l'indiquer avant `npm.cmd start` : `$env:JOBKIBAR_SERVER_PORT = "8081"`.
 Pour essayer le dépôt direct, sans argent non plus :
 
 1. Dans l'administration, en SUPER_ADMIN, ouvrir **Abonnements & Paiements**, puis **Numéros de dépôt**, et ajouter un numéro
-   inventé.
-2. Sur la page Premium, choisir cet opérateur sans la mention « (en ligne) », puis envoyer un identifiant inventé, par exemple
-   `PP261230.1403.A12345`.
-3. Dans **Dépôts à vérifier**, valider ou refuser la demande.
+   inventé, avec un code USSD comme `*144*2*1*75000000*{montant}#`.
+2. Sur la page Premium, choisir cet opérateur sans la mention « (en ligne) », puis envoyer une référence inventée, par exemple
+   `PP261230.1403.A12345`, et une image quelconque.
+3. Dans **Paiements (en attente)**, valider ou rejeter la demande.
 
 L'application affiche ensuite l'abonnement dans **Mon compte**. Sur ce poste, les abonnés reçoivent leurs alertes dans la minute,
 comme les autres.

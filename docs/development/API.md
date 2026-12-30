@@ -306,9 +306,10 @@ En attendant un prestataire, la personne dépose l'argent sur un numéro de JobK
 1. `GET /api/v1/public/premium/deposits` : `[{"accountId", "method", "countryCode", "countryFr", "countryEn"}]`, vide si aucun
    numéro n'est ouvert.
 2. `POST /api/v1/candidate/premium/deposits` avec `planId`, `price` et `accountId`. La réponse 201 est un achat dont `deposit`
-   porte `status`, `accountNumber`, `accountHolder`, `transactionId` et `refusalReason`.
+   porte `status`, `accountNumber`, `accountHolder`, `ussdCode`, `transactionId` et `refusalReason`.
+   `ussdCode` contient déjà le montant ; `null` si l'opérateur n'a pas de code, comme Wave.
 3. `POST .../deposits/{reference}/declaration`, en `multipart/form-data` : `senderPhone`, `transactionId` et `proof`,
-   capture JPEG facultative de 900 Ko au plus.
+   capture JPEG obligatoire de 900 Ko au plus.
 
 `deposit.status` vaut `ATTENDU`, `A_VERIFIER`, `VALIDE` ou `REFUSE`. Après un refus, la même déclaration se renvoie corrigée,
 5 envois en tout. 409 si la transaction est déjà déclarée ou validée, quels que soient l'opérateur, la casse et la ponctuation.
@@ -320,8 +321,9 @@ Pour l'administration :
 - `POST .../{id}/validation` (204) ouvre Premium. `POST .../{id}/refusal` avec `{"reason": "..."}` (204) prévient la personne.
   409 si le dépôt est déjà traité.
 - `GET .../{id}/proof` : la capture, effacée dès la décision.
-- `.../deposit-accounts` reçoit `countryCode`, `method`, `number`, `holderName` et `active` : un seul numéro actif par pays et
-  opérateur. Un numéro se retire avec `"active": false` ; il ne se supprime pas.
+- `.../deposit-accounts` reçoit `countryCode`, `method`, `number`, `ussdCode`, `holderName` et `active`. `ussdCode` est
+  facultatif, 45 caractères au plus, par exemple `*144*2*1*75000000*{montant}#` ; `{montant}` devient le prix de la formule. Il y
+  a un seul numéro actif par pays et opérateur. Un numéro se retire avec `"active": false` ; il ne se supprime pas.
 
 ### Suivi commercial
 

@@ -88,7 +88,7 @@ public class CandidatePremiumController {
 
     @PostMapping(path = "/deposits/{reference}/declaration", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Déclarer un dépôt fait",
-            description = "Capture facultative, en JPEG de 900 Ko au plus. Un administrateur compare ensuite la transaction au "
+            description = "Capture en JPEG de 900 Ko au plus. Un administrateur compare ensuite la transaction au "
                     + "relevé de l'opérateur. Permet aussi de corriger une déclaration refusée.")
     public PurchaseDetails declare(@PathVariable String reference, @RequestParam String senderPhone,
             @RequestParam String transactionId, @RequestParam(required = false) MultipartFile proof,

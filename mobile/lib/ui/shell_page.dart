@@ -22,6 +22,7 @@ import 'notice_list_page.dart';
 import 'notifications_page.dart';
 import 'preferences_page.dart';
 import 'premium_page.dart';
+import 'purchase_pages.dart';
 import 'saved_search_pages.dart';
 import 'searches_page.dart';
 import 'settings_page.dart';
@@ -50,7 +51,7 @@ class ShellPage extends StatefulWidget {
     required this.onTheme,
     this.onServerChanged,
     this.adNetwork,
-    this.purchaseLink = false,
+    this.purchase = false,
     @visibleForTesting this.now = DateTime.now,
   });
 
@@ -74,8 +75,8 @@ class ShellPage extends StatefulWidget {
   /// Régie extérieure ; `null` : seules les campagnes de JobKibar s'affichent.
   final AdNetwork? adNetwork;
 
-  /// Propose d'ouvrir la page d'achat de Premium.
-  final bool purchaseLink;
+  /// Permet d'acheter Premium dans l'application.
+  final bool purchase;
   final DateTime Function() now;
 
   @override
@@ -310,12 +311,25 @@ class _ShellPageState extends State<ShellPage> {
 
   Future<void> _openPremium() async {
     if (!await _signedIn() || !mounted) return;
+    final purchase = widget.purchase
+        ? PurchaseFlow(
+            account: widget.account,
+            files: widget.files,
+            onExplore: () {
+              Navigator.of(context).popUntil((route) => route.isFirst);
+              _select(_Tab.notices);
+            },
+          )
+        : null;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: premiumRoute),
         builder: (_) => PremiumPage(
           account: widget.account,
+          api: widget.api,
           openLink: widget.openLink,
-          purchaseUrl: widget.purchaseLink ? widget.api.premiumPage : null,
+          purchase: purchase,
+          purchaseUrl: widget.purchase ? widget.api.premiumPage : null,
         ),
       ),
     );

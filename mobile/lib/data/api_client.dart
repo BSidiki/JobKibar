@@ -10,6 +10,7 @@ import 'models.dart';
 import 'notice_query.dart';
 import 'notifications.dart';
 import 'premium_status.dart';
+import 'purchase.dart';
 import 'saved_search.dart';
 
 enum ApiFailure {
@@ -357,6 +358,96 @@ class ApiClient {
     PremiumStatus.fromJson,
   );
 
+  /// Formules en vente et opérateurs à qui payer par dépôt.
+  Future<PremiumOffer> premiumOffer() async {
+    final (plans, options) = await (
+      _get(
+        ['premium', 'plans'],
+        const {
+          'size': ['$_maxPageSize'],
+          'sort': ['durationDays'],
+        },
+        (json) => PageOf.fromJson(json, PremiumPlan.fromJson).content,
+      ),
+      _call('GET', [
+        'public',
+        'premium',
+        'deposits',
+      ]).then((response) => _parseList(response, DepositOption.fromJson)),
+    ).wait;
+    return PremiumOffer(plans: plans, options: options);
+  }
+
+  /// Dernières demandes payées par dépôt, la plus récente d'abord.
+  Future<List<Purchase>> purchases(String token) async => _parse(
+    await _call('GET', ['candidate', 'premium', 'payments'], token: token),
+    (json) => [
+      for (final item in json['content'] as List)
+        if ((item as Json)['deposit'] != null) Purchase.fromJson(item),
+    ],
+  );
+
+  Future<Purchase> purchase(String token, String reference) async => _parse(
+    await _call('GET', [
+      'candidate',
+      'premium',
+      'payments',
+      reference,
+    ], token: token),
+    Purchase.fromJson,
+  );
+
+  /// Commence une demande. Le prix montré est renvoyé : le serveur refuse s'il a changé.
+  Future<Purchase> order(
+    String token,
+    PremiumPlan plan,
+    DepositOption option,
+  ) async => _parse(
+    await _call(
+      'POST',
+      ['candidate', 'premium', 'deposits'],
+      token: token,
+      body: {
+        'planId': plan.id,
+        'price': plan.price,
+        'accountId': option.accountId,
+      },
+    ),
+    Purchase.fromJson,
+  );
+
+  /// Envoie la preuve du paiement. [proof] est en JPEG.
+  Future<Purchase> declarePayment(
+    String token,
+    String reference, {
+    required String phone,
+    required String transactionId,
+    required Uint8List proof,
+  }) async {
+    final request =
+        http.MultipartRequest(
+            'POST',
+            _uri([
+              'candidate',
+              'premium',
+              'deposits',
+              reference,
+              'declaration',
+            ]),
+          )
+          ..fields['senderPhone'] = phone
+          ..fields['transactionId'] = transactionId
+          ..files.add(
+            http.MultipartFile.fromBytes(
+              'proof',
+              proof,
+              filename: 'capture.jpg',
+            ),
+          );
+    // Une capture part lentement sur un réseau faible.
+    return _parse(await _send(request, token, timeout * 4), Purchase.fromJson);
+  }
+
   Future<Candidacies> candidacies(String token) async => _parse(
     await _call('GET', ['candidate', 'applications'], token: token),
     Candidacies.fromJson,
@@ -518,6 +609,19 @@ class ApiClient {
     }
   }
 
+  static List<T> _parseList<T>(http.Response response, T Function(Json) parse) {
+    try {
+      return [
+        for (final item in jsonDecode(utf8.decode(response.bodyBytes)) as List)
+          parse(item as Json),
+      ];
+    } on FormatException {
+      throw const ApiException(ApiFailure.server);
+    } on TypeError {
+      throw const ApiException(ApiFailure.server);
+    }
+  }
+
   Future<http.Response> _call(
     String method,
     List<String> path, {
@@ -525,14 +629,22 @@ class ApiClient {
     String? token,
     Json? body,
   }) async {
-    final request = http.Request(method, _uri(path, parameters))
-      ..headers['Accept'] = 'application/json';
-    if (token != null) request.headers['Authorization'] = 'Bearer $token';
+    final request = http.Request(method, _uri(path, parameters));
     if (body != null) {
       request
         ..headers['Content-Type'] = 'application/json'
         ..body = jsonEncode(body);
     }
+    return _send(request, token, timeout);
+  }
+
+  Future<http.Response> _send(
+    http.BaseRequest request,
+    String? token,
+    Duration timeout,
+  ) async {
+    request.headers['Accept'] = 'application/json';
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
     final http.Response response;
     try {
       response = await _http

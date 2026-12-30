@@ -46,8 +46,8 @@ sont fixées dans `package.json` et `package-lock.json`.
 | `/doublons` | Paires d'avis à comparer, puis à fusionner ou à garder toutes les deux |
 | `/commercial` | Abonnés, paiements, campagnes et revenus d'une période |
 | `/abonnements`, `/paiements` | Achats des candidats, en lecture seule ; export des paiements en CSV |
-| `/depots` | Dépôts directs à comparer au relevé de l'opérateur, puis à valider ou à refuser avec un motif |
-| `/depots/numeros` | Numéros de dépôt par pays et opérateur ; modifiables par le SUPER_ADMIN seulement |
+| `/depots` | Dépôts directs à comparer au relevé de l'opérateur, puis à valider ou à rejeter avec un motif : liste à gauche, demande choisie à droite |
+| `/depots/numeros` | Numéros de dépôt et codes USSD par pays et opérateur ; modifiables par le SUPER_ADMIN seulement |
 | `/statistiques` | Rapport d'une période, par rubrique, à exporter en CSV |
 | `/campagnes/emplacements` | Les deux emplacements de l'application et leurs résultats sur 30 jours |
 | `/campagnes`, `/campagnes/annonceurs` | Campagnes publicitaires, filtrées par état, et annonceurs |

@@ -3,7 +3,7 @@ package bf.jobkibar.payment.application;
 /**
  * Ce que la personne déclare après son dépôt.
  *
- * @param proof capture facultative ; vide ou {@code null} sans capture
+ * @param proof capture JPEG de la confirmation de l'opérateur
  */
 public record DepositDeclaration(String senderPhone, String transactionId, byte[] proof) {
 

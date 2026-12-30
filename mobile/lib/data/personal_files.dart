@@ -25,6 +25,9 @@ abstract interface class DeviceFiles {
   /// `null` si la personne renonce.
   Future<Uint8List?> pickPhoto();
 
+  /// Capture d'un paiement ; `null` si la personne renonce.
+  Future<Uint8List?> pickProof();
+
   /// `null` si la personne renonce. Le contenu n'est lu que si le fichier ne dépasse pas [maxResumeSize].
   Future<PersonalFile?> pickPdf();
 
@@ -72,6 +75,14 @@ class PrivateDeviceFiles implements DeviceFiles {
     maxWidth: 512,
     maxHeight: 512,
     imageQuality: 85,
+    requestFullMetadata: false,
+  ))?.readAsBytes();
+
+  @override
+  Future<Uint8List?> pickProof() async => (await ImagePicker().pickImage(
+    source: ImageSource.gallery,
+    maxWidth: 1600,
+    maxHeight: 1600,
     requestFullMetadata: false,
   ))?.readAsBytes();
 
@@ -152,6 +163,9 @@ class PersonalFiles extends ChangeNotifier {
     _photoContent = photo;
     _notify();
   }
+
+  /// Capture à joindre à un paiement. Elle n'est pas gardée ici.
+  Future<Uint8List?> pickProof() => _device.pickProof();
 
   Future<void> removePhoto() async {
     final owner = _owner;

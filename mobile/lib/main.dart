@@ -52,7 +52,7 @@ Future<void> main() async {
               start(changed);
             },
       adNetwork: adNetwork,
-      purchaseLink: purchaseLink,
+      purchase: purchase,
       sessionStore: SecureSessionStore(),
       deviceFiles: PrivateDeviceFiles(),
       initialCountries: {...?preferences.getStringList(_countriesKey)},

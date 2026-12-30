@@ -31,27 +31,34 @@ const TEXTS = {
     terms: 'Paiement unique, sans renouvellement automatique. Un achat fait pendant un abonnement le prolonge.',
     country: 'Pays du compte Mobile Money :',
     simulated: (name) => `${name} (en ligne)`,
-    byHand: 'Vous faites le dépôt depuis votre téléphone, puis vous nous envoyez l’identifiant de la transaction. Nous le vérifions sous 24 heures et Premium s’ouvre.',
-    seeNumber: 'Voir le numéro de dépôt',
-    deposit: 'Votre dépôt',
-    depositFirst: '1. Faites le dépôt',
-    depositTo: (amount, method) => `Envoyez exactement ${amount} avec ${method}.`,
-    depositNumber: 'Numéro',
-    depositHolder: 'Au nom de',
-    copy: 'Copier le numéro',
-    copied: 'Numéro copié',
-    depositWarning: 'Avant de confirmer, vérifiez que l’opérateur affiche bien ce nom. Les frais d’envoi sont à votre charge.',
-    depositThen: '2. Envoyez l’identifiant',
-    senderPhone: 'Numéro qui a fait le dépôt',
-    transactionId: 'Identifiant de la transaction',
-    transactionHint: 'Il est dans le SMS ou le reçu de l’opérateur.',
-    proof: 'Capture du reçu (facultatif)',
-    proofHint: 'Elle est effacée dès que votre dépôt est vérifié.',
-    declare: 'Envoyer pour vérification',
-    later: 'Vous pouvez fermer cette page et revenir plus tard par « Mon abonnement », puis « Voir l’historique ». Sans identifiant, la demande est annulée après 7 jours.',
-    sendId: 'Envoyer mon identifiant',
-    correct: 'Corriger ma déclaration',
-    refusal: (reason) => `Dépôt refusé : ${reason}`,
+    byHand: 'Vous payez depuis votre téléphone, puis vous envoyez ici la preuve du paiement. Nous la vérifions sous 24 heures et Premium s’ouvre.',
+    seeNumber: 'Continuer',
+    deposit: (method) => `Paiement ${method}`,
+    withCode: (name) => `Pour payer votre abonnement Premium (${name}), lancez le code ci-dessous sur votre téléphone :`,
+    withNumber: (name, method) => `Pour payer votre abonnement Premium (${name}), envoyez ce montant exact à ce numéro avec ${method} :`,
+    copyCode: 'Copier le code',
+    copyNumber: 'Copier le numéro',
+    copied: 'Copié',
+    codeSteps: (method) => ['Lancez le code sur votre téléphone', `Suivez les instructions de ${method}`, 'Validez avec votre code secret', 'Revenez ici pour envoyer la preuve'],
+    numberSteps: (method) => [`Ouvrez l’application ${method}`, 'Envoyez le montant exact au numéro ci-dessus', 'Validez avec votre code secret', 'Revenez ici pour envoyer la preuve'],
+    holder: (name) => `Avant de valider, vérifiez que l’opérateur affiche le nom «\u00a0${name}\u00a0». Les frais d’envoi sont à votre charge.`,
+    paidIt: 'J’ai payé, envoyer la preuve',
+    later: 'Vous pouvez fermer cette page et revenir plus tard par «\u00a0Mon abonnement\u00a0», puis «\u00a0Voir l’historique\u00a0». Sans preuve de paiement, la demande est annulée après 7 jours.',
+    proofTitle: 'Confirmation du paiement',
+    paidQuestion: 'Paiement effectué ?',
+    senderPhone: (method) => `Numéro ${method} *`,
+    transactionId: 'Référence / N° de transaction *',
+    transactionHint: 'Elle est dans le SMS ou le reçu de l’opérateur.',
+    proof: 'Capture d’écran du paiement *',
+    proofHint: 'L’image est effacée de JobKibar dès que votre demande est traitée.',
+    removeProof: 'Retirer l’image',
+    declare: 'Envoyer pour validation',
+    request: 'Demande d’abonnement',
+    sendId: 'Reprendre mon paiement',
+    correct: 'Corriger ma demande',
+    followRequest: 'Suivre ma demande',
+    state: 'Statut',
+    refusal: (reason) => `Demande rejetée : ${reason}`,
     transaction: 'Transaction',
     again: 'Revenir aux formules',
     seeSubscription: 'Voir mon abonnement',
@@ -73,7 +80,7 @@ const TEXTS = {
     method: 'Opérateur',
     date: 'Date',
     period: 'Validité',
-    statuses: { A_VERIFIER: 'En vérification', REFUSE: 'À corriger', EN_ATTENTE: 'En attente', CONFIRME: 'Confirmé', ECHOUE: 'Échoué', EXPIRE: 'Abandonné' },
+    statuses: { A_VERIFIER: 'En attente de validation', REFUSE: 'Rejetée, à corriger', EN_ATTENTE: 'En attente', CONFIRME: 'Confirmé', ECHOUE: 'Échoué', EXPIRE: 'Abandonné' },
     invalidIdentifier: 'Indiquez une adresse e-mail ou un numéro de téléphone valide.',
     refused: 'Identifiant ou mot de passe incorrect.',
     expired: 'Votre session a expiré. Reconnectez-vous.',
@@ -84,12 +91,12 @@ const TEXTS = {
     usedTransaction: 'Cette déclaration est refusée : la transaction a déjà été envoyée, ou la demande est close. Vérifiez l’identifiant et votre historique.',
     invalidDeposit: 'Vérifiez l’identifiant : 6 à 40 lettres et chiffres, tels que l’opérateur les a donnés.',
     invalidPhone: 'Indiquez un numéro de téléphone valide.',
-    invalidProof: 'Cette image est illisible ou trop lourde. Choisissez-en une autre, ou envoyez sans capture.',
+    invalidProof: 'Cette image est illisible ou trop lourde. Choisissez-en une autre.',
     failure: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.',
     outcomes: {
       EN_ATTENTE: ['Paiement en attente', 'Cette page se met à jour toute seule dès la confirmation.'],
       LONG: ['Paiement toujours en attente', 'Premium s’ouvrira dès sa confirmation : ne payez pas une seconde fois.'],
-      A_VERIFIER: ['Demande envoyée', 'Nous comparons votre dépôt à notre relevé sous 24 heures. Premium s’ouvrira dès sa validation. Ne payez pas une seconde fois.'],
+      A_VERIFIER: ['En attente de validation', 'Nous vérifions votre paiement sous 24 heures. Cette page se met à jour toute seule dès la validation. Ne payez pas une seconde fois.'],
       CONFIRME: ['Félicitations !', ''],
       ECHOUE: ['Le paiement n’a pas abouti', 'Votre abonnement n’a pas changé.'],
       EXPIRE: ['Paiement abandonné', 'Il n’a jamais été confirmé.'],
@@ -122,27 +129,34 @@ const TEXTS = {
     terms: 'One-time payment, no automatic renewal. Buying during a subscription extends it.',
     country: 'Mobile Money account country:',
     simulated: (name) => `${name} (online)`,
-    byHand: 'You make the deposit from your phone, then send us the transaction ID. We check it within 24 hours and Premium opens.',
-    seeNumber: 'See the deposit number',
-    deposit: 'Your deposit',
-    depositFirst: '1. Make the deposit',
-    depositTo: (amount, method) => `Send exactly ${amount} with ${method}.`,
-    depositNumber: 'Number',
-    depositHolder: 'In the name of',
-    copy: 'Copy the number',
-    copied: 'Number copied',
-    depositWarning: 'Before you confirm, check that the operator shows this name. Sending fees are at your expense.',
-    depositThen: '2. Send the transaction ID',
-    senderPhone: 'Number that made the deposit',
-    transactionId: 'Transaction ID',
+    byHand: 'You pay from your phone, then send the proof of payment here. We check it within 24 hours and Premium opens.',
+    seeNumber: 'Continue',
+    deposit: (method) => `${method} payment`,
+    withCode: (name) => `To pay for your Premium subscription (${name}), dial the code below on your phone:`,
+    withNumber: (name, method) => `To pay for your Premium subscription (${name}), send this exact amount to this number with ${method}:`,
+    copyCode: 'Copy the code',
+    copyNumber: 'Copy the number',
+    copied: 'Copied',
+    codeSteps: (method) => ['Dial the code on your phone', `Follow the ${method} instructions`, 'Confirm with your secret code', 'Come back here to send the proof'],
+    numberSteps: (method) => [`Open the ${method} app`, 'Send the exact amount to the number above', 'Confirm with your secret code', 'Come back here to send the proof'],
+    holder: (name) => `Before you confirm, check that the operator shows the name “${name}”. Sending fees are at your expense.`,
+    paidIt: 'I have paid, send the proof',
+    later: 'You can close this page and come back later through “My subscription”, then “See history”. Without proof of payment, the request is cancelled after 7 days.',
+    proofTitle: 'Payment confirmation',
+    paidQuestion: 'Payment made?',
+    senderPhone: (method) => `${method} number *`,
+    transactionId: 'Reference / Transaction no. *',
     transactionHint: 'It is in the operator’s text message or receipt.',
-    proof: 'Screenshot of the receipt (optional)',
-    proofHint: 'It is erased as soon as your deposit has been checked.',
-    declare: 'Send for checking',
-    later: 'You can close this page and come back later through “My subscription”, then “See history”. Without a transaction ID, the request is cancelled after 7 days.',
-    sendId: 'Send my transaction ID',
-    correct: 'Correct my details',
-    refusal: (reason) => `Deposit refused: ${reason}`,
+    proof: 'Payment screenshot *',
+    proofHint: 'JobKibar erases the image as soon as your request has been handled.',
+    removeProof: 'Remove the image',
+    declare: 'Send for approval',
+    request: 'Subscription request',
+    sendId: 'Resume my payment',
+    correct: 'Correct my request',
+    followRequest: 'Follow my request',
+    state: 'Status',
+    refusal: (reason) => `Request rejected: ${reason}`,
     transaction: 'Transaction',
     again: 'Back to plans',
     seeSubscription: 'See my subscription',
@@ -164,7 +178,7 @@ const TEXTS = {
     method: 'Operator',
     date: 'Date',
     period: 'Validity',
-    statuses: { A_VERIFIER: 'Being checked', REFUSE: 'To be corrected', EN_ATTENTE: 'Pending', CONFIRME: 'Confirmed', ECHOUE: 'Failed', EXPIRE: 'Abandoned' },
+    statuses: { A_VERIFIER: 'Awaiting approval', REFUSE: 'Rejected, to be corrected', EN_ATTENTE: 'Pending', CONFIRME: 'Confirmed', ECHOUE: 'Failed', EXPIRE: 'Abandoned' },
     invalidIdentifier: 'Enter a valid e-mail address or phone number.',
     refused: 'Incorrect sign-in details or password.',
     expired: 'Your session has expired. Sign in again.',
@@ -175,12 +189,12 @@ const TEXTS = {
     usedTransaction: 'This was refused: the transaction has already been sent, or the request is closed. Check the ID and your history.',
     invalidDeposit: 'Check the ID: 6 to 40 letters and digits, as given by the operator.',
     invalidPhone: 'Enter a valid phone number.',
-    invalidProof: 'This image cannot be read or is too large. Choose another one, or send without a screenshot.',
+    invalidProof: 'This image cannot be read or is too large. Choose another one.',
     failure: 'The server is not responding. Check your connection and try again.',
     outcomes: {
       EN_ATTENTE: ['Payment pending', 'This page updates by itself once it is confirmed.'],
       LONG: ['Payment still pending', 'Premium will open once it is confirmed: do not pay a second time.'],
-      A_VERIFIER: ['Request sent', 'We compare your deposit with our statement within 24 hours. Premium opens once it is approved. Do not pay a second time.'],
+      A_VERIFIER: ['Awaiting approval', 'We check your payment within 24 hours. This page updates by itself once it is approved. Do not pay a second time.'],
       CONFIRME: ['Congratulations!', ''],
       ECHOUE: ['The payment did not go through', 'Your subscription has not changed.'],
       EXPIRE: ['Payment abandoned', 'It was never confirmed.'],
@@ -197,9 +211,11 @@ const PROOF_SIDE = 1600;
 const PROOF_BYTES = 900000;
 const POLL_DELAY = 3000;
 const POLL_COUNT = 40;
+/** Un administrateur valide à la main : inutile de demander plus souvent. */
+const REQUEST_DELAY = 20000;
 /** Titre de chaque écran. La confirmation n'en a pas : son résultat en tient lieu. */
 const TITLES = {
-  offer: 'offer', 'sign-in': 'signIn', payment: 'payment', deposit: 'deposit', confirmation: null, subscription: 'subscription', history: 'history',
+  offer: 'offer', 'sign-in': 'signIn', payment: 'payment', deposit: 'deposit', proof: 'proofTitle', confirmation: null, subscription: 'subscription', history: 'history',
 };
 /** Formule que la maquette met en avant : trois mois. */
 const POPULAR_DAYS = 90;
@@ -236,6 +252,8 @@ const boughtName = (purchase) => unbroken(language === 'en' ? purchase.planEn : 
 /** L'espace fine des milliers se voit à peine dans Montserrat : espace insécable ordinaire. */
 const money = (amount) => unbroken(`${amount.toLocaleString(language)} FCFA`);
 
+const methodName = (purchase) => METHOD_NAMES[purchase.method] ?? purchase.method;
+
 class ApiError extends Error {
   constructor(status) {
     super(`HTTP ${status}`);
@@ -266,10 +284,11 @@ function setSession(value) {
     sessionStorage.removeItem(SESSION);
     premium = null;
     receipt = null;
+    outcome = null;
     purchases = [];
     nextPage = null;
     ordered = null;
-    element('deposit').reset();
+    resetProof();
   }
 }
 
@@ -288,7 +307,7 @@ function complain(key) {
 
 function explain(error, notFound = 'changed') {
   if (error.status === 401) {
-    wanted = { payment: 'payment', subscription: 'subscription', history: 'history', deposit: 'history' }[screen] ?? null;
+    wanted = { payment: 'payment', subscription: 'subscription', history: 'history', deposit: 'history', proof: 'history', confirmation: 'history' }[screen] ?? null;
     setSession(null);
     show('sign-in');
     complain('expired');
@@ -308,7 +327,8 @@ function render() {
   element('message').className = 'error';
   element('message').textContent = message ? words[message] : '';
   element('back').hidden = !screen || screen === 'offer' || screen === 'confirmation';
-  element('title').textContent = words[TITLES[screen ?? 'offer']] ?? '';
+  const title = screen === 'confirmation' && outcome === 'A_VERIFIER' ? words.request : words[TITLES[screen ?? 'offer']] ?? '';
+  element('title').textContent = typeof title === 'function' ? title(methodName(ordered)) : title;
   element('title').hidden = !element('title').textContent;
   element('email').hidden = !session;
   element('email').textContent = session?.email ?? '';
@@ -386,13 +406,24 @@ function renderDeposit(words) {
   const { deposit } = ordered;
   element('refusal').hidden = !deposit.refusalReason;
   element('refusal').textContent = deposit.refusalReason ? words.refusal(deposit.refusalReason) : '';
-  element('deposit-to').textContent = words.depositTo(money(ordered.amount), METHOD_NAMES[ordered.method] ?? ordered.method);
+  const method = methodName(ordered);
+  const summary = `${boughtName(ordered)} – ${money(ordered.amount)}`;
+  element('deposit-to').textContent = deposit.ussdCode ? words.withCode(summary) : words.withNumber(summary, method);
+  element('code').textContent = deposit.ussdCode ?? deposit.accountNumber;
+  element('copy').textContent = deposit.ussdCode ? words.copyCode : words.copyNumber;
   element('deposit-lines').replaceChildren(
-    ...line(words.depositNumber, deposit.accountNumber),
-    ...line(words.depositHolder, deposit.accountHolder),
     ...line(words.price, money(ordered.amount)),
     ...line(words.reference, ordered.reference),
   );
+  element('steps').replaceChildren(...words[deposit.ussdCode ? 'codeSteps' : 'numberSteps'](method).map((step) => {
+    const item = document.createElement('li');
+    item.textContent = step;
+    return item;
+  }));
+  element('holder').textContent = words.holder(deposit.accountHolder);
+  element('proof-for').textContent = words.plan(summary);
+  element('sender-label').textContent = words.senderPhone(method);
+  element('remove-proof').setAttribute('aria-label', words.removeProof);
 }
 
 function renderOutcome(words) {
@@ -404,16 +435,21 @@ function renderOutcome(words) {
   const sent = outcome === 'A_VERIFIER';
   const [title, details] = words.outcomes[outcome];
   element('outcome').className = pending ? 'pending' : sent ? 'sent' : confirmed ? '' : 'failed';
-  element('outcome').querySelector('use').setAttribute('href', confirmed || sent ? '#i-check' : '#i-close');
+  element('outcome').querySelector('use').setAttribute('href', sent ? '#i-hourglass' : confirmed ? '#i-check' : '#i-close');
   element('outcome-title').textContent = title;
   element('outcome-text').textContent = receipt
     ? words[new Date(receipt.startsAt) > new Date() ? 'extended' : 'opened'](boughtName(receipt))
     : details;
-  element('receipt').hidden = !receipt;
+  element('receipt').hidden = !receipt && !sent;
   element('receipt').replaceChildren(...(receipt ? [
     ...line(words.reference, receipt.reference),
     ...line(words.price, money(receipt.amount)),
     ...line(words.period, periodOf(receipt)),
+  ] : sent ? [
+    ...line(words.reference, ordered.reference),
+    ...line(words.method, methodName(ordered)),
+    ...line(words.price, money(ordered.amount)),
+    ...line(words.state, words.statuses.A_VERIFIER),
   ] : []));
   element('done').hidden = !confirmed && !sent;
   element('again').hidden = pending || confirmed || sent;
@@ -456,7 +492,15 @@ function renderHistory(words) {
         button.type = 'button';
         button.className = 'secondary';
         button.textContent = deposit.status === 'REFUSE' ? words.correct : words.sendId;
-        button.addEventListener('click', () => openDeposit(purchase));
+        button.addEventListener('click', () => (deposit.status === 'REFUSE' ? openProof(purchase) : openDeposit(purchase)));
+        item.append(button);
+      }
+      if (deposit?.status === 'A_VERIFIER') {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'secondary';
+        button.textContent = words.followRequest;
+        button.addEventListener('click', () => followRequest(purchase));
         item.append(button);
       }
       return item;
@@ -661,28 +705,102 @@ element('country').addEventListener('change', (event) => {
 
 function openDeposit(purchase) {
   ordered = purchase;
-  const form = element('deposit');
-  form.reset();
-  form.elements.transactionId.value = purchase.deposit.transactionId ?? '';
+  resetProof();
   show('deposit');
+}
+
+function openProof(purchase) {
+  ordered = purchase;
+  resetProof();
+  element('proof').elements.transactionId.value = purchase.deposit.transactionId ?? '';
+  show('proof');
+}
+
+element('to-proof').addEventListener('click', () => show('proof'));
+
+function resetProof() {
+  element('proof').reset();
+  showPreview();
+}
+
+/**
+ * Montre la capture choisie, pour qu'une mauvaise image se voie avant l'envoi. En `data:`, car la politique de sécurité du
+ * serveur refuse les adresses `blob:`.
+ */
+function showPreview() {
+  const [file] = element('proof').elements.proof.files;
+  element('preview').hidden = true;
+  if (!file) {
+    return;
+  }
+  const reader = new FileReader();
+  reader.addEventListener('load', () => {
+    if (element('proof').elements.proof.files[0] === file) {
+      element('preview').querySelector('img').src = reader.result;
+      element('preview').hidden = false;
+    }
+  });
+  reader.readAsDataURL(file);
+}
+
+element('proof').elements.proof.addEventListener('change', showPreview);
+
+element('remove-proof').addEventListener('click', () => {
+  element('proof').elements.proof.value = '';
+  showPreview();
+});
+
+/** Montre une demande envoyée, jusqu'à la décision d'un administrateur ou au départ de la personne. */
+async function followRequest(purchase) {
+  ordered = purchase;
+  receipt = null;
+  outcome = 'A_VERIFIER';
+  show('confirmation');
+  const waiting = () => session && screen === 'confirmation' && outcome === 'A_VERIFIER' && ordered === purchase;
+  while (waiting()) {
+    await new Promise((resolve) => setTimeout(resolve, REQUEST_DELAY));
+    if (!waiting() || document.hidden) {
+      continue;
+    }
+    try {
+      const current = await call(`candidate/premium/payments/${encodeURIComponent(purchase.reference)}`, null, session.token);
+      if (!waiting()) {
+        return;
+      }
+      if (current.deposit.status === 'REFUSE') {
+        openProof(current);
+      } else if (current.status !== 'EN_ATTENTE') {
+        await loadPremium();
+        outcome = current.status;
+        receipt = outcome === 'CONFIRME' ? current : null;
+        render();
+      }
+    } catch (error) {
+      // Une coupure passe à l'essai suivant ; une session expirée demande de se reconnecter.
+      if (error.status === 401 && waiting()) {
+        explain(error);
+      }
+    }
+  }
 }
 
 element('copy').addEventListener('click', async (event) => {
   const button = event.currentTarget;
-  const number = ordered.deposit.accountNumber.replace(/\s/g, '');
+  const { ussdCode, accountNumber } = ordered.deposit;
+  const copied = ussdCode ?? accountNumber.replace(/\s/g, '');
   try {
-    await navigator.clipboard.writeText(number);
+    await navigator.clipboard.writeText(copied);
   } catch {
     // Sans HTTPS, comme pendant un essai local, le navigateur n'ouvre pas son presse-papiers moderne.
     const field = document.createElement('textarea');
-    field.value = number;
+    field.value = copied;
     document.body.append(field);
     field.select();
     document.execCommand('copy');
     field.remove();
   }
   button.textContent = text().copied;
-  setTimeout(() => (button.textContent = text().copy), 2000);
+  setTimeout(render, 2000);
 });
 
 /** Réduit la capture et la convertit en JPEG, ce qui retire aussi la position et l'appareil enregistrés dans une photo. */
@@ -705,7 +823,7 @@ async function shrink(file) {
   throw new Error('Image trop lourde');
 }
 
-element('deposit').addEventListener('submit', async (event) => {
+element('proof').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const button = form.querySelector('.primary');
@@ -720,20 +838,15 @@ element('deposit').addEventListener('submit', async (event) => {
   body.append('transactionId', transactionId.value);
   button.disabled = true;
   try {
-    if (proof.files.length) {
-      try {
-        body.append('proof', await shrink(proof.files[0]), 'capture.jpg');
-      } catch {
-        complain('invalidProof');
-        return;
-      }
+    try {
+      body.append('proof', await shrink(proof.files[0]), 'capture.jpg');
+    } catch {
+      complain('invalidProof');
+      return;
     }
-    await call(`candidate/premium/deposits/${encodeURIComponent(ordered.reference)}/declaration`, body, session.token);
-    form.reset();
-    ordered = null;
-    receipt = null;
-    outcome = 'A_VERIFIER';
-    show('confirmation');
+    const sent = await call(`candidate/premium/deposits/${encodeURIComponent(ordered.reference)}/declaration`, body, session.token);
+    resetProof();
+    followRequest(sent);
   } catch (error) {
     if (error.status === 400 || error.status === 409) {
       complain(error.status === 400 ? 'invalidDeposit' : 'usedTransaction');
@@ -802,7 +915,13 @@ element('more').addEventListener('click', async (event) => {
   }
 });
 
-element('back').addEventListener('click', () => go({ history: 'subscription', deposit: 'history' }[screen] ?? 'offer'));
+element('back').addEventListener('click', () => {
+  if (screen === 'proof' && ordered.deposit.status === 'ATTENDU') {
+    show('deposit');
+  } else {
+    go({ history: 'subscription', deposit: 'history', proof: 'history' }[screen] ?? 'offer');
+  }
+});
 
 element('sign-out').addEventListener('click', () => {
   setSession(null);
