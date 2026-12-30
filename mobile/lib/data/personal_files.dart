@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'cv.dart';
+import 'interview_guide.dart';
 import 'models.dart';
 
 typedef PersonalFile = ({String name, Uint8List content});
@@ -128,12 +129,38 @@ class PrivateDeviceFiles implements DeviceFiles {
       null;
 }
 
+/// Document joint à une candidature.
+class SentFile {
+  SentFile(this.name, Uint8List this.content)
+    : id = '${DateTime.now().microsecondsSinceEpoch}-${_count++}',
+      size = content.length;
+
+  SentFile._read(Json json)
+    : id = json['id'] as String,
+      name = json['name'] as String,
+      size = json['size'] as int,
+      content = null;
+
+  /// Nombre de documents gardés pour une candidature.
+  static const maxCount = 10;
+  static int _count = 0;
+
+  final String id;
+  final String name;
+  final int size;
+
+  /// `null` une fois écrit sur le téléphone : il se relit avec [PersonalFiles.sentFileContent].
+  final Uint8List? content;
+
+  Json _toJson() => {'id': id, 'name': name, 'size': size};
+}
+
 /// Fichier trop lourd, ou qui n'est pas un PDF.
 class ResumeRefused implements Exception {
   const ResumeRefused();
 }
 
-/// Photo, CV en PDF et CV saisi du compte ouvert, gardés sur ce téléphone seulement. Un autre compte ne les voit pas.
+/// Photo, CV en PDF, CV saisi et documents envoyés du compte ouvert, gardés sur ce téléphone seulement. Un autre compte ne les voit pas.
 class PersonalFiles extends ChangeNotifier {
   PersonalFiles(this._device);
 
@@ -214,15 +241,108 @@ class PersonalFiles extends ChangeNotifier {
   /// Lève [ResumeRefused] si le fichier ne convient pas.
   Future<void> chooseResume() async {
     final owner = _owner;
-    final file = await _device.pickPdf();
+    final file = await pickPdf();
     if (file == null || owner == null || owner != _owner) return;
-    if (file.content.length > maxResumeSize || !_isPdf(file.content)) {
-      throw const ResumeRefused();
-    }
     await _device.write(owner, _resume, file.content);
     await _device.write(owner, _resumeName, utf8.encode(file.name));
     _resumeFile = file;
     _notify();
+  }
+
+  /// PDF choisi sur le téléphone, ou `null`. Refuse un autre format et un fichier trop lourd.
+  Future<PersonalFile?> pickPdf() async {
+    final file = await _device.pickPdf();
+    if (file != null &&
+        (file.content.length > maxResumeSize || !_isPdf(file.content))) {
+      throw const ResumeRefused();
+    }
+    return file;
+  }
+
+  static String _sentIndex(String noticeId) => 'candidature-$noticeId.json';
+
+  static String _sentName(String noticeId, String id) =>
+      'candidature-$noticeId-$id.pdf';
+
+  /// Documents envoyés avec cette candidature.
+  Future<List<SentFile>> sentFiles(String noticeId) async {
+    final owner = _owner;
+    if (owner == null) return const [];
+    final index = await _device.read(owner, _sentIndex(noticeId));
+    if (index == null) return const [];
+    return [
+      for (final file in jsonDecode(utf8.decode(index)) as List)
+        SentFile._read(file as Json),
+    ];
+  }
+
+  Future<PersonalFile> readSentFile(String noticeId, SentFile file) async {
+    final owner = _owner;
+    final content =
+        file.content ??
+        (owner == null
+            ? null
+            : await _device.read(owner, _sentName(noticeId, file.id)));
+    if (content == null) throw StateError('document absent');
+    return (name: file.name, content: content);
+  }
+
+  /// Remplace les documents de cette candidature. La liste est écrite après les nouveaux et avant l'effacement des anciens :
+  /// interrompue, l'opération ne perd aucun document cité.
+  Future<void> saveSentFiles(String noticeId, List<SentFile> files) async {
+    final owner = _owner;
+    if (owner == null) return;
+    List<SentFile> before;
+    try {
+      before = await sentFiles(noticeId);
+    } on Object {
+      // Liste illisible : elle est remplacée.
+      before = const [];
+    }
+    for (final file in files) {
+      if (file.content case final content?) {
+        await _device.write(owner, _sentName(noticeId, file.id), content);
+      }
+    }
+    await _device.write(
+      owner,
+      _sentIndex(noticeId),
+      files.isEmpty
+          ? null
+          : utf8.encode(jsonEncode([for (final file in files) file._toJson()])),
+    );
+    final kept = {for (final file in files) file.id};
+    for (final file in before) {
+      if (!kept.contains(file.id)) {
+        await _device.write(owner, _sentName(noticeId, file.id), null);
+      }
+    }
+  }
+
+  /// Dernières fiches d'entretien reçues, pour les relire sans réseau.
+  Future<List<InterviewGuide>?> guides(String language) async {
+    final owner = _owner;
+    if (owner == null) return null;
+    try {
+      final content = await _device.read(owner, 'entretiens-$language.json');
+      if (content == null) return null;
+      return [
+        for (final guide in jsonDecode(utf8.decode(content)) as List)
+          InterviewGuide.fromJson(guide as Json),
+      ];
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> keepGuides(String language, Uint8List content) async {
+    final owner = _owner;
+    if (owner == null) return;
+    try {
+      await _device.write(owner, 'entretiens-$language.json', content);
+    } on Object {
+      // Mémoire pleine : les fiches se lisent encore avec le réseau.
+    }
   }
 
   Future<void> removeResume() async {

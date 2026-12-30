@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'api_client.dart';
 import 'campaign.dart';
 import 'candidacy.dart';
+import 'interview_guide.dart';
 import 'models.dart';
 import 'notice_query.dart';
 import 'notifications.dart';
@@ -359,13 +360,28 @@ class AccountController extends ChangeNotifier {
     CandidacyStatus status, {
     required DateTime? date,
     required String note,
+    required List<CandidacyReply> replies,
+    String? interviewTime,
+    String interviewPlace = '',
   }) => _authorized(
-    (token) =>
-        _api.saveCandidacy(token, noticeId, status, date: date, note: note),
+    (token) => _api.saveCandidacy(
+      token,
+      noticeId,
+      status,
+      date: date,
+      note: note,
+      replies: replies,
+      interviewTime: interviewTime,
+      interviewPlace: interviewPlace,
+    ),
   );
 
   Future<void> removeCandidacy(String noticeId) =>
       _authorized((token) => _api.removeCandidacy(token, noticeId));
+
+  Future<({List<InterviewGuide> guides, Uint8List content})> interviewGuides(
+    String language,
+  ) => _authorized((token) => _api.interviewGuides(token, language));
 
   Future<List<SavedSearch>> savedSearches() => _authorized(_api.savedSearches);
 

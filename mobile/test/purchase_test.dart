@@ -70,6 +70,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// L'état et les boutons de la page Premium sont sous la liste des avantages.
+  Future<void> scrollDown(WidgetTester tester) async {
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> tap(WidgetTester tester, String label) async {
     final target = find.text(label);
     if (target.evaluate().isEmpty) {
@@ -145,6 +151,7 @@ void main() {
     // Le retour mène à Premium, pas au formulaire déjà envoyé.
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
+    await scrollDown(tester);
     expect(find.textContaining('Premium jusqu’au'), findsOneWidget);
     expect(find.text('Prolonger mon abonnement'), findsOneWidget);
   });
@@ -195,6 +202,7 @@ void main() {
     await tap(tester, 'Envoyer pour validation');
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
+    await scrollDown(tester);
     expect(find.text('Suivre ma demande'), findsOneWidget);
     // Déjà payée : rien n'invite à payer une seconde fois.
     expect(find.text('S’abonner maintenant'), findsNothing);

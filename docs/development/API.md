@@ -27,6 +27,7 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | PUT, DELETE | `/api/v1/candidate/saved-searches/{id}` | Candidat |
 | GET | `/api/v1/candidate/applications` | Candidat |
 | PUT, DELETE | `/api/v1/candidate/applications/{noticeId}` | Candidat ; `PUT` pour un abonné Premium |
+| GET | `/api/v1/candidate/interview-guides?language=fr` | Candidat ; contenu des fiches de métier pour un abonné Premium |
 | GET | `/api/v1/candidate/premium` | Candidat |
 | POST | `/api/v1/candidate/premium/payments` | Candidat |
 | POST | `/api/v1/candidate/premium/deposits`, `/{reference}/declaration` | Candidat : dépôt direct |
@@ -216,17 +217,38 @@ vrai pendant un abonnement Premium, et `open` tant que la fiche de l'avis peut s
 
 ```json
 {"editable": true, "applications": [{"noticeId": "...", "title": "...", "organizationName": "...", "open": true,
- "status": "ENTRETIEN", "sentOn": "2026-12-20", "interviewOn": "2027-01-08", "answeredOn": null, "note": null}]}
+ "deadline": "2026-12-28", "categoryCode": "SANTE_SOCIAL", "status": "ENTRETIEN", "sentOn": "2026-12-20", "interviewOn": "2027-01-08",
+ "interviewTime": "09:30", "interviewPlace": "Siège, salle 2", "answeredOn": null, "note": null,
+ "replies": [{"kind": "CONVOCATION", "receivedOn": "2026-12-29", "message": "Apporter l'original du diplôme."}]}]}
 ```
 
+`deadline` et `categoryCode` suivent l'avis, et valent `null` s'il a été retiré.
+
 `PUT .../{noticeId}` avec `{"status": "ENVOYEE", "date": "2026-12-20", "note": null}` commence le suivi ou change son étape :
-`A_ENVOYER` (sans date), `ENVOYEE`, `ENTRETIEN`, `ACCEPTEE` ou `REFUSEE`. Réponse 204, ou :
+`A_ENVOYER` (sans date), `ENVOYEE`, `ENTRETIEN`, `ACCEPTEE` ou `REFUSEE`. Facultatifs :
+
+- `interviewTime` (`HH:mm`) et `interviewPlace` (300 caractères), pour l'étape `ENTRETIEN` ;
+- `replies`, toutes les réponses reçues (20 au plus). Absent, celles déjà notées restent. `kind` vaut `ACCUSE_RECEPTION`,
+  `DEMANDE_PIECES`, `CONVOCATION`, `ACCEPTATION`, `REFUS` ou `AUTRE` ; `message` est facultatif.
+
+Réponse 204, ou :
 
 - 403, code `PREMIUM_REQUIRED`, sans abonnement en cours ;
 - 400 si la date manque, ou si elle est future pour une autre étape que `ENTRETIEN` ;
 - 404 si l'avis n'est pas public et n'était pas encore suivi, 409 au-delà de 300 candidatures.
 
 `DELETE` répond toujours 204.
+
+### Fiches d'entretien
+
+`GET /api/v1/candidate/interview-guides?language=fr` (ou `en`) renvoie la fiche `GENERAL`, puis une fiche par catégorie d'avis :
+
+```json
+[{"code": "GENERAL", "title": "Tous les métiers", "questionCount": 8, "locked": false,
+  "sections": [{"title": "...", "items": ["..."]}], "questions": [{"question": "...", "advice": "...", "answer": "..."}]}]
+```
+
+Sans abonnement en cours, `locked` vaut `true` pour les fiches de métier : `sections` et `questions` sont vides.
 
 ### Notifications
 
@@ -238,6 +260,7 @@ porte `type`, `at`, `unseen` et, selon le type, ce qu'il faut pour écrire son t
 | `NOUVELLE_OFFRE` | Offre d'une recherche suivie ou d'un organisme suivi | `notice`, et `search` ou `organization` |
 | `NOUVELLES_OFFRES` | Trois offres ou plus le même jour | `count`, puis `search` ou `organization` |
 | `DATE_LIMITE` | Favori à trois jours de sa fin, puis le dernier jour | `notice` |
+| `CANDIDATURE_A_ENVOYER`, `ENTRETIEN_PROCHE` | Candidature suivie : trois jours avant, puis le dernier jour (Premium) | `application` |
 | `OFFRE_CORRIGEE`, `DOSSIER_MODIFIE` | Favori corrigé, ou dont les PDF ont changé | `notice` |
 | `PREMIUM_ACTIF`, `PREMIUM_BIENTOT_FINI`, `PREMIUM_FINI` | Abonnement | `premiumUntil` |
 | `DEPOT_REFUSE` | Dépôt direct refusé ; le motif se lit sur la page web Premium | |
@@ -249,7 +272,7 @@ porte `type`, `at`, `unseen` et, selon le type, ce qu'il faut pour écrire son t
 {"deadlineReminders": true, "noticeUpdates": true, "mutedTypes": ["STAGE"], "frequency": "IMMEDIATE"}
 ```
 
-- `deadlineReminders` et `noticeUpdates` : rappels et mises à jour des favoris.
+- `deadlineReminders` : rappels des favoris, des candidatures à envoyer et des entretiens. `noticeUpdates` : mises à jour des favoris.
 - `mutedTypes` : types d'avis dont les nouveautés ne sont plus annoncées, ni dans l'application ni par e-mail.
 - `frequency` : rythme des e-mails d'alerte, `IMMEDIATE`, `QUOTIDIENNE` ou `HEBDOMADAIRE`. `IMMEDIATE` suit l'abonnement :
   toutes les 4 heures au plus avec Premium, chaque jour sans.

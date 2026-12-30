@@ -104,7 +104,14 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
 - **Alertes** : par e-mail, dans la langue de l'application lors du dernier réglage. Tant que l'adresse n'est pas vérifiée,
   « Mes alertes » explique qu'elles attendent et propose de la vérifier.
 - **Candidatures** : suivi personnel réservé à Premium, depuis une offre ou le profil. JobKibar n'envoie rien et n'apprend aucune
-  réponse : la personne note elle-même chaque étape. Après l'abonnement, elle peut encore lire et effacer son suivi.
+  réponse : la personne note elle-même chaque étape, l'heure et le lieu de l'entretien, et les réponses reçues. Une convocation, une
+  acceptation ou un refus fait avancer l'étape. La liste met en premier l'échéance la plus proche. Après l'abonnement, la personne peut
+  encore lire et effacer son suivi.
+- **Dossier envoyé** : jusqu'à dix PDF par candidature (CV créé dans l'application, CV importé ou autre fichier), gardés sur le
+  téléphone seulement, avec les mêmes règles que la photo et le CV. Ils ne suivent pas la personne sur un autre téléphone.
+- **Fiches d'entretien** (`ui/interview_pages.dart`) : écrites d'avance et servies par l'API, sans IA. La fiche générale est ouverte à
+  tout compte, celles des métiers à Premium. La réponse d'exemple reste cachée tant que la question n'est pas touchée. Les fiches déjà
+  reçues se lisent hors ligne.
 - **Premium** : l'application montre l'état de l'abonnement, donné par le serveur, et dit qu'il se prend sur le site. Par défaut,
   ni prix, ni paiement, ni lien : Google Play interdit de mener à un autre moyen de paiement, et ses exceptions ne couvrent pas nos
   trois pays ([règles](https://support.google.com/googleplay/android-developer/answer/9858738), lues le 30/12/2026).

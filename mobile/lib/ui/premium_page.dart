@@ -151,7 +151,7 @@ class _PremiumPageState extends State<PremiumPage> {
           child: JkIcon(
             JkIcons.bigCrown,
             filled: true,
-            size: 84,
+            size: 68,
             color: JobKibarColors.gold,
           ),
         ),
@@ -163,16 +163,17 @@ class _PremiumPageState extends State<PremiumPage> {
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyLarge,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         for (final benefit in [
           l10n.premiumCv,
           l10n.premiumAlerts,
           l10n.premiumSearches,
           l10n.premiumCandidacies,
+          l10n.premiumInterviews,
           l10n.premiumNoAds,
         ])
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 7, 0, 7),
+            padding: const EdgeInsets.fromLTRB(12, 5, 0, 5),
             child: Row(
               children: [
                 JkIcon(

@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import bf.jobkibar.common.security.Roles;
 import bf.jobkibar.support.IntegrationTest;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,8 @@ class NotificationIT extends IntegrationTest {
 
     private static final String NOTIFICATIONS = "/api/v1/candidate/notifications";
     private static final String FAVORITES = "/api/v1/candidate/favorites/";
+    /** Sans les notifications de l'abonnement. */
+    private static final String REMINDERS = "$.notifications[?(@.type != 'PREMIUM_ACTIF')]";
 
     private String bearer;
     private String email;
@@ -101,6 +104,39 @@ class NotificationIT extends IntegrationTest {
         call(get(NOTIFICATIONS + "/settings"), bearer).andExpect(jsonPath("$.deadlineReminders").value(false));
         notifications().andExpect(jsonPath("$.notifications", hasSize(0)));
         settings("{\"deadlineReminders\": false}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Le suivi rappelle l'envoi et l'entretien ; un favori déjà envoyé n'est plus rappelé")
+    void remindsApplications() throws Exception {
+        makePremium(email);
+        String toSend = insertNotice("À envoyer", "PUBLIE", "current_date + 2");
+        String sent = insertNotice("Déjà envoyée", "PUBLIE", "current_date + 2");
+        String interview = insertNotice("Entretien", "PUBLIE", "null");
+        keep(toSend, sent);
+        track(toSend, "{\"status\": \"A_ENVOYER\"}");
+        track(sent, "{\"status\": \"ENVOYEE\", \"date\": \"" + LocalDate.now() + "\"}");
+        track(interview, "{\"status\": \"ENTRETIEN\", \"date\": \"" + LocalDate.now()
+                + "\", \"interviewTime\": \"14:00\"}");
+        // L'avis peut fermer avant l'entretien.
+        jdbc.update("update recruitment_notice set status = 'EXPIRE' where id = ?", UUID.fromString(interview));
+        notifications().andExpect(jsonPath(REMINDERS + ".type", contains("ENTRETIEN_PROCHE", "CANDIDATURE_A_ENVOYER")))
+                .andExpect(jsonPath(REMINDERS + ".application.title", contains("Entretien", "À envoyer")))
+                .andExpect(jsonPath(REMINDERS + ".application.interviewTime", contains("14:00")))
+                .andExpect(jsonPath(REMINDERS + ".application.deadline",
+                        contains(LocalDate.now().plusDays(2).toString())));
+
+        track(interview, "{\"status\": \"ENTRETIEN\", \"date\": \"" + LocalDate.now().minusDays(1) + "\"}");
+        notifications().andExpect(jsonPath(REMINDERS + ".type", contains("CANDIDATURE_A_ENVOYER")));
+
+        // Sans abonnement, le favori non envoyé retrouve son rappel ordinaire.
+        jdbc.update("delete from premium_subscription where user_id = (select id from app_user where email = ?)", email);
+        notifications().andExpect(jsonPath(REMINDERS + ".type", contains("DATE_LIMITE")))
+                .andExpect(jsonPath(REMINDERS + ".notice.id", contains(toSend)));
+    }
+
+    private void track(String notice, String body) throws Exception {
+        call(json(put("/api/v1/candidate/applications/" + notice), body), bearer).andExpect(status().isNoContent());
     }
 
     @Test

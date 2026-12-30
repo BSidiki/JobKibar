@@ -1,6 +1,7 @@
 package bf.jobkibar.candidacy.application;
 
 import bf.jobkibar.candidacy.domain.Candidacy;
+import bf.jobkibar.candidacy.domain.CandidacyReply;
 import bf.jobkibar.candidacy.domain.CandidacyStatus;
 import bf.jobkibar.candidacy.infrastructure.CandidacyRepository;
 import bf.jobkibar.common.exception.ApiException;
@@ -8,11 +9,13 @@ import bf.jobkibar.common.exception.ErrorCode;
 import bf.jobkibar.common.exception.FieldViolation;
 import bf.jobkibar.recruitment.application.PublicNoticeDetail;
 import bf.jobkibar.recruitment.application.PublicNoticeService;
+import bf.jobkibar.recruitment.application.TrackedNotice;
 import bf.jobkibar.subscription.application.PremiumAccess;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,9 +52,9 @@ public class CandidacyService {
     /** De la plus récemment modifiée à la plus ancienne. */
     public Candidacies list(UUID userId) {
         List<Candidacy> found = candidacies.findByUserIdOrderByUpdatedAtDescIdAsc(userId);
-        Set<UUID> open = notices.visibleAmong(found.stream().map(Candidacy::getNoticeId).toList());
+        Map<UUID, TrackedNotice> tracked = notices.tracked(found.stream().map(Candidacy::getNoticeId).toList());
         return new Candidacies(premium.isPremium(userId), found.stream()
-                .map(candidacy -> CandidacyResponse.of(candidacy, open.contains(candidacy.getNoticeId())))
+                .map(candidacy -> CandidacyResponse.of(candidacy, tracked.get(candidacy.getNoticeId())))
                 .toList());
     }
 
@@ -61,11 +64,20 @@ public class CandidacyService {
         if (!premium.isPremium(userId)) {
             throw new ApiException(ErrorCode.PREMIUM_REQUIRED);
         }
-        validateDate(request);
+        validateDates(request);
         Candidacy candidacy = candidacies.findByUserIdAndNoticeId(userId, noticeId)
                 .orElseGet(() -> start(userId, noticeId));
         candidacy.moveTo(request.status(), request.date());
-        candidacy.setNote(StringUtils.hasText(request.note()) ? request.note().strip() : null);
+        if (request.status() == CandidacyStatus.ENTRETIEN) {
+            candidacy.setInterviewDetails(request.interviewTime(), strip(request.interviewPlace()));
+        }
+        candidacy.setNote(strip(request.note()));
+        if (request.replies() != null) {
+            candidacy.setReplies(request.replies().stream()
+                    .map(reply -> new CandidacyReply(reply.kind(), reply.receivedOn(), strip(reply.message())))
+                    .sorted(Comparator.comparing(CandidacyReply::receivedOn))
+                    .toList());
+        }
         candidacies.save(candidacy);
     }
 
@@ -84,20 +96,28 @@ public class CandidacyService {
     }
 
     /** Seul un entretien peut être à venir. Un jour de marge : il est déjà demain au Niger à 23 h UTC. */
-    private void validateDate(CandidacyRequest request) {
+    private void validateDates(CandidacyRequest request) {
+        LocalDate latest = LocalDate.now(clock).plusDays(1);
+        if (request.replies() != null
+                && request.replies().stream().anyMatch(reply -> reply.receivedOn().isAfter(latest))) {
+            throw invalidDate("replies", "PastOrPresent", "La date d'un message reçu est dans le futur.");
+        }
         if (request.status() == CandidacyStatus.A_ENVOYER) {
             return;
         }
         if (request.date() == null) {
-            throw invalidDate("NotNull", "Indiquez la date de cette étape.");
+            throw invalidDate("date", "NotNull", "Indiquez la date de cette étape.");
         }
-        if (request.status() != CandidacyStatus.ENTRETIEN
-                && request.date().isAfter(LocalDate.now(clock).plusDays(1))) {
-            throw invalidDate("PastOrPresent", "Cette date est dans le futur.");
+        if (request.status() != CandidacyStatus.ENTRETIEN && request.date().isAfter(latest)) {
+            throw invalidDate("date", "PastOrPresent", "Cette date est dans le futur.");
         }
     }
 
-    private static ApiException invalidDate(String code, String message) {
-        return ApiException.invalid(List.of(new FieldViolation("date", code, message)));
+    private static ApiException invalidDate(String field, String code, String message) {
+        return ApiException.invalid(List.of(new FieldViolation(field, code, message)));
+    }
+
+    private static String strip(String text) {
+        return StringUtils.hasText(text) ? text.strip() : null;
     }
 }

@@ -472,6 +472,11 @@ class FakeApi {
           'sentOn': previous?['sentOn'],
           'interviewOn': previous?['interviewOn'],
           'answeredOn': null,
+          'deadline': previous?['deadline'],
+          'categoryCode': 'SANTE_SOCIAL',
+          'interviewTime': body['interviewTime'],
+          'interviewPlace': body['interviewPlace'],
+          'replies': body['replies'],
           'status': body['status'],
           'note': body['note'],
           ...switch (body['status']) {
@@ -482,6 +487,13 @@ class FakeApi {
           },
         });
         return http.Response('', 204);
+      case ['candidate', 'interview-guides']:
+        final english = request.url.queryParameters['language'] == 'en';
+        return _json([
+          _guide('GENERAL', english ? 'All occupations' : 'Tous les métiers'),
+          _guide('ADMINISTRATION', 'Administration', premium: true),
+          _guide('SANTE_SOCIAL', 'Santé et action sociale', premium: true),
+        ]);
       case ['candidate', 'saved-searches']:
         if (request.method == 'GET') return _page(request.url, searches);
         if (searches.length == 10) return http.Response('{}', 409);
@@ -547,6 +559,35 @@ class FakeApi {
         return http.Response('', 204);
     }
     return http.Response('{}', 404);
+  }
+
+  Map<String, Object?> _guide(
+    String code,
+    String title, {
+    bool premium = false,
+  }) {
+    final locked = premium && premiumUntil == null;
+    return {
+      'code': code,
+      'title': title,
+      'questionCount': 1,
+      'locked': locked,
+      'sections': [
+        if (!locked)
+          {
+            'title': 'Avant l’entretien',
+            'items': ['Relisez l’avis.'],
+          },
+      ],
+      'questions': [
+        if (!locked)
+          {
+            'question': 'Question $code ?',
+            'advice': 'Conseil $code',
+            'answer': 'Réponse $code',
+          },
+      ],
+    };
   }
 
   http.Response _declare(http.Request request) {

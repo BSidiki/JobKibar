@@ -5,6 +5,8 @@ enum NotificationKind {
   newNotice('NOUVELLE_OFFRE'),
   newNotices('NOUVELLES_OFFRES'),
   deadline('DATE_LIMITE'),
+  toSend('CANDIDATURE_A_ENVOYER'),
+  interviewSoon('ENTRETIEN_PROCHE'),
   corrected('OFFRE_CORRIGEE'),
   documentsChanged('DOSSIER_MODIFIE'),
   premiumActive('PREMIUM_ACTIF'),
@@ -42,6 +44,10 @@ class CandidateNotification {
       premiumUntil = switch (json['premiumUntil']) {
         final String value => DateTime.parse(value).toLocal(),
         _ => null,
+      },
+      application = switch (json['application']) {
+        final Json value => TrackedApplication.fromJson(value),
+        _ => null,
       };
 
   final NotificationKind kind;
@@ -56,6 +62,32 @@ class CandidateNotification {
   final SavedSearch? search;
   final Organization? organization;
   final DateTime? premiumUntil;
+
+  /// Candidature à envoyer ou entretien à venir.
+  final TrackedApplication? application;
+}
+
+/// Candidature citée par un rappel.
+class TrackedApplication {
+  TrackedApplication.fromJson(Json json)
+    : noticeId = json['noticeId'] as String,
+      title = json['title'] as String,
+      organizationName = json['organizationName'] as String,
+      deadline = _date(json['deadline']),
+      interviewOn = _date(json['interviewOn']),
+      interviewTime = json['interviewTime'] as String?;
+
+  final String noticeId;
+  final String title;
+  final String organizationName;
+  final DateTime? deadline;
+  final DateTime? interviewOn;
+
+  /// « 09:30 », si elle est connue.
+  final String? interviewTime;
+
+  static DateTime? _date(Object? json) =>
+      json == null ? null : DateTime.parse(json as String);
 }
 
 class CandidateNotifications {
