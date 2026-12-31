@@ -1,5 +1,7 @@
 # Mise en ligne
 
+Pour des essais sur un PC personnel, sans VPS, suivre [HOME_SERVER.md](HOME_SERVER.md).
+
 JobKibar tient sur un seul serveur (VPS). Rien n'est déployé automatiquement : chaque mise à jour est lancée à la main.
 
 ```text
@@ -143,7 +145,8 @@ Une fois par mois : `sudo apt update && sudo apt upgrade`, puis `sudo reboot` si
 ## 6. Sauvegardes
 
 Chaque nuit à 2 h (UTC, heure de Ouagadougou), la base est exportée, chiffrée, puis envoyée chez le fournisseur S3. On garde
-les 10 dernières sauvegardes, puis une par jour sur 7 jours, une par semaine sur 4 semaines et une par mois sur 12 mois.
+les 10 dernières sauvegardes, puis une par jour sur 7 jours, une par semaine sur 4 semaines et une par mois sur 12 mois. Si le serveur était éteint
+ou hors ligne à 2 h, la sauvegarde est rattrapée dans les deux heures qui suivent son retour.
 
 ```bash
 docker compose ps backup                          # unhealthy : aucune sauvegarde réussie depuis 26 heures

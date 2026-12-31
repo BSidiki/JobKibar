@@ -3,11 +3,24 @@
 	# HTTP/3 utilise UDP, que docker-compose.yml ne publie pas.
 	servers {
 		protocols h1 h2
+		# Derrière un tunnel seulement : l'adresse du visiteur est celle que Cloudflare indique. Sinon, personne n'est cru.
+		trusted_proxies static {$JOBKIBAR_TRUSTED_PROXIES:127.0.0.1/32}
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+(api) {
+	reverse_proxy api:8080 {
+		header_up X-Forwarded-For {client_ip}
 	}
 }
 
 # Certificat HTTPS obtenu et renouvelé automatiquement ; HTTP est redirigé vers HTTPS.
 {$JOBKIBAR_DOMAIN} {
+	# Derrière le tunnel, tout arrive ici en HTTP : Cloudflare indique ce que le visiteur a utilisé.
+	@insecure header X-Forwarded-Proto http
+	redir @insecure https://{host}{uri} permanent
+
 	encode zstd gzip
 	log
 
@@ -27,20 +40,20 @@
 		request_body {
 			max_size 11MB
 		}
-		reverse_proxy api:8080
+		import api
 	}
 
 	# Page d'achat de Premium, servie par l'API.
 	redir /premium /premium/
 	handle /premium/* {
-		reverse_proxy api:8080
+		import api
 	}
 
 	handle /api/* {
 		request_body {
 			max_size 1MB
 		}
-		reverse_proxy api:8080
+		import api
 	}
 
 	handle {

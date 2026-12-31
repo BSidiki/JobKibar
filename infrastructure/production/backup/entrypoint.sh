@@ -1,11 +1,10 @@
 #!/bin/sh
-# Vérifie l'accès au dépôt dès le démarrage, pour révéler tout de suite une mauvaise configuration, puis sauvegarde
-# chaque nuit. La première sauvegarde est immédiate ; ensuite un démarrage n'en crée pas : sur un serveur réinstallé,
-# une base encore vide deviendrait la sauvegarde la plus récente.
-if restic snapshots --latest 1 2>/dev/null | grep -q jobkibar.dump; then
-    echo "Dépôt de sauvegarde accessible."
-    touch /tmp/last-success
-else
-    backup.sh || true
+# Relève la date de la dernière sauvegarde du dépôt, rattrape celle qui manquerait, puis attend les suivantes.
+last=$(restic snapshots --host jobkibar --latest 1 --json 2>/dev/null \
+    | sed -n 's/.*"time":"\([0-9-]*\)T\([0-9:]*\).*/\1 \2/p')
+if [ -n "$last" ]; then
+    echo "Dernière sauvegarde : $last UTC"
+    touch -d "$last" /tmp/last-success
 fi
+catch-up.sh || true
 exec crond -f -l 8
