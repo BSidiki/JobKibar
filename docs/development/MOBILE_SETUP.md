@@ -104,6 +104,9 @@ flutter build apk --release --dart-define=JOBKIBAR_API_URL=https://ADRESSE_DE_L_
 Le fichier est `build\app\outputs\flutter-apk\app-release.apk`. Il est signé avec une clé de test : il s'installe à la
 main, mais Google Play le refuse.
 
+Toujours ouvrir cette version sur un téléphone avant de la distribuer : seule la version `release` retire le code jugé inutile, et
+les tests ne le voient pas. Si elle s'arrête à l'ouverture, compléter `android/app/proguard-rules.pro`.
+
 ## 6. Tests
 
 Sans téléphone ni API :
