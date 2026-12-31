@@ -8,13 +8,13 @@ JobKibar conserve votre adresse e-mail, une empreinte de votre mot de passe qui 
 
 Il conserve aussi ce que vous enregistrez : offres favorites, organismes suivis, recherches et alertes, réglages de notification, suivi de vos candidatures et abonnement Premium.
 
-Votre photo de profil et votre CV restent sur votre téléphone. JobKibar ne les reçoit pas, sauf le contenu du CV si vous demandez une lettre de motivation. Ils s’effacent du téléphone avec votre compte, ou si vous désinstallez l’application.
+Votre photo de profil et votre CV restent sur votre téléphone. JobKibar ne les reçoit pas, sauf le contenu du CV si vous demandez une lettre de motivation ou la relecture de votre CV. Ils s’effacent du téléphone avec votre compte, ou si vous désinstallez l’application.
 
-# Lettres de motivation
+# Lettres de motivation et relecture du CV
 
-Une lettre n’est préparée que si vous le demandez, après votre accord. JobKibar envoie alors à un prestataire d’intelligence artificielle, nommé dans la demande d’accord, le contenu de votre CV, vos précisions et le texte de l’offre. Votre nom, vos coordonnées, votre adresse, votre photo, vos informations personnelles et vos références ne sont pas envoyés. Ce prestataire peut se trouver hors de votre pays.
+Une lettre n’est préparée et un CV n’est relu que si vous le demandez, après votre accord. JobKibar envoie alors à un prestataire d’intelligence artificielle, nommé dans la demande d’accord, le contenu de votre CV et, pour une lettre, vos précisions et le texte de l’offre. Votre nom, vos coordonnées, votre adresse, votre photo, vos informations personnelles et vos références ne sont pas envoyés. Ce prestataire peut se trouver hors de votre pays.
 
-JobKibar ne garde ni ces textes ni la lettre, qui reste sur votre téléphone. Il conserve la date de votre accord ou de son retrait, et le nombre de lettres demandées chaque mois. Vous pouvez retirer votre accord à tout moment depuis la page de la lettre.
+JobKibar ne garde ni ces textes, ni la lettre, ni les propositions, qui restent sur votre téléphone. Il conserve la date de votre accord ou de son retrait, et le nombre de lettres et de relectures demandées chaque mois. Vous pouvez retirer votre accord à tout moment depuis la page de la lettre ou de la relecture.
 
 # À quoi servent ces informations
 

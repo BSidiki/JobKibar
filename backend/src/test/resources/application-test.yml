@@ -20,3 +20,4 @@ jobkibar:
   assistance:
     provider: simulateur
     letters-per-month: 3
+    cv-per-month: 2

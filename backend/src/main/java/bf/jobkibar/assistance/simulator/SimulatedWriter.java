@@ -1,9 +1,12 @@
 package bf.jobkibar.assistance.simulator;
 
+import bf.jobkibar.assistance.application.CvRequest;
 import bf.jobkibar.assistance.application.LetterStyle;
 import bf.jobkibar.assistance.application.WritingProvider;
 import bf.jobkibar.recruitment.domain.NoticeLanguage;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -32,8 +35,21 @@ public class SimulatedWriter implements WritingProvider {
     }
 
     @Override
-    public Written writeLetter(LetterOrder order) {
-        return new Written(order.language() == NoticeLanguage.EN ? english(order) : french(order), COST_MICROS);
+    public Written<Letter> writeLetter(LetterOrder order) {
+        return new Written<>(order.language() == NoticeLanguage.EN ? english(order) : french(order), COST_MICROS);
+    }
+
+    /** Met une majuscule à chaque ligne, et laisse vide ce qui l'est. */
+    @Override
+    public Written<CvReview> improveCv(CvRequest request) {
+        boolean english = request.language() == NoticeLanguage.EN;
+        List<Suggestion> suggestions = request.parts().stream().filter(part -> !part.text().isBlank())
+                .map(part -> new Suggestion(part.id(), part.text().strip().lines().filter(line -> !line.isBlank())
+                        .map(line -> line.substring(0, 1).toUpperCase(Locale.ROOT) + line.substring(1))
+                        .collect(Collectors.joining("\n")), english ? "Test: capital letters added." : "Essai : majuscules ajoutées."))
+                .toList();
+        return new Written<>(new CvReview(suggestions, List.of(english
+                ? "Test: state how many people were in your team." : "Essai : précisez la taille de votre équipe.")), COST_MICROS);
     }
 
     private static Letter french(LetterOrder order) {

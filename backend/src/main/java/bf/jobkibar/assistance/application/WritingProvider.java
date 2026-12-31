@@ -13,7 +13,10 @@ public interface WritingProvider {
     Recipient recipient();
 
     /** Appel long, à faire hors de toute transaction. */
-    Written writeLetter(LetterOrder order) throws WritingException;
+    Written<Letter> writeLetter(LetterOrder order) throws WritingException;
+
+    /** Appel long, à faire hors de toute transaction. */
+    Written<CvReview> improveCv(CvRequest request) throws WritingException;
 
     record Recipient(String fr, String en) {
     }
@@ -30,8 +33,19 @@ public interface WritingProvider {
     record Letter(String subject, String greeting, List<String> paragraphs, String closing, List<String> missing) {
     }
 
+    /** @param advice conseils généraux sur le CV, comme une information à ajouter */
+    record CvReview(List<Suggestion> suggestions, List<String> advice) {
+    }
+
+    /**
+     * @param id     celui du texte à remplacer
+     * @param reason ce qui change et pourquoi, en une phrase
+     */
+    record Suggestion(String id, String text, String reason) {
+    }
+
     /** @param costMicros coût de l'appel, en millionièmes de dollar */
-    record Written(Letter letter, long costMicros) {
+    record Written<T>(T result, long costMicros) {
     }
 
     /** Aucun texte exploitable. */

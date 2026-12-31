@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'campaign.dart';
 import 'candidacy.dart';
 import 'interview_guide.dart';
+import 'cv_review.dart';
 import 'letter.dart';
 import 'models.dart';
 import 'notice_query.dart';
@@ -110,8 +111,11 @@ class ApiClient {
       _get(['notices', id], const {}, NoticeDetail.fromJson);
 
   /// Vrai si ce serveur sait rédiger des lettres.
-  Future<bool> writesLetters() =>
-      _get(['assistance'], const {}, (json) => json['letters'] == true);
+  Future<({bool letters, bool cv})> writingOffer() => _get(
+    ['assistance'],
+    const {},
+    (json) => (letters: json['letters'] == true, cv: json['cv'] == true),
+  );
 
   /// Page web où Premium s'achète, servie à côté de l'API.
   Uri get premiumPage => baseUrl.replace(
@@ -685,12 +689,12 @@ class ApiClient {
     );
   }
 
-  Future<LetterHelp> letterHelp(String token) async => _parse(
+  Future<WritingHelp> writingHelp(String token) async => _parse(
     await _call('GET', ['candidate', 'assistance'], token: token),
-    LetterHelp.fromJson,
+    WritingHelp.fromJson,
   );
 
-  Future<void> setLetterConsent(String token, bool given) => _call(
+  Future<void> setWritingConsent(String token, bool given) => _call(
     given ? 'PUT' : 'DELETE',
     ['candidate', 'assistance', 'consent'],
     token: token,
@@ -698,15 +702,27 @@ class ApiClient {
   );
 
   /// La rédaction prend souvent une demi-minute : l'attente permise est plus longue.
-  Future<Letter> writeLetter(String token, LetterOrder order) async {
+  Future<Letter> writeLetter(String token, LetterOrder order) => _write(
+    token,
+    'letters',
+    order.toJson(),
+    (json) => Letter.written(order, json),
+  );
+
+  Future<CvReview> improveCv(String token, CvReviewOrder order, String name) =>
+      _write(token, 'cv', order.toJson(name), order.read);
+
+  Future<T> _write<T>(
+    String token,
+    String kind,
+    Json body,
+    T Function(Json) parse,
+  ) async {
     final request =
-        http.Request('POST', _uri(['candidate', 'assistance', 'letters']))
+        http.Request('POST', _uri(['candidate', 'assistance', kind]))
           ..headers['Content-Type'] = 'application/json'
-          ..body = jsonEncode(order);
-    return _parse(
-      await _send(request, token, timeout * 5),
-      (json) => Letter.written(order, json),
-    );
+          ..body = jsonEncode(body);
+    return _parse(await _send(request, token, timeout * 8), parse);
   }
 
   static String? _reasonOf(http.Response response) {

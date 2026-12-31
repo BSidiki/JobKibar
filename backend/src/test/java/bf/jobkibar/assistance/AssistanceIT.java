@@ -136,11 +136,55 @@ class AssistanceIT extends IntegrationTest {
         state().andExpect(jsonPath("$.lettersUsed").value(0));
     }
 
+    private ResultActions improve(String parts) throws Exception {
+        return call(json(post(ASSISTANCE + "/cv"), "{\"language\": \"FR\", \"parts\": [" + parts + "]}"), bearer);
+    }
+
+    private static String part(String id, String text) {
+        return "{\"id\": \"" + id + "\", \"label\": \"Tâches\", \"text\": \"" + text + "\", \"maxLength\": 1000}";
+    }
+
+    @Test
+    @DisplayName("Amélioration du CV : mêmes conditions que les lettres, limite à part")
+    void improvesCv() throws Exception {
+        improve(part("a", "accueil")).andExpect(status().isForbidden());
+        makePremium(email);
+        improve(part("a", "accueil")).andExpect(status().isConflict());
+        consent().andExpect(status().isNoContent());
+
+        improve(part("a", "accueil\\nclassement") + "," + part("b", "Caisse")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.suggestions", hasSize(1)))
+                .andExpect(jsonPath("$.suggestions[0].id").value("a"))
+                .andExpect(jsonPath("$.suggestions[0].text").value("Accueil\nClassement"))
+                .andExpect(jsonPath("$.advice", hasSize(1)))
+                .andExpect(jsonPath("$.limit").value(2)).andExpect(jsonPath("$.used").value(1));
+        improve("").andExpect(status().isBadRequest());
+        improve(part("a", "x") + "," + part("a", "y")).andExpect(status().isBadRequest());
+        String full = "x".repeat(1000);
+        improve(String.join(",", java.util.stream.IntStream.range(0, 10).mapToObj(i -> part("p" + i, full)).toList()))
+                .andExpect(status().isBadRequest());
+        improve(part("a", "x")).andExpect(status().isOk());
+        improve(part("a", "x")).andExpect(status().isTooManyRequests());
+        state().andExpect(jsonPath("$.cvLimit").value(2)).andExpect(jsonPath("$.cvUsed").value(2))
+                .andExpect(jsonPath("$.lettersUsed").value(0));
+    }
+
+    @Test
+    @DisplayName("Un accord donné sur l'ancien texte, limité aux lettres, est redemandé")
+    void asksConsentAgainAfterTextChange() throws Exception {
+        call(json(put(ASSISTANCE + "/consent"), "{\"textVersion\": \"2026-12-30\"}"), bearer)
+                .andExpect(status().isNoContent());
+        state().andExpect(jsonPath("$.consent").value(false));
+        call(json(put(ASSISTANCE + "/consent"), "{\"textVersion\": \"2026-12-31\"}"), bearer)
+                .andExpect(status().isNoContent());
+        state().andExpect(jsonPath("$.consent").value(true));
+    }
+
     @Test
     @DisplayName("Réservé aux candidats connectés")
     void protectsRoutes() throws Exception {
         mvc.perform(get("/api/v1/public/assistance")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.letters").value(true));
+                .andExpect(jsonPath("$.letters").value(true)).andExpect(jsonPath("$.cv").value(true));
         assertUnauthenticated(mvc.perform(get(ASSISTANCE)));
         assertUnauthenticated(mvc.perform(json(post(ASSISTANCE + "/letters"), "{}")));
         call(get(ASSISTANCE), bearerFor(Roles.SUPER_ADMIN)).andExpect(status().isForbidden());

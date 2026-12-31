@@ -27,10 +27,11 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | PUT, DELETE | `/api/v1/candidate/saved-searches/{id}` | Candidat |
 | GET | `/api/v1/candidate/applications` | Candidat |
 | PUT, DELETE | `/api/v1/candidate/applications/{noticeId}` | Candidat ; `PUT` pour un abonné Premium |
-| GET | `/api/v1/public/assistance` | Public ; `{"letters": true}` si l'aide à la rédaction est configurée |
-| GET | `/api/v1/candidate/assistance` | Candidat ; aide ouverte ou non, accord, lettres du mois |
+| GET | `/api/v1/public/assistance` | Public ; `{"letters": true, "cv": true}` si l'aide à la rédaction est configurée |
+| GET | `/api/v1/candidate/assistance` | Candidat ; aide ouverte ou non, accord, lettres et relectures du mois |
 | PUT, DELETE | `/api/v1/candidate/assistance/consent` | Candidat ; donner ou retirer son accord |
 | POST | `/api/v1/candidate/assistance/letters` | Abonné Premium ayant donné son accord |
+| POST | `/api/v1/candidate/assistance/cv` | Abonné Premium ayant donné son accord ; propositions pour son CV |
 | GET | `/api/v1/candidate/interview-guides?language=fr` | Candidat ; contenu des fiches de métier pour un abonné Premium |
 | GET | `/api/v1/candidate/premium` | Candidat |
 | POST | `/api/v1/candidate/premium/payments` | Candidat |
@@ -243,20 +244,22 @@ Réponse 204, ou :
 
 `DELETE` répond toujours 204.
 
-### Lettres de motivation
+### Aide à la rédaction
 
 `GET /api/v1/candidate/assistance` :
 
 ```json
-{"open": true, "consent": false, "recipientFr": "…", "recipientEn": "…", "letterLimit": 10, "lettersUsed": 0}
+{"open": true, "consent": false, "recipientFr": "…", "recipientEn": "…", "letterLimit": 10, "lettersUsed": 0,
+ "cvLimit": 5, "cvUsed": 0}
 ```
 
 - `open` est faux si aucun prestataire n'est configuré ou si la dépense du mois est atteinte.
 - `recipientFr` et `recipientEn` nomment qui reçoit les textes : à montrer avant de demander l'accord.
-- `PUT …/consent` reçoit `{"textVersion": "2026-12-30"}`, la version du texte montré. L'accord vaut pour le prestataire actuel : en
+- `PUT …/consent` reçoit `{"textVersion": "2026-12-31"}`, la version du texte montré. Un accord donné sur une version plus
+  ancienne, qui ne parlait que des lettres, est à redemander. L'accord vaut pour le prestataire actuel : en
   changer en demande un nouveau.
 
-`POST /api/v1/candidate/assistance/letters` peut prendre une minute et demie :
+`POST /api/v1/candidate/assistance/letters` peut prendre deux minutes et demie :
 
 ```json
 {"noticeId": "…", "language": "FR", "style": "CLASSIQUE", "cv": "Comptable\n…", "note": "Disponible tout de suite"}
@@ -272,6 +275,21 @@ coordonnées et les références ; `note` (600) est facultative. Réponse :
 `body` ne contient ni en-tête ni signature. `missing` liste ce que l'offre demande et que le parcours ne montre pas. Refus : 403
 `PREMIUM_REQUIRED`, 404 si l'avis n'est pas public, 409 sans accord ou si le prestataire refuse la demande (la lettre est alors
 comptée), 429 si la limite du mois est atteinte, 503 si l'aide est fermée ou en panne (la lettre n'est pas comptée).
+
+`POST /api/v1/candidate/assistance/cv`, mêmes délais et mêmes refus, limite à part :
+
+```json
+{"language": "FR", "parts": [{"id": "t0", "label": "Tâches : Comptable, 2022", "text": "je faisait la saisi", "maxLength": 1000}]}
+```
+
+De 1 à 80 textes d'identifiants différents, 9 000 caractères au plus avec leurs descriptions ; un `text` vide demande une proposition à
+partir du reste. Réponse :
+
+```json
+{"suggestions": [{"id": "t0", "text": "Saisie des factures", "reason": "…"}], "advice": ["…"], "limit": 5, "used": 1}
+```
+
+`suggestions` ne contient que les textes à changer, chacun une fois et dans sa longueur. `advice` dit ce que la personne peut compléter.
 
 ### Fiches d'entretien
 

@@ -106,6 +106,12 @@ class FakeApi {
   bool lettersOpen = true;
   bool letterConsent = false;
   int lettersUsed = 0;
+
+  /// Relectures de CV, deux par mois : demandes telles que reçues, et réponse à donner selon la demande.
+  int cvUsed = 0;
+  final List<Map<String, Object?>> cvOrders = [];
+  List<Map<String, Object?>> Function(List<Map<String, Object?>> parts)?
+  cvSuggestions;
   final List<Map<String, Object?>> letterOrders = [];
 
   /// Statut imposé à la prochaine rédaction.
@@ -219,6 +225,7 @@ class FakeApi {
         http.Response.bytes(_pixel, 200),
       ['api', 'v1', 'public', 'assistance'] => _json({
         'letters': lettersOffered,
+        'cv': lettersOffered,
       }),
       ['api', 'v1', 'public', 'premium', 'plans'] => _page(uri, [
         _plan('plan-1', 1, 30, 500),
@@ -515,6 +522,8 @@ class FakeApi {
           'recipientEn': 'a test provider.',
           'letterLimit': 3,
           'lettersUsed': lettersUsed,
+          'cvLimit': 2,
+          'cvUsed': cvUsed,
         });
       case ['candidate', 'assistance', 'consent']:
         letterConsent = request.method == 'PUT';
@@ -530,6 +539,19 @@ class FakeApi {
           'missing': ['Permis de conduire'],
           'letterLimit': 3,
           'lettersUsed': lettersUsed,
+        });
+      case ['candidate', 'assistance', 'cv']:
+        if (letterStatus case final status?) return http.Response('{}', status);
+        final order = body!.cast<String, Object?>();
+        cvOrders.add(order);
+        cvUsed++;
+        return _json({
+          'suggestions': cvSuggestions!(
+            (order['parts']! as List).cast<Map<String, Object?>>(),
+          ),
+          'advice': ['Précisez la taille de votre équipe.'],
+          'limit': 2,
+          'used': cvUsed,
         });
       case ['candidate', 'saved-searches']:
         if (request.method == 'GET') return _page(request.url, searches);

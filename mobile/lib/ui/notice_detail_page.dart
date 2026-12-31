@@ -77,7 +77,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
 
   Future<void> _load() async {
     setState(() => _failure = null);
-    widget.account.loadLetterOffer();
+    widget.account.loadWritingOffer();
     try {
       final notice = await widget.api.notice(widget.noticeId);
       if (!mounted) return;

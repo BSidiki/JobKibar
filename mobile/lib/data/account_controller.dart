@@ -7,6 +7,7 @@ import 'api_client.dart';
 import 'campaign.dart';
 import 'candidacy.dart';
 import 'interview_guide.dart';
+import 'cv_review.dart';
 import 'letter.dart';
 import 'models.dart';
 import 'notice_query.dart';
@@ -38,7 +39,7 @@ class AccountController extends ChangeNotifier {
   String? _refreshToken;
   String? _accessToken;
   DateTime? _accessExpiry;
-  bool _writesLetters = false;
+  ({bool letters, bool cv}) _writing = (letters: false, cv: false);
   Future<String>? _renewal;
   Set<String> _favorites = const {};
   Set<String> _followed = const {};
@@ -382,26 +383,32 @@ class AccountController extends ChangeNotifier {
       _authorized((token) => _api.removeCandidacy(token, noticeId));
 
   /// Vrai si le serveur sait rédiger des lettres. Faux tant qu'il n'a pas répondu : rien n'est alors proposé.
-  bool get writesLetters => _writesLetters;
+  bool get writesLetters => _writing.letters;
+
+  bool get improvesCv => _writing.cv;
 
   /// Un échec est sans conséquence : la question est reposée à la prochaine occasion.
-  Future<void> loadLetterOffer() async {
-    if (_writesLetters) return;
+  Future<void> loadWritingOffer() async {
+    if (_writing.letters) return;
     try {
-      _writesLetters = await _api.writesLetters();
+      _writing = await _api.writingOffer();
     } on ApiException {
       return;
     }
-    if (_writesLetters) _notify();
+    if (_writing.letters || _writing.cv) _notify();
   }
 
-  Future<LetterHelp> letterHelp() => _authorized(_api.letterHelp);
+  Future<WritingHelp> writingHelp() => _authorized(_api.writingHelp);
 
-  Future<void> setLetterConsent(bool given) =>
-      _authorized((token) => _api.setLetterConsent(token, given));
+  Future<void> setWritingConsent(bool given) =>
+      _authorized((token) => _api.setWritingConsent(token, given));
 
   Future<Letter> writeLetter(LetterOrder order) =>
       _authorized((token) => _api.writeLetter(token, order));
+
+  /// [name] n'est pas envoyé : il est retiré des textes.
+  Future<CvReview> improveCv(CvReviewOrder order, String name) =>
+      _authorized((token) => _api.improveCv(token, order, name));
 
   Future<({List<InterviewGuide> guides, Uint8List content})> interviewGuides(
     String language,

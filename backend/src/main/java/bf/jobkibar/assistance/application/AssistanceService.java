@@ -1,7 +1,9 @@
 package bf.jobkibar.assistance.application;
 
+import bf.jobkibar.assistance.application.WritingProvider.CvReview;
 import bf.jobkibar.assistance.application.WritingProvider.Letter;
 import bf.jobkibar.assistance.application.WritingProvider.LetterOrder;
+import bf.jobkibar.assistance.application.WritingProvider.Suggestion;
 import bf.jobkibar.assistance.application.WritingProvider.WritingException;
 import bf.jobkibar.assistance.application.WritingProvider.Written;
 import bf.jobkibar.assistance.infrastructure.AssistanceLedger;
@@ -15,9 +17,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
@@ -34,6 +41,13 @@ public class AssistanceService {
     private static final Logger log = LoggerFactory.getLogger(AssistanceService.class);
 
     private static final String LETTER = "LETTRE";
+    private static final String CV = "CV";
+
+    /**
+     * Premier texte d'accord qui parle aussi de l'amélioration du CV. Un accord donné sur un texte plus ancien ne vaut plus. Les
+     * versions sont des dates : elles se comparent comme des textes.
+     */
+    private static final String CONSENT_SINCE = "2026-12-31";
 
     /** Un avis plus long est coupé : la fin d'un dossier de candidature n'aide pas à écrire la lettre. */
     private static final int NOTICE_MAX_LENGTH = 20_000;
@@ -71,9 +85,10 @@ public class AssistanceService {
      * @param consent     le candidat a accepté l'envoi de ses textes à ce prestataire
      * @param recipientFr qui reçoit les textes ; nul si aucun prestataire n'est configuré
      * @param letterLimit lettres par mois
+     * @param cvLimit     améliorations de CV par mois
      */
     public record Assistance(boolean open, boolean consent, String recipientFr, String recipientEn, int letterLimit,
-            int lettersUsed) {
+            int lettersUsed, int cvLimit, int cvUsed) {
     }
 
     /**
@@ -84,6 +99,10 @@ public class AssistanceService {
     public record WrittenLetter(String subject, String body, List<String> missing, int letterLimit, int lettersUsed) {
     }
 
+    /** @param used améliorations du mois, celle-ci comprise */
+    public record ImprovedCv(List<Suggestion> suggestions, List<String> advice, int limit, int used) {
+    }
+
     /** Vrai si un prestataire est configuré, même quand la dépense du mois est atteinte. */
     public boolean isOffered() {
         return provider != null;
@@ -92,11 +111,12 @@ public class AssistanceService {
     public Assistance status(UUID userId) {
         int limit = properties.lettersPerMonth();
         if (provider == null) {
-            return new Assistance(false, false, null, null, limit, 0);
+            return new Assistance(false, false, null, null, limit, 0, properties.cvPerMonth(), 0);
         }
         LocalDate month = month();
-        return new Assistance(withinBudget(month), ledger.hasConsent(userId, provider.code()), provider.recipient().fr(),
-                provider.recipient().en(), limit, ledger.used(userId, LETTER, month));
+        return new Assistance(withinBudget(month), hasConsent(userId), provider.recipient().fr(),
+                provider.recipient().en(), limit, ledger.used(userId, LETTER, month), properties.cvPerMonth(),
+                ledger.used(userId, CV, month));
     }
 
     public void giveConsent(UUID userId, String textVersion) {
@@ -112,41 +132,62 @@ public class AssistanceService {
     }
 
     public WrittenLetter writeLetter(UUID userId, LetterRequest request) {
-        LocalDate month = month();
-        if (provider == null || !withinBudget(month)) {
+        checkAccess(userId);
+        LetterOrder order = order(notices.get(request.noticeId()), request);
+        int limit = properties.lettersPerMonth();
+        return run(userId, LETTER, limit, () -> provider.writeLetter(order),
+                "Vous avez utilisé toutes vos lettres de ce mois.",
+                (letter, used) -> new WrittenLetter(letter.subject(), body(letter), letter.missing(), limit, used));
+    }
+
+    public ImprovedCv improveCv(UUID userId, CvRequest request) {
+        checkAccess(userId);
+        int limit = properties.cvPerMonth();
+        return run(userId, CV, limit, () -> provider.improveCv(request),
+                "Vous avez utilisé toutes vos améliorations de CV de ce mois.",
+                (review, used) -> new ImprovedCv(usable(review, request), review.advice(), limit, used));
+    }
+
+    private void checkAccess(UUID userId) {
+        if (provider == null || !withinBudget(month())) {
             throw ApiException.unavailable(UNAVAILABLE);
         }
         if (!premium.isPremium(userId)) {
             throw new ApiException(ErrorCode.PREMIUM_REQUIRED);
         }
-        if (!ledger.hasConsent(userId, provider.code())) {
+        if (!hasConsent(userId)) {
             throw ApiException.conflict("Acceptez d'abord l'envoi de vos textes au prestataire.");
-        }
-        PublicNoticeDetail notice = notices.get(request.noticeId());
-        if (!slots.tryAcquire()) {
-            throw ApiException.unavailable(UNAVAILABLE);
-        }
-        try {
-            if (!ledger.reserve(userId, LETTER, month, properties.lettersPerMonth())) {
-                throw ApiException.tooManyRequests("Vous avez utilisé toutes vos lettres de ce mois.", untilNextMonth());
-            }
-            Letter letter = write(userId, month, order(notice, request));
-            return new WrittenLetter(letter.subject(), body(letter), letter.missing(), properties.lettersPerMonth(),
-                    ledger.used(userId, LETTER, month));
-        } finally {
-            slots.release();
         }
     }
 
-    private Letter write(UUID userId, LocalDate month, LetterOrder order) {
+    private boolean hasConsent(UUID userId) {
+        return ledger.hasConsent(userId, provider.code(), CONSENT_SINCE);
+    }
+
+    private interface Call<T> {
+        Written<T> run() throws WritingException;
+    }
+
+    /** Compte l'utilisation, appelle le prestataire, puis rend l'utilisation si rien d'exploitable n'est revenu. */
+    private <T, R> R run(UUID userId, String feature, int limit, Call<T> call, String limitReached,
+            BiFunction<T, Integer, R> answer) {
+        LocalDate month = month();
+        if (!slots.tryAcquire()) {
+            throw ApiException.unavailable(UNAVAILABLE);
+        }
+        boolean reserved = false;
         boolean count = false;
         try {
-            Written written = provider.writeLetter(order);
+            reserved = ledger.reserve(userId, feature, month, limit);
+            if (!reserved) {
+                throw ApiException.tooManyRequests(limitReached, untilNextMonth());
+            }
+            Written<T> written = call.run();
             count = true;
             ledger.spend(month, written.costMicros());
-            return written.letter();
+            return answer.apply(written.result(), ledger.used(userId, feature, month));
         } catch (WritingException ex) {
-            log.warn("Lettre non rédigée par {} : {}", provider.code(), ex.getMessage());
+            log.warn("{} : aucun texte de {} : {}", feature, provider.code(), ex.getMessage());
             if (ex.getCostMicros() > 0) {
                 ledger.spend(month, ex.getCostMicros());
             }
@@ -156,10 +197,26 @@ public class AssistanceService {
                     ? ApiException.conflict("Le prestataire a refusé cette demande. Vérifiez le contenu de votre CV.")
                     : ApiException.unavailable(UNAVAILABLE);
         } finally {
-            if (!count) {
-                ledger.giveBack(userId, LETTER, month);
+            if (reserved && !count) {
+                ledger.giveBack(userId, feature, month);
             }
+            slots.release();
         }
+    }
+
+    /** Une proposition par texte connu, différente de lui et qui tient dans la place prévue. */
+    private static List<Suggestion> usable(CvReview review, CvRequest request) {
+        Map<String, CvRequest.Part> parts = request.parts().stream()
+                .collect(Collectors.toMap(CvRequest.Part::id, Function.identity()));
+        Set<String> seen = new HashSet<>();
+        return review.suggestions().stream()
+                .map(one -> new Suggestion(one.id(), one.text().strip(), one.reason().strip()))
+                .filter(one -> {
+                    CvRequest.Part part = parts.get(one.id());
+                    return part != null && !one.text().isEmpty() && one.text().length() <= part.maxLength()
+                            && !one.text().equals(part.text().strip()) && seen.add(one.id());
+                })
+                .toList();
     }
 
     private static LetterOrder order(PublicNoticeDetail notice, LetterRequest request) {

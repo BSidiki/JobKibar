@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'cv.dart';
 import 'interview_guide.dart';
+import 'cv_review.dart';
 import 'letter.dart';
 import 'models.dart';
 
@@ -177,7 +178,7 @@ class PersonalFiles extends ChangeNotifier {
   Cv? _cv;
   bool _cvChanged = false;
   Future<void>? _cvWriting;
-  Future<void>? _letterWriting;
+  Future<void>? _writing;
   bool _disposed = false;
 
   Uint8List? get photo => _photoContent;
@@ -321,6 +322,8 @@ class PersonalFiles extends ChangeNotifier {
     }
   }
 
+  static const _cvReviewName = 'cv-propositions.json';
+
   static String _letterName(String noticeId) => 'lettre-$noticeId.json';
 
   /// Lettre rédigée pour cette offre, ou `null`.
@@ -342,15 +345,39 @@ class PersonalFiles extends ChangeNotifier {
   Future<void> saveLetter(String noticeId, Letter? letter) {
     final owner = _owner;
     if (owner == null) return Future.value();
-    final content = letter == null ? null : utf8.encode(jsonEncode(letter));
-    final previous = _letterWriting;
-    return _letterWriting = () async {
+    return _writeInOrder(owner, _letterName(noticeId), letter?.toJson());
+  }
+
+  Future<CvReview?> cvReview() async {
+    final owner = _owner;
+    if (owner == null) return null;
+    try {
+      final content = await _device.read(owner, _cvReviewName);
+      return content == null
+          ? null
+          : CvReview.fromJson(jsonDecode(utf8.decode(content)) as Json);
+    } on Object {
+      // Propositions illisibles : la personne en demande d'autres.
+      return null;
+    }
+  }
+
+  Future<void> saveCvReview(CvReview review) {
+    final owner = _owner;
+    if (owner == null) return Future.value();
+    return _writeInOrder(owner, _cvReviewName, review.toJson());
+  }
+
+  Future<void> _writeInOrder(String owner, String name, Json? json) {
+    final content = json == null ? null : utf8.encode(jsonEncode(json));
+    final previous = _writing;
+    return _writing = () async {
       try {
         await previous;
       } on Object {
         // Déjà signalé à la page qui l'avait demandée.
       }
-      await _device.write(owner, _letterName(noticeId), content);
+      await _device.write(owner, name, content);
     }();
   }
 
@@ -421,7 +448,10 @@ class PersonalFiles extends ChangeNotifier {
     } on Object {
       // Rien à garder de cette écriture.
     }
-    if (owner != null) await _device.write(owner, _cvName, null);
+    if (owner != null) {
+      await _device.write(owner, _cvName, null);
+      await _writeInOrder(owner, _cvReviewName, null);
+    }
     _notify();
   }
 

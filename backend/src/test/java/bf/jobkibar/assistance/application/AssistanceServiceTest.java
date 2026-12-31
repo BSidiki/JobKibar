@@ -11,7 +11,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import bf.jobkibar.assistance.application.WritingProvider.CvReview;
+import bf.jobkibar.assistance.application.WritingProvider.Suggestion;
 import bf.jobkibar.assistance.application.WritingProvider.WritingException;
+import bf.jobkibar.assistance.application.WritingProvider.Written;
 import bf.jobkibar.assistance.infrastructure.AssistanceLedger;
 import bf.jobkibar.common.exception.ApiException;
 import bf.jobkibar.common.exception.ErrorCode;
@@ -49,7 +52,7 @@ class AssistanceServiceTest {
     void prepare() {
         when(provider.code()).thenReturn("essai");
         when(premium.isPremium(user)).thenReturn(true);
-        when(ledger.hasConsent(user, "essai")).thenReturn(true);
+        when(ledger.hasConsent(eq(user), eq("essai"), any())).thenReturn(true);
         when(ledger.reserve(eq(user), any(), eq(MONTH), anyInt())).thenReturn(true);
         PublicNoticeDetail notice = new PublicNoticeDetail(noticeId, "Comptable", "Texte", NoticeLanguage.FR,
                 new PublicOrganizationResponse(UUID.randomUUID(), "ONG Exemple", null), null, null, null, null, null,
@@ -60,7 +63,7 @@ class AssistanceServiceTest {
 
     private AssistanceService service(String code) {
         return new AssistanceService(ledger, premium, notices,
-                new AssistanceProperties(code, "", BigDecimal.TEN, 10), clock, List.of(provider));
+                new AssistanceProperties(code, "", BigDecimal.TEN, 10, 5), clock, List.of(provider));
     }
 
     private void write() {
@@ -93,6 +96,23 @@ class AssistanceServiceTest {
         when(provider.writeLetter(any())).thenThrow(new IllegalStateException());
         assertThatThrownBy(this::write).isInstanceOf(IllegalStateException.class);
         verify(ledger).giveBack(eq(user), any(), eq(MONTH));
+    }
+
+    @Test
+    @DisplayName("Propositions inconnues, identiques, en double, vides ou trop longues écartées")
+    void keepsUsableSuggestions() throws Exception {
+        when(provider.improveCv(any())).thenReturn(new Written<>(new CvReview(List.of(
+                new Suggestion("a", " Nouveau ", "r"), new Suggestion("a", "Encore", "r"), new Suggestion("b", "Pareil", "r"),
+                new Suggestion("c", "Beaucoup trop long", "r"), new Suggestion("d", " ", "r"),
+                new Suggestion("z", "Inconnu", "r")), List.of("Conseil")), 5));
+        var improved = service.improveCv(user, new CvRequest(NoticeLanguage.FR, List.of(part("a", "ancien"),
+                part("b", "Pareil"), part("c", "x"), part("d", "y"))));
+        assertThat(improved.suggestions()).containsExactly(new Suggestion("a", "Nouveau", "r"));
+        assertThat(improved.advice()).containsExactly("Conseil");
+    }
+
+    private static CvRequest.Part part(String id, String text) {
+        return new CvRequest.Part(id, "Texte", text, 10);
     }
 
     @Test

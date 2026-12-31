@@ -7,6 +7,7 @@ import '../data/phone.dart';
 import '../l10n/app_localizations.dart';
 import 'brand/icons.dart';
 import 'cv_preview_page.dart';
+import 'cv_review_page.dart';
 import 'cv_step_page.dart';
 import 'resume_page.dart';
 import 'settings_page.dart';
@@ -40,6 +41,23 @@ class _CvPageState extends State<CvPage> {
           null => null,
         },
       );
+
+  @override
+  void initState() {
+    super.initState();
+    widget.account.loadWritingOffer();
+  }
+
+  Future<void> _improve() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => CvReviewPage(
+        cv: _cv,
+        files: widget.files,
+        account: widget.account,
+        onPremium: widget.onPremium,
+      ),
+    ),
+  );
 
   void _preview() {
     if (_cv.name.trim().isEmpty) {
@@ -121,7 +139,7 @@ class _CvPageState extends State<CvPage> {
       ),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: widget.files,
+          listenable: Listenable.merge([widget.files, widget.account]),
           builder: (context, _) => ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
@@ -153,6 +171,18 @@ class _CvPageState extends State<CvPage> {
                 ),
               const SizedBox(height: 22),
               FilledButton(onPressed: _preview, child: Text(l10n.cvSee)),
+              if (widget.account.improvesCv) ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: _improve,
+                  icon: JkIcon(
+                    JkIcons.trophy,
+                    size: 22,
+                    color: context.jk.primary,
+                  ),
+                  label: Text(l10n.cvReviewTitle, textAlign: TextAlign.center),
+                ),
+              ],
             ],
           ),
         ),

@@ -5,7 +5,7 @@ import '../l10n/app_localizations.dart';
 import 'theme.dart';
 
 /// Version des deux textes, conservée par le serveur avec la date d'acceptation. À changer avec leur contenu.
-const legalVersion = 'provisoire-2026-12-30-4';
+const legalVersion = 'provisoire-2026-12-31';
 
 enum LegalDocument {
   terms,
