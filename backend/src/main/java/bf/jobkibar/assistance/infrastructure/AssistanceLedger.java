@@ -17,10 +17,11 @@ public class AssistanceLedger {
         this.jdbc = jdbc;
     }
 
-    public boolean hasConsent(UUID userId, String provider) {
+    /** @param since version la plus ancienne du texte d'accord encore valable */
+    public boolean hasConsent(UUID userId, String provider, String since) {
         return jdbc.sql("select exists (select 1 from assistance_consent where user_id = :user and provider = :provider"
-                        + " and withdrawn_at is null)")
-                .param("user", userId).param("provider", provider).query(Boolean.class).single();
+                        + " and withdrawn_at is null and text_version collate \"C\" >= :since)")
+                .param("user", userId).param("provider", provider).param("since", since).query(Boolean.class).single();
     }
 
     public void giveConsent(UUID userId, String provider, String textVersion, Instant now) {

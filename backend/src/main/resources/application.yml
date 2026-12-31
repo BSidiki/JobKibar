@@ -104,6 +104,7 @@ jobkibar:
     # Dépense totale par mois, en dollars. Une fois atteinte, l'aide se ferme jusqu'au mois suivant.
     monthly-budget: ${JOBKIBAR_AI_MONTHLY_BUDGET:20}
     letters-per-month: 10
+    cv-per-month: 5
   public-limits:
     # Consultation sans compte, par adresse IP. Beaucoup d'abonnés mobiles partagent une même adresse.
     requests-per-minute: ${JOBKIBAR_PUBLIC_REQUESTS_PER_MINUTE:600}

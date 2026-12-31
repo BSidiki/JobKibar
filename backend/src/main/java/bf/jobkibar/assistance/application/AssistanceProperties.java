@@ -10,9 +10,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param claudeKey       clé d'API d'Anthropic, exigée par le prestataire {@code claude}
  * @param monthlyBudget   dépense totale à ne pas dépasser par mois, en dollars
  * @param lettersPerMonth lettres par abonné et par mois
+ * @param cvPerMonth      améliorations de CV par abonné et par mois
  */
 @ConfigurationProperties("jobkibar.assistance")
-public record AssistanceProperties(String provider, String claudeKey, BigDecimal monthlyBudget, int lettersPerMonth) {
+public record AssistanceProperties(String provider, String claudeKey, BigDecimal monthlyBudget, int lettersPerMonth,
+        int cvPerMonth) {
 
     public AssistanceProperties {
         provider = provider == null ? "" : provider.strip();
@@ -20,8 +22,9 @@ public record AssistanceProperties(String provider, String claudeKey, BigDecimal
         if (monthlyBudget == null || monthlyBudget.signum() <= 0) {
             throw new IllegalArgumentException("JOBKIBAR_AI_MONTHLY_BUDGET doit être un montant positif, en dollars.");
         }
-        if (lettersPerMonth < 1) {
-            throw new IllegalArgumentException("jobkibar.assistance.letters-per-month doit être au moins 1.");
+        if (lettersPerMonth < 1 || cvPerMonth < 1) {
+            throw new IllegalArgumentException(
+                    "jobkibar.assistance.letters-per-month et cv-per-month doivent être au moins 1.");
         }
     }
 
@@ -33,6 +36,6 @@ public record AssistanceProperties(String provider, String claudeKey, BigDecimal
     @Override
     public String toString() {
         return "AssistanceProperties[provider=" + provider + ", monthlyBudget=" + monthlyBudget + ", lettersPerMonth="
-                + lettersPerMonth + "]";
+                + lettersPerMonth + ", cvPerMonth=" + cvPerMonth + "]";
     }
 }

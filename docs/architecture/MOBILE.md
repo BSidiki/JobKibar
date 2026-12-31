@@ -114,6 +114,10 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
   formations, les compétences et les langues ; il en retire le nom, les adresses, les liens et les numéros, et la personne peut lire ce qui
   part. La lettre se corrige, se copie et s'imprime en PDF ; le téléphone y ajoute l'en-tête et la signature. Elle reste sur ce
   téléphone, une par offre, et se relit après l'abonnement.
+- **Amélioration du CV** (`ui/cv_review_page.dart`, `data/cv_review.dart`) : depuis « Mon CV », dans la langue choisie, avec le même
+  accord que les lettres. Chaque proposition s'accepte, s'ignore ou s'annule ; rien d'autre ne modifie le CV. Le nom et les coordonnées
+  partent sous forme de repères (`⟦1⟧`) remis à leur place au retour : une proposition qui en perd un est écartée. Une proposition ne
+  vaut plus si le texte du CV a changé entre-temps. Informations personnelles, centres d'intérêt et références ne partent jamais.
 - **Fiches d'entretien** (`ui/interview_pages.dart`) : écrites d'avance et servies par l'API, sans IA. La fiche générale est ouverte à
   tout compte, celles des métiers à Premium. La réponse d'exemple reste cachée tant que la question n'est pas touchée. Les fiches déjà
   reçues se lisent hors ligne.

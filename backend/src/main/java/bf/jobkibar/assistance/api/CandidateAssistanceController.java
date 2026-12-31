@@ -2,7 +2,9 @@ package bf.jobkibar.assistance.api;
 
 import bf.jobkibar.assistance.application.AssistanceService;
 import bf.jobkibar.assistance.application.AssistanceService.Assistance;
+import bf.jobkibar.assistance.application.AssistanceService.ImprovedCv;
 import bf.jobkibar.assistance.application.AssistanceService.WrittenLetter;
+import bf.jobkibar.assistance.application.CvRequest;
 import bf.jobkibar.assistance.application.LetterRequest;
 import bf.jobkibar.common.config.OpenApiConfig;
 import bf.jobkibar.common.security.Roles;
@@ -41,7 +43,7 @@ public class CandidateAssistanceController {
     }
 
     @GetMapping
-    @Operation(summary = "Savoir si l'aide est ouverte, qui reçoit les textes et combien de lettres il reste")
+    @Operation(summary = "Savoir si l'aide est ouverte, qui reçoit les textes et combien d'utilisations il reste")
     public Assistance status(@Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
         return service.status(candidate(token));
     }
@@ -67,6 +69,14 @@ public class CandidateAssistanceController {
     public WrittenLetter writeLetter(@Valid @RequestBody LetterRequest request,
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
         return service.writeLetter(candidate(token), request);
+    }
+
+    @PostMapping("/cv")
+    @Operation(summary = "Proposer des améliorations de son CV", description = "Réservé aux abonnés Premium. Rien n'est "
+            + "conservé. Peut prendre une minute.")
+    public ImprovedCv improveCv(@Valid @RequestBody CvRequest request,
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
+        return service.improveCv(candidate(token), request);
     }
 
     /** @param textVersion version du texte montré au candidat */

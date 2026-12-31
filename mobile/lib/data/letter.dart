@@ -3,7 +3,7 @@ import 'cv.dart';
 import 'models.dart';
 
 /// Version du texte d'accord, conservée par le serveur avec sa date. À changer avec son contenu.
-const letterConsentVersion = '2026-12-30';
+const letterConsentVersion = '2026-12-31';
 
 abstract final class LetterLimits {
   /// Limites du serveur.
@@ -25,14 +25,15 @@ enum LetterStyle {
   final String code;
 }
 
-/// Ce que le serveur sait de l'aide à la rédaction pour ce compte.
-class LetterHelp {
-  LetterHelp.fromJson(Json json)
+/// Ce que le serveur sait de l'aide par intelligence artificielle pour ce compte.
+class WritingHelp {
+  WritingHelp.fromJson(Json json)
     : open = json['open'] as bool,
       consent = json['consent'] as bool,
       _recipientFr = json['recipientFr'] as String? ?? '',
       _recipientEn = json['recipientEn'] as String? ?? '',
-      left = (json['letterLimit'] as int) - (json['lettersUsed'] as int);
+      lettersLeft = (json['letterLimit'] as int) - (json['lettersUsed'] as int),
+      cvLeft = (json['cvLimit'] as int? ?? 0) - (json['cvUsed'] as int? ?? 0);
 
   /// Faux si l'aide est fermée, par exemple parce que la dépense du mois est atteinte.
   final bool open;
@@ -41,7 +42,10 @@ class LetterHelp {
   final bool consent;
 
   /// Lettres encore possibles ce mois-ci.
-  final int left;
+  final int lettersLeft;
+
+  /// Améliorations de CV encore possibles ce mois-ci.
+  final int cvLeft;
 
   final String _recipientFr;
   final String _recipientEn;
@@ -151,27 +155,39 @@ List<String> _blocks(List<CvBlock> blocks) => [
 ];
 
 /// Retire d'un texte libre les adresses e-mail, les liens, les numéros de téléphone et le nom de la personne.
-String withoutIdentity(String text, String name) {
+String withoutIdentity(String text, String name) =>
+    replaceIdentity(text, name, (_) => '…');
+
+/// Comme [withoutIdentity], avec le remplaçant choisi par [replace].
+String replaceIdentity(
+  String text,
+  String name,
+  String Function(String found) replace,
+) {
+  String hide(Match match) => replace(match[0]!);
   var safe = text
-      .replaceAll(RegExp(r'[^\s@,;:()<>]+@[^\s@,;:()<>]+'), '…')
-      .replaceAll(RegExp(r'(https?://|www\.)\S+', caseSensitive: false), '…')
+      .replaceAllMapped(RegExp(r'[^\s@,;:()<>]+@[^\s@,;:()<>]+'), hide)
+      .replaceAllMapped(
+        RegExp(r'(https?://|www\.)\S+', caseSensitive: false),
+        hide,
+      )
       // Avec un indicatif, huit chiffres collés, ou quatre paires séparées de la même façon : jamais « 2019 - 2022 ».
-      .replaceAll(RegExp(r'(\+|\b00)\d([ .\-]?\d){6,14}'), '…')
-      .replaceAll(RegExp(r'\b\d{8}\b'), '…')
-      .replaceAll(RegExp(r'\b\d{2}([ .\-])\d{2}\1\d{2}\1\d{2}\b'), '…');
+      .replaceAllMapped(RegExp(r'(\+|\b00)\d([ .\-]?\d){6,14}'), hide)
+      .replaceAllMapped(RegExp(r'\b\d{8}\b'), hide)
+      .replaceAllMapped(RegExp(r'\b\d{2}([ .\-])\d{2}\1\d{2}\1\d{2}\b'), hide);
   final words = [
     for (final word in name.trim().split(RegExp(r'\s+')))
       if (word.length > 2) RegExp.escape(word),
   ];
   if (words.isNotEmpty) {
     // \b ne connaît pas les lettres accentuées.
-    safe = safe.replaceAll(
+    safe = safe.replaceAllMapped(
       RegExp(
         '(?<![\\p{L}\\p{N}])(${words.join('|')})(?![\\p{L}\\p{N}])',
         caseSensitive: false,
         unicode: true,
       ),
-      '…',
+      hide,
     );
   }
   return safe;

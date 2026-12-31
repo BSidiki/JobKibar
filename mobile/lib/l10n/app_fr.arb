@@ -896,7 +896,7 @@
   "cvEdit": "Modifier mon CV",
   "cvIntro": "Répondez étape par étape : JobKibar met votre CV en page et en fait un PDF.",
   "cvOwnPdf": "Vous avez déjà un CV en PDF ?",
-  "cvInfo": "Ce que vous écrivez est enregistré au fur et à mesure sur ce téléphone seulement. JobKibar ne le reçoit pas, sauf si vous lui demandez une lettre de motivation.",
+  "cvInfo": "Ce que vous écrivez est enregistré au fur et à mesure sur ce téléphone seulement. JobKibar ne le reçoit pas, sauf si vous demandez une lettre de motivation ou une relecture.",
   "cvLanguage": "Langue du CV",
   "cvEnglishInfo": "Écrivez votre texte en anglais : votre texte français s’affiche sous chaque champ. Le PDF en anglais s’enregistre avec Premium.",
   "cvStepOf": "Étape {step} sur {count}",
@@ -1143,6 +1143,46 @@
       }
     }
   },
+  "cvReviewTitle": "Améliorer mon CV",
+  "cvReviewPremium": "Un CV relu et mieux écrit",
+  "cvReviewPremiumHint": "Avec Premium, une intelligence artificielle relit votre CV : orthographe, formulation de vos expériences, compétences. Vous choisissez chaque changement.",
+  "cvReviewInfo": "Votre CV est relu : orthographe, formulation, compétences. Rien ne change sans vous : chaque proposition s’accepte ou s’ignore.",
+  "cvReviewFrench": "La relecture porte sur la version française de votre CV.",
+  "cvReviewEnglish": "La relecture porte sur la version anglaise de votre CV.",
+  "cvReviewCvNeeded": "Remplissez d’abord votre CV, au moins vos expériences ou vos formations.",
+  "cvReviewAsk": "Relire mon CV",
+  "cvReviewAgain": "Relire à nouveau",
+  "cvReviewReplaceTitle": "Demander une nouvelle relecture ?",
+  "cvReviewReplaceInfo": "Les propositions que vous n’avez pas encore traitées seront remplacées.",
+  "cvReviewWriting": "Relecture en cours. Cela peut prendre une minute ou deux : gardez l’application ouverte.",
+  "cvReviewRefused": "Le prestataire a refusé cette demande. Vérifiez le contenu de votre CV.",
+  "cvReviewCount": "{count, plural, =0{Aucun changement à valider} =1{1 proposition} other{{count} propositions}}",
+  "@cvReviewCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cvReviewCheck": "N’acceptez que ce qui est exact : vous devrez pouvoir l’expliquer en entretien.",
+  "cvReviewPartial": "Votre CV est très long : les textes les plus anciens n’ont pas été relus.",
+  "cvReviewAdvice": "À compléter vous-même",
+  "cvReviewBefore": "Votre texte",
+  "cvReviewAfter": "Proposition",
+  "cvReviewUse": "Accepter",
+  "cvReviewIgnore": "Ignorer",
+  "cvReviewUsed": "CV mis à jour.",
+  "cvReviewIgnored": "Proposition ignorée.",
+  "cvReviewUndo": "Annuler",
+  "cvReviewLeft": "{count, plural, =0{Vous avez utilisé toutes vos relectures de ce mois. Le compteur repart le 1er du mois prochain.} =1{Il vous reste 1 relecture ce mois-ci.} other{Il vous reste {count} relectures ce mois-ci.}}",
+  "@cvReviewLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumCvReview": "Votre CV relu et amélioré, proposition par proposition",
   "letterWrite": "Préparer ma lettre de motivation",
   "letterTitle": "Lettre de motivation",
   "letterFor": "{title}, {organization}",
@@ -1158,10 +1198,10 @@
   },
   "letterPremium": "Une lettre pour cette offre",
   "letterPremiumHint": "Avec Premium, une intelligence artificielle prépare votre lettre à partir de votre CV et de cette offre. Vous la relisez, la corrigez et l’enregistrez en PDF.",
-  "letterClosed": "La rédaction de lettres est momentanément fermée. Réessayez plus tard.",
+  "letterClosed": "La rédaction est momentanément fermée. Réessayez plus tard.",
   "letterCvNeeded": "La lettre s’appuie sur votre CV. Remplissez-le d’abord dans JobKibar, au moins vos expériences ou vos formations.",
-  "letterConsentTitle": "Avant votre première lettre",
-  "letterConsentSent": "JobKibar envoie le contenu de votre CV, vos précisions et le texte de l’offre à : {recipient}",
+  "letterConsentTitle": "Avant d’utiliser cette aide",
+  "letterConsentSent": "JobKibar envoie le contenu de votre CV et, pour une lettre, vos précisions et le texte de l’offre à : {recipient}",
   "@letterConsentSent": {
     "placeholders": {
       "recipient": {
@@ -1169,9 +1209,9 @@
       }
     }
   },
-  "letterConsentKept": "Votre nom, votre téléphone, votre e-mail, votre adresse, votre photo, vos informations personnelles et vos références ne sont pas envoyés. Votre téléphone ajoute lui-même vos coordonnées sur la lettre.",
-  "letterConsentStored": "JobKibar ne garde ni ces textes ni la lettre. Elle reste sur ce téléphone.",
-  "letterConsentCheck": "Une intelligence artificielle peut se tromper. Relisez et corrigez toujours la lettre avant de l’envoyer.",
+  "letterConsentKept": "Votre nom, votre téléphone, votre e-mail, votre adresse, votre photo, vos informations personnelles et vos références ne sont pas envoyés.",
+  "letterConsentStored": "JobKibar ne garde ni ces textes ni ce qui est rédigé. Tout reste sur ce téléphone.",
+  "letterConsentCheck": "Une intelligence artificielle peut se tromper. Relisez et corrigez toujours ce qu’elle propose.",
   "letterConsentWithdraw": "Vous pouvez retirer votre accord à tout moment, en bas de cette page.",
   "letterConsentGive": "J’accepte",
   "letterWithdraw": "Retirer mon accord",
@@ -1203,7 +1243,7 @@
   },
   "letterWriting": "Rédaction en cours. Cela peut prendre une minute : gardez l’application ouverte.",
   "letterRefused": "Le prestataire a refusé cette demande. Vérifiez vos précisions et le contenu de votre CV.",
-  "letterLost": "La connexion s’est interrompue. La lettre n’est pas arrivée et a pu être comptée.",
+  "letterLost": "La connexion s’est interrompue. Le texte n’est pas arrivé et a pu être compté.",
   "letterEditInfo": "Relisez chaque phrase : cette lettre vous engage. Vos corrections s’enregistrent toutes seules sur ce téléphone.",
   "letterMissing": "Demandé par l’offre, absent de votre CV",
   "letterMissingInfo": "Si vous l’avez, ajoutez-le à votre CV ou à la lettre.",

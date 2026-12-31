@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -9,7 +8,6 @@ import '../cv/cv_printer.dart';
 import '../cv/cv_sheet.dart';
 import '../cv/letter_pdf.dart';
 import '../data/account_controller.dart';
-import '../data/api_client.dart';
 import '../data/cv.dart';
 import '../data/letter.dart';
 import '../data/models.dart';
@@ -21,6 +19,7 @@ import 'message_view.dart';
 import 'resume_page.dart';
 import 'settings_page.dart';
 import 'theme.dart';
+import 'writing_help.dart';
 
 /// Lettre de motivation pour une offre : accord, choix, rédaction par le serveur. La lettre reçue reste sur le téléphone.
 class LetterPage extends StatefulWidget {
@@ -41,28 +40,22 @@ class LetterPage extends StatefulWidget {
   State<LetterPage> createState() => _LetterPageState();
 }
 
-class _LetterPageState extends State<LetterPage> {
+class _LetterPageState extends State<LetterPage>
+    with WritingHelpState<LetterPage> {
   final _note = TextEditingController();
-  LetterHelp? _help;
-  ApiFailure? _failure;
   Letter? _letter;
-  bool _busy = false;
-  bool _writing = false;
   LetterStyle _style = LetterStyle.classic;
   late CvLanguage _language = widget.notice.language.toUpperCase() == 'EN'
       ? CvLanguage.en
       : CvLanguage.fr;
 
-  /// Refus ou panne de la dernière demande.
-  String? _problem;
-
-  String get _noticeId => widget.notice.id;
+  @override
+  AccountController get account => widget.account;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+  Future<void> Function() get onPremium => widget.onPremium;
+
+  String get _noticeId => widget.notice.id;
 
   @override
   void dispose() {
@@ -70,27 +63,10 @@ class _LetterPageState extends State<LetterPage> {
     super.dispose();
   }
 
-  /// La lettre déjà reçue se lit même sans réseau ni abonnement.
-  Future<void> _load() async {
-    setState(() => _failure = null);
-    // Les dates du CV s'écrivent dans la langue de la lettre, qui peut différer de celle de l'application.
-    await initializeDateFormatting();
+  @override
+  Future<void> loadKept() async {
     final letter = await widget.files.letter(_noticeId);
     if (mounted) setState(() => _letter = letter);
-    try {
-      final (help, _) = await (
-        widget.account.letterHelp(),
-        widget.account.premium(),
-      ).wait;
-      if (mounted) setState(() => _help = help);
-    } on ParallelWaitError<Object?, Object?> catch (error) {
-      if (mounted) setState(() => _failure = failureOf(error));
-    }
-  }
-
-  Future<void> _openPremium() async {
-    await widget.onPremium();
-    if (mounted) await _load();
   }
 
   Future<void> _openCv() async {
@@ -106,30 +82,11 @@ class _LetterPageState extends State<LetterPage> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _setConsent(bool given) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
-    try {
-      await widget.account.setLetterConsent(given);
-      final help = await widget.account.letterHelp();
-      if (mounted) setState(() => _help = help);
-      if (!given) {
-        messenger.showSnackBar(SnackBar(content: Text(l10n.letterWithdrawn)));
-      }
-    } on ApiException catch (error) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(failureText(l10n, error.failure))),
-      );
-    }
-    if (mounted) setState(() => _busy = false);
-  }
-
   Future<void> _write(Cv cv) async {
     final l10n = AppLocalizations.of(context);
     FocusScope.of(context).unfocus();
     if (_letter != null &&
-        !await _confirm(
+        !await confirm(
           context,
           l10n.letterReplaceTitle,
           l10n.letterReplaceInfo,
@@ -138,14 +95,8 @@ class _LetterPageState extends State<LetterPage> {
       return;
     }
     if (!mounted) return;
-    setState(() {
-      _busy = _writing = true;
-      _problem = null;
-    });
-    Letter? letter;
-    ApiFailure? failure;
-    try {
-      letter = await widget.account.writeLetter(
+    final letter = await write(
+      () => widget.account.writeLetter(
         LetterOrder(
           noticeId: _noticeId,
           language: _language,
@@ -153,45 +104,14 @@ class _LetterPageState extends State<LetterPage> {
           cv: cvForLetter(cv, _language),
           note: withoutIdentity(_note.text.trim(), cv.name),
         ),
-      );
-      // Gardée même si la page a été quittée entre-temps : elle est déjà comptée.
-      await widget.files.saveLetter(_noticeId, letter);
-    } on ApiException catch (error) {
-      failure = error.failure;
-    } on Object {
-      // Mémoire pleine : la lettre s'affiche quand même.
-    }
-    if (!mounted) return;
-    setState(() {
-      _busy = _writing = false;
-      _letter = letter ?? _letter;
-    });
-    await _refreshHelp();
-    if (failure == ApiFailure.premium) await widget.account.loadPremium();
-    if (!mounted) return;
-    if (letter != null) return _open(letter);
-    setState(
-      () => _problem = switch (failure) {
-        // Limite du mois ou accord retiré ailleurs : la page relue le montre déjà.
-        ApiFailure.busy when _help?.left == 0 => null,
-        ApiFailure.conflict when _help?.consent == false => null,
-        ApiFailure.premium => null,
-        ApiFailure.conflict => l10n.letterRefused,
-        ApiFailure.offline => l10n.letterLost,
-        ApiFailure.server => l10n.letterClosed,
-        final failure => failureText(l10n, failure ?? ApiFailure.server),
-      },
+      ),
+      keep: (letter) => widget.files.saveLetter(_noticeId, letter),
+      left: (help) => help.lettersLeft,
+      refused: l10n.letterRefused,
     );
-  }
-
-  /// Un échec laisse les derniers nombres connus.
-  Future<void> _refreshHelp() async {
-    try {
-      final help = await widget.account.letterHelp();
-      if (mounted) setState(() => _help = help);
-    } on ApiException {
-      return;
-    }
+    if (letter == null || !mounted) return;
+    setState(() => _letter = letter);
+    await _open(letter);
   }
 
   Future<void> _open(Letter letter) async {
@@ -211,18 +131,18 @@ class _LetterPageState extends State<LetterPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final help = _help;
+    final help = this.help;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.letterTitle)),
       body: SafeArea(
-        child: _writing
-            ? _Writing(l10n.letterWriting)
+        child: writing
+            ? WritingWait(l10n.letterWriting)
             : ListenableBuilder(
                 listenable: widget.account,
-                builder: (context, _) => switch ((help, _failure)) {
+                builder: (context, _) => switch ((help, loadFailure)) {
                   (_, final failure?) when _letter == null => FailureView(
                     failure: failure,
-                    onRetry: _load,
+                    onRetry: load,
                   ),
                   (null, null) => const Center(
                     child: CircularProgressIndicator(),
@@ -234,7 +154,7 @@ class _LetterPageState extends State<LetterPage> {
     );
   }
 
-  Widget _buildContent(AppLocalizations l10n, LetterHelp? help) {
+  Widget _buildContent(AppLocalizations l10n, WritingHelp? help) {
     final theme = Theme.of(context);
     final cv = widget.files.cv;
     return ListView(
@@ -258,13 +178,20 @@ class _LetterPageState extends State<LetterPage> {
           const SizedBox(height: 20),
         ],
         if (help == null)
-          InlineFailure(failure: _failure!, onRetry: _load)
+          InlineFailure(failure: loadFailure!, onRetry: load)
         else if (!widget.account.subscriber)
-          ..._buildLocked(l10n)
+          WritingLocked(
+            title: l10n.letterPremium,
+            text: l10n.letterPremiumHint,
+            onPremium: openPremium,
+          )
         else if (!help.open)
           Text(l10n.letterClosed, style: theme.textTheme.bodyLarge)
         else if (!help.consent)
-          ..._buildConsent(l10n, help)
+          WritingConsent(
+            recipient: help.recipient(l10n.localeName),
+            onAccept: busy ? null : () => setConsent(true),
+          )
         else if (cv == null || !cvSuitsLetter(cv)) ...[
           Text(l10n.letterCvNeeded, style: theme.textTheme.bodyLarge),
           const SizedBox(height: 16),
@@ -277,7 +204,7 @@ class _LetterPageState extends State<LetterPage> {
         if (help != null && help.consent) ...[
           const SizedBox(height: 18),
           TextButton(
-            onPressed: _busy ? null : () => _setConsent(false),
+            onPressed: busy ? null : () => setConsent(false),
             child: Text(l10n.letterWithdraw, textAlign: TextAlign.center),
           ),
         ],
@@ -285,65 +212,7 @@ class _LetterPageState extends State<LetterPage> {
     );
   }
 
-  List<Widget> _buildLocked(AppLocalizations l10n) => [
-    Semantics(
-      header: true,
-      child: Text(
-        l10n.letterPremium,
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-    ),
-    const SizedBox(height: 8),
-    Text(l10n.letterPremiumHint, style: Theme.of(context).textTheme.bodyLarge),
-    const SizedBox(height: 18),
-    FilledButton.icon(
-      onPressed: _openPremium,
-      icon: const JkIcon(
-        JkIcons.crown,
-        filled: true,
-        color: JobKibarColors.white,
-      ),
-      label: Text(l10n.candidacyPremiumMore, textAlign: TextAlign.center),
-    ),
-  ];
-
-  List<Widget> _buildConsent(AppLocalizations l10n, LetterHelp help) => [
-    Semantics(
-      header: true,
-      child: Text(
-        l10n.letterConsentTitle,
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-    ),
-    const SizedBox(height: 6),
-    for (final (icon, text) in [
-      (JkIcons.share, l10n.letterConsentSent(help.recipient(l10n.localeName))),
-      (JkIcons.lock, l10n.letterConsentKept),
-      (JkIcons.phone, l10n.letterConsentStored),
-      (JkIcons.eye, l10n.letterConsentCheck),
-      (JkIcons.info, l10n.letterConsentWithdraw),
-    ])
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
-          children: [
-            JkIcon(icon, size: 24, color: context.jk.primary),
-            Expanded(
-              child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
-            ),
-          ],
-        ),
-      ),
-    const SizedBox(height: 14),
-    FilledButton(
-      onPressed: _busy ? null : () => _setConsent(true),
-      child: Text(l10n.letterConsentGive),
-    ),
-  ];
-
-  List<Widget> _buildForm(AppLocalizations l10n, LetterHelp help, Cv cv) {
+  List<Widget> _buildForm(AppLocalizations l10n, WritingHelp help, Cv cv) {
     final theme = Theme.of(context);
     return [
       Text(l10n.letterLanguage, style: theme.textTheme.titleMedium),
@@ -426,18 +295,18 @@ class _LetterPageState extends State<LetterPage> {
         ],
       ),
       const SizedBox(height: 10),
-      if (_problem case final problem?) ...[
+      if (problem case final text?) ...[
         Semantics(
           liveRegion: true,
           child: Text(
-            problem,
+            text,
             style: theme.textTheme.bodyLarge?.copyWith(color: context.jk.red),
           ),
         ),
         const SizedBox(height: 12),
       ],
       FilledButton(
-        onPressed: _busy || help.left <= 0 ? null : () => _write(cv),
+        onPressed: busy || help.lettersLeft <= 0 ? null : () => _write(cv),
         child: Text(
           _letter == null ? l10n.letterGenerate : l10n.letterReplace,
           textAlign: TextAlign.center,
@@ -445,40 +314,12 @@ class _LetterPageState extends State<LetterPage> {
       ),
       const SizedBox(height: 10),
       Text(
-        l10n.letterLeft(help.left < 0 ? 0 : help.left),
+        l10n.letterLeft(help.lettersLeft < 0 ? 0 : help.lettersLeft),
         style: theme.textTheme.bodyMedium,
         textAlign: TextAlign.center,
       ),
     ];
   }
-}
-
-class _Writing extends StatelessWidget {
-  const _Writing(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const CircularProgressIndicator(),
-          const SizedBox(height: 24),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 /// Relecture et correction. Chaque changement s'enregistre sur le téléphone.
@@ -534,7 +375,7 @@ class _LetterEditPageState extends State<LetterEditPage> {
 
   Future<void> _remove() async {
     final l10n = AppLocalizations.of(context);
-    if (!await _confirm(
+    if (!await confirm(
           context,
           l10n.letterDeleteTitle,
           l10n.letterDeleteInfo,
@@ -804,29 +645,3 @@ class _LetterPreviewPageState extends State<LetterPreviewPage> {
     );
   }
 }
-
-Future<bool> _confirm(
-  BuildContext context,
-  String title,
-  String text,
-  String action,
-) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(text),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(AppLocalizations.of(context).cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: context.jk.red),
-            child: Text(action),
-          ),
-        ],
-      ),
-    ) ??
-    false;
