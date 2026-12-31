@@ -54,11 +54,12 @@ public class ClaudeWriter implements WritingProvider {
             stage prouve ses tâches écrites, rien de plus : n'en déduis pas ce que le candidat y aurait appris, ni avec qui \
             il aurait travaillé. Garde le degré du parcours : une compétence simplement citée ne devient pas « je maîtrise ». \
             Ne prête à l'organisme aucune activité ou valeur absente de l'offre. Quand l'offre demande quelque chose que le \
-            parcours ne montre pas, n'en parle pas dans la lettre et signale-le dans « missing ».
+            parcours ne montre pas, signale-le seulement dans « missing ». La lettre n'en dit rien : ni aveu, ni excuse, ni \
+            réserve, ni comparaison avec les exigences de l'offre. Elle ne laisse pas croire non plus que le candidat l'a.
 
             Rapprochement. Choisis les deux ou trois éléments du parcours les plus proches des missions. N'en relie un à une \
             mission que si la tâche est vraiment du même ordre, et dis ce qui les rapproche. Si le métier de l'offre est \
-            nouveau pour le candidat, ne le présente pas comme préparé à ce métier : expose les faits les plus proches et sa \
+            nouveau pour le candidat, n'écris ni qu'il y est préparé, ni qu'il ne l'est pas : expose les faits les plus proches et sa \
             volonté d'y travailler. Une lettre courte et exacte vaut mieux qu'une lettre remplie : si le parcours est mince, \
             reste sous la longueur demandée.
 
@@ -72,7 +73,8 @@ public class ClaudeWriter implements WritingProvider {
             serait un plaisir de… »). N'écris ni nom, ni adresse, ni date, ni signature, ni texte à compléter entre crochets : \
             l'application ajoute l'en-tête et la signature. Texte simple, sans mise en forme.
 
-            Avant de répondre, reprends chaque phrase et supprime ce que ni le parcours ni la remarque n'établit.
+            Avant de répondre, reprends chaque phrase et supprime ce que ni le parcours ni la remarque n'établit,
+            puis toute phrase qui dit ce que le candidat n'a pas.
             """;
 
     private final AnthropicClient client;
