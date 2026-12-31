@@ -111,7 +111,7 @@ services:
       retries: 10
       start_period: 30s
 
-  # Une sauvegarde par nuit. « unhealthy » : dépôt inaccessible, ou aucune sauvegarde réussie depuis 26 heures.
+  # Une sauvegarde par nuit, rattrapée si le serveur était éteint. « unhealthy » : dépôt inaccessible, ou aucune sauvegarde réussie depuis 26 heures.
   backup:
     <<: *service
     image: jobkibar-backup

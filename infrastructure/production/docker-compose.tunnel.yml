@@ -1,0 +1,34 @@
+# Complément pour un PC derrière une box : JobKibar passe par un tunnel Cloudflare, sans ouvrir aucun port.
+# Activé par la ligne COMPOSE_FILE de .env. Procédure : docs/deployment/HOME_SERVER.md
+services:
+  # Cloudflare présente le certificat HTTPS aux visiteurs et chiffre le tunnel ; Caddy répond ici en HTTP.
+  web:
+    environment:
+      JOBKIBAR_DOMAIN: http://${JOBKIBAR_DOMAIN}
+      # Aucun port n'étant publié, seul le tunnel atteint Caddy : l'adresse du visiteur vient de Cloudflare.
+      JOBKIBAR_TRUSTED_PROXIES: private_ranges
+    ports: !reset []
+    networks: [tunnel]
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+    command: tunnel --no-autoupdate --metrics 127.0.0.1:20241 run
+    depends_on: [web]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Définir CLOUDFLARE_TUNNEL_TOKEN dans .env}
+    networks: [tunnel]
+    read_only: true
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:20241", "ready"]
+      interval: 15s
+      start_period: 1m
+      start_interval: 3s
+
+networks:
+  tunnel:

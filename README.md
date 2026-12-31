@@ -66,6 +66,7 @@ JobKibar/
 - [Application Android sous Windows](docs/development/MOBILE_SETUP.md)
 - [Publicités Google AdMob](docs/development/ADMOB.md)
 - [Mise en ligne](docs/deployment/PRODUCTION.md)
+- [Essais sur un PC avec un tunnel Cloudflare](docs/deployment/HOME_SERVER.md)
 - [Plan de développement](docs/plan/ROADMAP.md)
 - [Spécification MVP](docs/specifications/MVP.md)
 - [Conventions de contribution](docs/CONTRIBUTING.md)
