@@ -27,11 +27,13 @@ Base locale : `http://localhost:8080`. La description exhaustive des champs est 
 | PUT, DELETE | `/api/v1/candidate/saved-searches/{id}` | Candidat |
 | GET | `/api/v1/candidate/applications` | Candidat |
 | PUT, DELETE | `/api/v1/candidate/applications/{noticeId}` | Candidat ; `PUT` pour un abonné Premium |
-| GET | `/api/v1/public/assistance` | Public ; `{"letters": true, "cv": true}` si l'aide à la rédaction est configurée |
-| GET | `/api/v1/candidate/assistance` | Candidat ; aide ouverte ou non, accord, lettres et relectures du mois |
+| GET | `/api/v1/public/assistance` | Public ; `{"letters": true, "cv": true, "interviews": true}` si l'aide à la rédaction est configurée |
+| GET | `/api/v1/candidate/assistance` | Candidat ; aide ouverte ou non, accord, utilisations du mois |
 | PUT, DELETE | `/api/v1/candidate/assistance/consent` | Candidat ; donner ou retirer son accord |
 | POST | `/api/v1/candidate/assistance/letters` | Abonné Premium ayant donné son accord |
 | POST | `/api/v1/candidate/assistance/cv` | Abonné Premium ayant donné son accord ; propositions pour son CV |
+| POST | `/api/v1/candidate/assistance/interviews` | Abonné Premium ayant donné son accord ; questions d'un entretien simulé |
+| POST | `/api/v1/candidate/assistance/interviews/review` | Abonné Premium ayant donné son accord ; bilan de ses réponses |
 | GET | `/api/v1/candidate/interview-guides?language=fr` | Candidat ; contenu des fiches de métier pour un abonné Premium |
 | GET | `/api/v1/candidate/premium` | Candidat |
 | POST | `/api/v1/candidate/premium/payments` | Candidat |
@@ -250,13 +252,13 @@ Réponse 204, ou :
 
 ```json
 {"open": true, "consent": false, "recipientFr": "…", "recipientEn": "…", "letterLimit": 10, "lettersUsed": 0,
- "cvLimit": 5, "cvUsed": 0}
+ "cvLimit": 5, "cvUsed": 0, "interviewLimit": 3, "interviewsUsed": 0, "interviewReviewLimit": 6, "interviewReviewsUsed": 0}
 ```
 
 - `open` est faux si aucun prestataire n'est configuré ou si la dépense du mois est atteinte.
 - `recipientFr` et `recipientEn` nomment qui reçoit les textes : à montrer avant de demander l'accord.
-- `PUT …/consent` reçoit `{"textVersion": "2026-12-31"}`, la version du texte montré. Un accord donné sur une version plus
-  ancienne, qui ne parlait que des lettres, est à redemander. L'accord vaut pour le prestataire actuel : en
+- `PUT …/consent` reçoit `{"textVersion": "2026-12-31-2"}`, la version du texte montré. Un accord donné sur une version plus
+  ancienne, qui ne parlait pas des entretiens, est à redemander. L'accord vaut pour le prestataire actuel : en
   changer en demande un nouveau.
 
 `POST /api/v1/candidate/assistance/letters` peut prendre deux minutes et demie :
@@ -290,6 +292,28 @@ partir du reste. Réponse :
 ```
 
 `suggestions` ne contient que les textes à changer, chacun une fois et dans sa longueur. `advice` dit ce que la personne peut compléter.
+
+`POST /api/v1/candidate/assistance/interviews`, mêmes délais et mêmes refus (sauf 404), limite à part :
+
+```json
+{"noticeId": "…", "jobTitle": "Caissière", "language": "FR", "cv": "…"}
+```
+
+`noticeId` et `cv` sont facultatifs. Si l'avis n'est plus public, `jobTitle` sert seul : un entretien a souvent lieu après. Réponse :
+`{"questions": [{"question": "…", "hint": "…"}], "limit": 3, "used": 1}`, huit questions au plus.
+
+Le serveur ne garde rien : `POST …/interviews/review` renvoie donc l'entretien et les questions avec les réponses (1 500 caractères au
+plus chacune ; vide pour une question passée, mais une au moins est remplie). Deux bilans par entretien permis dans le mois :
+
+```json
+{"interview": {"jobTitle": "Caissière", "language": "FR"}, "answers": [{"question": "…", "answer": "…"}]}
+```
+
+```json
+{"summary": "…", "comments": [{"number": 1, "good": "…", "improve": "…", "example": "…"}], "oral": ["…"], "limit": 6, "used": 1}
+```
+
+`number` est la place de la question, à partir de 1. `good` et `improve` peuvent être vides.
 
 ### Fiches d'entretien
 

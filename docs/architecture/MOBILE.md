@@ -118,6 +118,9 @@ Les écrans suivent les maquettes remises par NBS en décembre 2026. Les couleur
   accord que les lettres. Chaque proposition s'accepte, s'ignore ou s'annule ; rien d'autre ne modifie le CV. Le nom et les coordonnées
   partent sous forme de repères (`⟦1⟧`) remis à leur place au retour : une proposition qui en perd un est écartée. Une proposition ne
   vaut plus si le texte du CV a changé entre-temps. Informations personnelles, centres d'intérêt et références ne partent jamais.
+- **Entretiens simulés** (`ui/interview_practice_page.dart`, `data/interview_practice.dart`) : depuis « Préparer un entretien », avec le
+  même accord. Une question à la fois ; la personne répond à voix haute puis écrit ou dicte avec son clavier, sans micro dans
+  l'application. L'entretien en cours, un seul, reste sur le téléphone et se reprend. Chaque commentaire garde la réponse qu'il juge.
 - **Fiches d'entretien** (`ui/interview_pages.dart`) : écrites d'avance et servies par l'API, sans IA. La fiche générale est ouverte à
   tout compte, celles des métiers à Premium. La réponse d'exemple reste cachée tant que la question n'est pas touchée. Les fiches déjà
   reçues se lisent hors ligne.

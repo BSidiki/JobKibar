@@ -1,12 +1,14 @@
 package bf.jobkibar.assistance.simulator;
 
 import bf.jobkibar.assistance.application.CvRequest;
+import bf.jobkibar.assistance.application.InterviewReviewRequest;
 import bf.jobkibar.assistance.application.LetterStyle;
 import bf.jobkibar.assistance.application.WritingProvider;
 import bf.jobkibar.recruitment.domain.NoticeLanguage;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -50,6 +52,29 @@ public class SimulatedWriter implements WritingProvider {
                 .toList();
         return new Written<>(new CvReview(suggestions, List.of(english
                 ? "Test: state how many people were in your team." : "Essai : précisez la taille de votre équipe.")), COST_MICROS);
+    }
+
+    @Override
+    public Written<List<Question>> askQuestions(Interview interview) {
+        return new Written<>(interview.language() == NoticeLanguage.EN
+                ? List.of(new Question("[Test] Can you introduce yourself?", "The recruiter wants a short summary."),
+                        new Question("Why do you want this position: " + interview.jobTitle() + "?",
+                                "The recruiter checks that you have read the notice."))
+                : List.of(new Question("[Essai] Pouvez-vous vous présenter ?", "Le recruteur attend un résumé court."),
+                        new Question("Pourquoi voulez-vous ce poste : " + interview.jobTitle() + " ?",
+                                "Le recruteur vérifie que vous avez lu l’offre.")), COST_MICROS);
+    }
+
+    @Override
+    public Written<InterviewReview> reviewAnswers(Interview interview, List<InterviewReviewRequest.Answer> answers) {
+        boolean english = interview.language() == NoticeLanguage.EN;
+        List<Comment> comments = IntStream.range(0, answers.size()).mapToObj(i -> english
+                ? new Comment(i + 1, "Test: clear answer.", "Test: add an example.", "Test: improved answer.")
+                : new Comment(i + 1, "Essai : réponse claire.", "Essai : ajoutez un exemple.", "Essai : réponse améliorée."))
+                .toList();
+        return new Written<>(english
+                ? new InterviewReview("Test: good start.", comments, List.of("Test: speak slowly."))
+                : new InterviewReview("Essai : bon début.", comments, List.of("Essai : parlez lentement.")), COST_MICROS);
     }
 
     private static Letter french(LetterOrder order) {

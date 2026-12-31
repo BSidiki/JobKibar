@@ -3,7 +3,7 @@ import 'cv.dart';
 import 'models.dart';
 
 /// Version du texte d'accord, conservée par le serveur avec sa date. À changer avec son contenu.
-const letterConsentVersion = '2026-12-31';
+const letterConsentVersion = '2026-12-31-2';
 
 abstract final class LetterLimits {
   /// Limites du serveur.
@@ -33,7 +33,13 @@ class WritingHelp {
       _recipientFr = json['recipientFr'] as String? ?? '',
       _recipientEn = json['recipientEn'] as String? ?? '',
       lettersLeft = (json['letterLimit'] as int) - (json['lettersUsed'] as int),
-      cvLeft = (json['cvLimit'] as int? ?? 0) - (json['cvUsed'] as int? ?? 0);
+      cvLeft = (json['cvLimit'] as int? ?? 0) - (json['cvUsed'] as int? ?? 0),
+      interviewsLeft =
+          (json['interviewLimit'] as int? ?? 0) -
+          (json['interviewsUsed'] as int? ?? 0),
+      interviewReviewsLeft =
+          (json['interviewReviewLimit'] as int? ?? 0) -
+          (json['interviewReviewsUsed'] as int? ?? 0);
 
   /// Faux si l'aide est fermée, par exemple parce que la dépense du mois est atteinte.
   final bool open;
@@ -46,6 +52,10 @@ class WritingHelp {
 
   /// Améliorations de CV encore possibles ce mois-ci.
   final int cvLeft;
+
+  /// Entretiens simulés et bilans encore possibles ce mois-ci.
+  final int interviewsLeft;
+  final int interviewReviewsLeft;
 
   final String _recipientFr;
   final String _recipientEn;

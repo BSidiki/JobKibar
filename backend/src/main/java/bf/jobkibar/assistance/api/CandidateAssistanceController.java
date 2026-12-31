@@ -3,8 +3,12 @@ package bf.jobkibar.assistance.api;
 import bf.jobkibar.assistance.application.AssistanceService;
 import bf.jobkibar.assistance.application.AssistanceService.Assistance;
 import bf.jobkibar.assistance.application.AssistanceService.ImprovedCv;
+import bf.jobkibar.assistance.application.AssistanceService.ReviewedInterview;
+import bf.jobkibar.assistance.application.AssistanceService.StartedInterview;
 import bf.jobkibar.assistance.application.AssistanceService.WrittenLetter;
 import bf.jobkibar.assistance.application.CvRequest;
+import bf.jobkibar.assistance.application.InterviewRequest;
+import bf.jobkibar.assistance.application.InterviewReviewRequest;
 import bf.jobkibar.assistance.application.LetterRequest;
 import bf.jobkibar.common.config.OpenApiConfig;
 import bf.jobkibar.common.security.Roles;
@@ -77,6 +81,22 @@ public class CandidateAssistanceController {
     public ImprovedCv improveCv(@Valid @RequestBody CvRequest request,
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
         return service.improveCv(candidate(token), request);
+    }
+
+    @PostMapping("/interviews")
+    @Operation(summary = "Commencer un entretien simulé", description = "Réservé aux abonnés Premium. Rend les questions. "
+            + "Rien n'est conservé. Peut prendre une minute.")
+    public StartedInterview startInterview(@Valid @RequestBody InterviewRequest request,
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
+        return service.startInterview(candidate(token), request);
+    }
+
+    @PostMapping("/interviews/review")
+    @Operation(summary = "Commenter ses réponses à un entretien simulé", description = "Réservé aux abonnés Premium. Rien "
+            + "n'est conservé. Peut prendre une minute.")
+    public ReviewedInterview reviewInterview(@Valid @RequestBody InterviewReviewRequest request,
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
+        return service.reviewInterview(candidate(token), request);
     }
 
     /** @param textVersion version du texte montré au candidat */

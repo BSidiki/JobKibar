@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import 'cv.dart';
 import 'interview_guide.dart';
 import 'cv_review.dart';
+import 'interview_practice.dart';
 import 'letter.dart';
 import 'models.dart';
 
@@ -322,6 +323,7 @@ class PersonalFiles extends ChangeNotifier {
     }
   }
 
+  static const _practiceName = 'entretien-simule.json';
   static const _cvReviewName = 'cv-propositions.json';
 
   static String _letterName(String noticeId) => 'lettre-$noticeId.json';
@@ -366,6 +368,28 @@ class PersonalFiles extends ChangeNotifier {
     final owner = _owner;
     if (owner == null) return Future.value();
     return _writeInOrder(owner, _cvReviewName, review.toJson());
+  }
+
+  Future<InterviewPractice?> practice() async {
+    final owner = _owner;
+    if (owner == null) return null;
+    try {
+      final content = await _device.read(owner, _practiceName);
+      return content == null
+          ? null
+          : InterviewPractice.fromJson(
+              jsonDecode(utf8.decode(content)) as Json,
+            );
+    } on Object {
+      // Entretien illisible : la personne en commence un autre.
+      return null;
+    }
+  }
+
+  Future<void> savePractice(InterviewPractice practice) {
+    final owner = _owner;
+    if (owner == null) return Future.value();
+    return _writeInOrder(owner, _practiceName, practice.toJson());
   }
 
   Future<void> _writeInOrder(String owner, String name, Json? json) {

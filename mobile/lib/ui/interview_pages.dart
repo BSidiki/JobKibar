@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../data/account_controller.dart';
 import '../data/api_client.dart';
 import '../data/interview_guide.dart';
+import '../data/interview_practice.dart';
 import '../data/personal_files.dart';
 import '../l10n/app_localizations.dart';
 import 'brand/icons.dart';
+import 'interview_practice_page.dart';
 import 'message_view.dart';
 import 'settings_page.dart';
 import 'theme.dart';
@@ -17,7 +19,7 @@ class InterviewGuidesPage extends StatefulWidget {
     required this.account,
     required this.files,
     required this.onPremium,
-    this.category,
+    this.target,
   });
 
   final AccountController account;
@@ -26,8 +28,8 @@ class InterviewGuidesPage extends StatefulWidget {
   final PersonalFiles files;
   final Future<void> Function() onPremium;
 
-  /// Catégorie de l'offre d'où l'on vient : sa fiche est proposée d'abord.
-  final String? category;
+  /// Offre d'où l'on vient : la fiche de sa catégorie est proposée d'abord.
+  final InterviewTarget? target;
 
   @override
   State<InterviewGuidesPage> createState() => _InterviewGuidesPageState();
@@ -37,6 +39,12 @@ class _InterviewGuidesPageState extends State<InterviewGuidesPage> {
   List<InterviewGuide>? _guides;
   ApiFailure? _failure;
   String? _language;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.account.loadWritingOffer();
+  }
 
   @override
   void didChangeDependencies() {
@@ -64,6 +72,17 @@ class _InterviewGuidesPageState extends State<InterviewGuidesPage> {
       });
     }
   }
+
+  Future<void> _practice() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => InterviewPracticePage(
+        account: widget.account,
+        files: widget.files,
+        onPremium: widget.onPremium,
+        target: widget.target,
+      ),
+    ),
+  );
 
   Future<void> _open(InterviewGuide guide) async {
     if (!guide.locked) {
@@ -97,7 +116,7 @@ class _InterviewGuidesPageState extends State<InterviewGuidesPage> {
   Widget _buildList(AppLocalizations l10n, List<InterviewGuide> guides) {
     final theme = Theme.of(context);
     final suggested = guides
-        .where((guide) => guide.code == widget.category)
+        .where((guide) => guide.code == widget.target?.category)
         .firstOrNull;
     final general = [
       for (final guide in guides)
@@ -112,6 +131,26 @@ class _InterviewGuidesPageState extends State<InterviewGuidesPage> {
             l10n.interviewGuidesInfo,
             style: theme.textTheme.bodyLarge,
           ),
+        ),
+        ListenableBuilder(
+          listenable: widget.account,
+          builder: (context, _) => widget.account.simulatesInterviews
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 18, 6, 0),
+                  child: FilledButton.icon(
+                    onPressed: _practice,
+                    icon: const JkIcon(
+                      JkIcons.clipboardCheck,
+                      size: 22,
+                      color: JobKibarColors.white,
+                    ),
+                    label: Text(
+                      l10n.practiceTitle,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
         ),
         for (final (title, shown) in [
           if (suggested != null) (l10n.interviewForNotice, [suggested]),

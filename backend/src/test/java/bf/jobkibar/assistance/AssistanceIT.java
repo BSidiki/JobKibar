@@ -169,13 +169,53 @@ class AssistanceIT extends IntegrationTest {
                 .andExpect(jsonPath("$.lettersUsed").value(0));
     }
 
+    private static String interview(String notice) {
+        return "{\"noticeId\": " + notice + ", \"jobTitle\": \"Vendeur\", \"language\": \"FR\", \"cv\": \"\"}";
+    }
+
+    private ResultActions review(String answers) throws Exception {
+        return call(json(post(ASSISTANCE + "/interviews/review"), "{\"interview\": " + interview("null")
+                + ", \"answers\": [" + answers + "]}"), bearer);
+    }
+
     @Test
-    @DisplayName("Un accord donné sur l'ancien texte, limité aux lettres, est redemandé")
+    @DisplayName("Entretien simulé : questions pour l'offre ou le poste, puis deux bilans au plus par entretien")
+    void simulatesInterviews() throws Exception {
+        String answer = "{\"question\": \"Q\", \"answer\": \"R\"}";
+        call(json(post(ASSISTANCE + "/interviews"), interview("null")), bearer).andExpect(status().isForbidden());
+        review(answer).andExpect(status().isForbidden());
+        makePremium(email);
+        call(json(post(ASSISTANCE + "/interviews"), interview("null")), bearer).andExpect(status().isConflict());
+        consent().andExpect(status().isNoContent());
+
+        call(json(post(ASSISTANCE + "/interviews"), interview("null").replace("Vendeur", " ")), bearer)
+                .andExpect(status().isBadRequest());
+        call(json(post(ASSISTANCE + "/interviews"), interview("\"" + noticeId + "\"")), bearer)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions[1].question", containsString("Comptable")))
+                .andExpect(jsonPath("$.limit").value(1)).andExpect(jsonPath("$.used").value(1));
+        call(json(post(ASSISTANCE + "/interviews"), interview("null")), bearer)
+                .andExpect(status().isTooManyRequests());
+
+        review("").andExpect(status().isBadRequest());
+        review("{\"question\": \"Q\", \"answer\": \" \"}").andExpect(status().isBadRequest());
+        review(answer).andExpect(status().isOk()).andExpect(jsonPath("$.comments", hasSize(1)))
+                .andExpect(jsonPath("$.comments[0].number").value(1)).andExpect(jsonPath("$.oral", hasSize(1)))
+                .andExpect(jsonPath("$.limit").value(2)).andExpect(jsonPath("$.used").value(1));
+        review(answer).andExpect(status().isOk());
+        review(answer).andExpect(status().isTooManyRequests());
+        state().andExpect(jsonPath("$.interviewLimit").value(1)).andExpect(jsonPath("$.interviewsUsed").value(1))
+                .andExpect(jsonPath("$.interviewReviewLimit").value(2))
+                .andExpect(jsonPath("$.interviewReviewsUsed").value(2));
+    }
+
+    @Test
+    @DisplayName("Un accord donné sur un texte plus ancien, moins complet, est redemandé")
     void asksConsentAgainAfterTextChange() throws Exception {
-        call(json(put(ASSISTANCE + "/consent"), "{\"textVersion\": \"2026-12-30\"}"), bearer)
+        call(json(put(ASSISTANCE + "/consent"), "{\"textVersion\": \"2026-12-31\"}"), bearer)
                 .andExpect(status().isNoContent());
         state().andExpect(jsonPath("$.consent").value(false));
-        call(json(put(ASSISTANCE + "/consent"), "{\"textVersion\": \"2026-12-31\"}"), bearer)
+        call(json(put(ASSISTANCE + "/consent"), "{\"textVersion\": \"2026-12-31-2\"}"), bearer)
                 .andExpect(status().isNoContent());
         state().andExpect(jsonPath("$.consent").value(true));
     }
@@ -184,7 +224,7 @@ class AssistanceIT extends IntegrationTest {
     @DisplayName("Réservé aux candidats connectés")
     void protectsRoutes() throws Exception {
         mvc.perform(get("/api/v1/public/assistance")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.letters").value(true)).andExpect(jsonPath("$.cv").value(true));
+                .andExpect(jsonPath("$.letters").value(true)).andExpect(jsonPath("$.cv").value(true)).andExpect(jsonPath("$.interviews").value(true));
         assertUnauthenticated(mvc.perform(get(ASSISTANCE)));
         assertUnauthenticated(mvc.perform(json(post(ASSISTANCE + "/letters"), "{}")));
         call(get(ASSISTANCE), bearerFor(Roles.SUPER_ADMIN)).andExpect(status().isForbidden());

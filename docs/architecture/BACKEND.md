@@ -35,7 +35,7 @@ Package racine : `bf.jobkibar`.
 | `translation` | Traduction d'un avis dans l'autre langue, relue par un administrateur |
 | `notification` | Recherches enregistrées et alertes par e-mail |
 | `candidacy` | Suivi par un abonné Premium de ses propres candidatures |
-| `assistance` | Lettres de motivation et propositions pour le CV rédigées par intelligence artificielle, sans conserver les textes |
+| `assistance` | Lettres de motivation et propositions pour le CV, entretiens simulés par intelligence artificielle, sans conserver les textes |
 | `interview` | Fiches de préparation aux entretiens, écrites d'avance |
 | `subscription` | Formules Premium et périodes achetées ; seul juge de l'accès Premium |
 | `payment` | Paiements, prestataires Mobile Money, simulateur et dépôts directs |
@@ -293,9 +293,9 @@ recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregist
 ## Aide à la rédaction
 
 - `AssistanceService` vérifie dans l'ordre : prestataire et plafond de dépense, abonnement, accord, avis public pour une lettre, limite du mois
-  (`jobkibar.assistance.letters-per-month`, 10, et `cv-per-month`, 5). Il ne garde aucune connexion à la base pendant l'appel, qui peut durer 150 secondes, et
+  (`jobkibar.assistance.letters-per-month`, 10, `cv-per-month`, 5, et `interviews-per-month`, 3, avec deux bilans chacun). Il ne garde aucune connexion à la base pendant l'appel, qui peut durer 150 secondes, et
   n'en lance pas plus de 20 à la fois.
-- **Rien n'est conservé** : ni CV, ni lettre, ni proposition, ni texte dans les journaux. La base garde l'accord (date, version, prestataire, retrait),
+- **Rien n'est conservé** : ni CV, ni lettre, ni proposition, ni réponse d'entretien, ni texte dans les journaux. La base garde l'accord (date, version, prestataire, retrait),
   un compteur par candidat et par fonction et la dépense totale du mois. L'application retire l'identité du CV avant l'envoi, et l'ajoute au PDF.
 - Une demande est comptée avant l'appel et rendue si le prestataire est en panne. Un refus du prestataire reste compté : répété, il
   épuiserait le plafond commun.
@@ -305,6 +305,7 @@ recherche appelle une fonction SQL qui lit `notice_translation`. Chaque enregist
   et de taire ce qui manque. La personne relit toujours la lettre.
 - Pour le CV, le prestataire reçoit des textes séparés et ne répond que par des remplacements : `AssistanceService` écarte ceux qui sont
   inconnus, répétés, identiques ou trop longs. Le serveur ne modifie jamais un CV, qu'il n'a pas.
+- Un entretien simulé tient en deux appels, questions puis bilan, comptés à part. L'application renvoie les questions avec les réponses.
 - `CONSENT_SINCE` est la première version du texte d'accord qui couvre toutes les fonctions. La changer redemande l'accord à tous.
 - Tant qu'aucun prestataire n'est configuré, ni l'application ni la page d'achat n'annoncent cette aide (`/public/assistance`).
 

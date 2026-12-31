@@ -1183,6 +1183,63 @@
     }
   },
   "premiumCvReview": "Votre CV relu et amélioré, proposition par proposition",
+  "practiceTitle": "Simuler un entretien",
+  "practicePremium": "Un entretien pour s’entraîner",
+  "practicePremiumHint": "Avec Premium, une intelligence artificielle vous pose les questions d’un recruteur pour le poste visé, puis commente vos réponses et vous aide à les améliorer.",
+  "practiceInfo": "Répondez à quelques questions, comme devant un recruteur. Vous recevez ensuite un bilan : ce qui va, ce qui est à changer, et un exemple de meilleure réponse.",
+  "practiceJob": "Poste préparé",
+  "practiceLanguage": "Langue de l’entretien",
+  "practiceNoCv": "Votre CV n’est pas rempli dans JobKibar : les questions porteront seulement sur le poste.",
+  "practiceStart": "Commencer",
+  "practiceStarting": "Préparation des questions. Cela peut prendre une minute : gardez l’application ouverte.",
+  "practiceReviewing": "Lecture de vos réponses. Cela peut prendre une minute ou deux : gardez l’application ouverte.",
+  "practiceResume": "Reprendre mon entretien",
+  "practiceSeeReview": "Revoir mon dernier bilan",
+  "practiceReplaceTitle": "Commencer un autre entretien ?",
+  "practiceReplaceInfo": "Vos réponses à l’entretien en cours seront remplacées.",
+  "practiceRefused": "Le prestataire a refusé cette demande. Vérifiez le poste, vos réponses et votre CV.",
+  "practiceQuestionOf": "Question {step} sur {count}",
+  "@practiceQuestionOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceHint": "Ce que le recruteur veut savoir",
+  "practiceAnswer": "Votre réponse",
+  "practiceSpeak": "Dites d’abord votre réponse à voix haute, puis écrivez-la, ou dictez-la avec le micro de votre clavier.",
+  "practiceSkip": "Passer cette question",
+  "practiceSkipped": "Question passée",
+  "practicePrevious": "Question précédente",
+  "practiceAskReview": "Recevoir mon bilan",
+  "practiceReview": "Votre bilan",
+  "practiceGood": "Ce qui va",
+  "practiceImprove": "À améliorer",
+  "practiceExample": "Exemple de réponse, à adapter",
+  "practiceOral": "Pour l’oral",
+  "practiceRework": "Retravailler mes réponses",
+  "practiceNew": "Préparer un autre entretien",
+  "practiceLeft": "{count, plural, =0{Vous avez utilisé tous vos entretiens de ce mois. Le compteur repart le 1er du mois prochain.} =1{Il vous reste 1 entretien ce mois-ci.} other{Il vous reste {count} entretiens ce mois-ci.}}",
+  "@practiceLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceReviewsLeft": "{count, plural, =0{Vous avez utilisé tous vos bilans de ce mois. Le compteur repart le 1er du mois prochain.} =1{Il vous reste 1 bilan ce mois-ci.} other{Il vous reste {count} bilans ce mois-ci.}}",
+  "@practiceReviewsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumPractice": "Entretiens simulés, avec un bilan de vos réponses",
   "letterWrite": "Préparer ma lettre de motivation",
   "letterTitle": "Lettre de motivation",
   "letterFor": "{title}, {organization}",
@@ -1201,7 +1258,7 @@
   "letterClosed": "La rédaction est momentanément fermée. Réessayez plus tard.",
   "letterCvNeeded": "La lettre s’appuie sur votre CV. Remplissez-le d’abord dans JobKibar, au moins vos expériences ou vos formations.",
   "letterConsentTitle": "Avant d’utiliser cette aide",
-  "letterConsentSent": "JobKibar envoie le contenu de votre CV et, pour une lettre, vos précisions et le texte de l’offre à : {recipient}",
+  "letterConsentSent": "JobKibar envoie le contenu de votre CV et, selon votre demande, vos précisions, vos réponses d’entretien et le texte de l’offre à : {recipient}",
   "@letterConsentSent": {
     "placeholders": {
       "recipient": {

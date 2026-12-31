@@ -21,3 +21,4 @@ jobkibar:
     provider: simulateur
     letters-per-month: 3
     cv-per-month: 2
+    interviews-per-month: 1

@@ -114,6 +114,10 @@ class FakeApi {
   cvSuggestions;
   final List<Map<String, Object?>> letterOrders = [];
 
+  /// Entretiens simulés, un par mois et deux bilans : demandes telles que reçues.
+  final List<Map<String, Object?>> interviewOrders = [];
+  final List<Map<String, Object?>> interviewReviews = [];
+
   /// Statut imposé à la prochaine rédaction.
   int? letterStatus;
 
@@ -226,6 +230,7 @@ class FakeApi {
       ['api', 'v1', 'public', 'assistance'] => _json({
         'letters': lettersOffered,
         'cv': lettersOffered,
+        'interviews': lettersOffered,
       }),
       ['api', 'v1', 'public', 'premium', 'plans'] => _page(uri, [
         _plan('plan-1', 1, 30, 500),
@@ -524,6 +529,10 @@ class FakeApi {
           'lettersUsed': lettersUsed,
           'cvLimit': 2,
           'cvUsed': cvUsed,
+          'interviewLimit': 1,
+          'interviewsUsed': interviewOrders.length,
+          'interviewReviewLimit': 2,
+          'interviewReviewsUsed': interviewReviews.length,
         });
       case ['candidate', 'assistance', 'consent']:
         letterConsent = request.method == 'PUT';
@@ -552,6 +561,41 @@ class FakeApi {
           'advice': ['Précisez la taille de votre équipe.'],
           'limit': 2,
           'used': cvUsed,
+        });
+      case ['candidate', 'assistance', 'interviews']:
+        if (letterStatus case final status?) return http.Response('{}', status);
+        interviewOrders.add(body!.cast<String, Object?>());
+        return _json({
+          'questions': [
+            {'question': 'Présentez-vous.', 'hint': 'Un résumé court.'},
+            {'question': 'Pourquoi ce poste ?', 'hint': 'Votre motivation.'},
+            {
+              'question': 'Une caisse est fausse : que faites-vous ?',
+              'hint': '',
+            },
+          ],
+          'limit': 1,
+          'used': interviewOrders.length,
+        });
+      case ['candidate', 'assistance', 'interviews', 'review']:
+        if (letterStatus case final status?) return http.Response('{}', status);
+        interviewReviews.add(body!.cast<String, Object?>());
+        return _json({
+          'summary': 'Bon début, bilan ${interviewReviews.length}.',
+          'comments': [
+            for (final (i, answer) in (body['answers']! as List).indexed)
+              {
+                'number': i + 1,
+                'good': (answer as Map)['answer'] == ''
+                    ? ''
+                    : 'Réponse claire.',
+                'improve': 'Ajoutez un exemple.',
+                'example': 'Je tiens la caisse depuis [nombre] ans.',
+              },
+          ],
+          'oral': ['Parlez lentement.'],
+          'limit': 2,
+          'used': interviewReviews.length,
         });
       case ['candidate', 'saved-searches']:
         if (request.method == 'GET') return _page(request.url, searches);

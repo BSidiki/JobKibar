@@ -8,13 +8,13 @@ JobKibar keeps your e-mail address, a fingerprint of your password that cannot b
 
 It also keeps what you save: saved notices, followed organizations, searches and alerts, notification settings, application tracking and Premium subscription.
 
-Your profile photo and your CV stay on your phone. JobKibar does not receive them, except the content of the CV if you ask for a cover letter or a review of your CV. They are erased from the phone with your account, or if you uninstall the app.
+Your profile photo and your CV stay on your phone. JobKibar does not receive them, except the content of the CV if you ask for a cover letter, a review of your CV or a practice interview. They are erased from the phone with your account, or if you uninstall the app.
 
-# Cover letters and CV review
+# Cover letters, CV review and practice interviews
 
-A letter is prepared, or a CV reviewed, only if you ask for it, after you agree. JobKibar then sends the content of your CV and, for a letter, your notes and the text of the notice to an artificial intelligence provider, named when you are asked to agree. Your name, contact details, address, photo, personal information and references are not sent. This provider may be outside your country.
+A letter is prepared, a CV reviewed or an interview practised only if you ask for it, after you agree. JobKibar then sends the content of your CV and, depending on your request, your notes, your interview answers and the text of the notice to an artificial intelligence provider, named when you are asked to agree. Your name, contact details, address, photo, personal information and references are not sent. This provider may be outside your country.
 
-JobKibar keeps neither these texts, nor the letter, nor the suggestions, which stay on your phone. It keeps the date you agreed or withdrew, and the number of letters and reviews requested each month. You can withdraw your consent at any time from the letter or review page.
+JobKibar keeps neither these texts, nor the letter, nor the suggestions, nor the interview, which stay on your phone. It keeps the date you agreed or withdrew, and the number of requests each month. You can withdraw your consent at any time from the page where you make these requests.
 
 # What this information is for
 
