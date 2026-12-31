@@ -41,6 +41,8 @@ Si le PC contient déjà des données ou des services, les sauvegarder d'abord.
 2. **Domains > Onboard a domain** : saisir `jobkibar.com`, choisir l'offre **Free**.
 3. Dans la liste des enregistrements DNS trouvés, supprimer ceux de type A, AAAA et CNAME pour `jobkibar.com` et `www` : ils mènent à la page
    d'attente du vendeur et empêcheraient de créer l'adresse du tunnel.
+   **Garder** les enregistrements **MX** et **TXT**, ainsi que les CNAME d'autres noms : ils font fonctionner la messagerie du
+   domaine (Zimbra chez OVHcloud). Si aucun MX n'apparaît, recopier ceux de la **Zone DNS** d'OVHcloud avant de continuer.
 4. Noter les **deux serveurs DNS** que Cloudflare attribue.
 5. Chez OVHcloud, **Web Cloud > Domaines & DNS > Portefeuille**, ouvrir le domaine :
    - désactiver d'abord **DNSSEC** s'il est actif, sinon le domaine peut devenir injoignable ;
