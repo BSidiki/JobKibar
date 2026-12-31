@@ -70,6 +70,9 @@ Désormais, tous les enregistrements DNS, dont ceux de Brevo, s'ajoutent chez Cl
 
 ### Pare-feu et mises à jour
 
+Si le PC sert déjà à autre chose, relever d'abord ses services avec `sudo ss -tlnp`. `ufw` bloque toute connexion entrante non
+autorisée : ajouter une règle `sudo ufw allow <port>/tcp` pour chaque service à garder joignable, dont SSH s'il n'est pas sur le port 22.
+
 ```bash
 sudo apt update && sudo apt full-upgrade -y
 sudo apt install -y ca-certificates curl git openssl ufw unattended-upgrades
@@ -98,6 +101,9 @@ Dans le BIOS, activer si possible l'option « Restore on AC Power Loss » : le P
 JobKibar redémarre alors sans intervention. Un onduleur évite les arrêts brutaux.
 
 ### Docker
+
+Si `docker compose version` et `docker buildx version` répondent déjà, garder ce Docker et passer à l'étape 5 : le remplacer
+arrêterait les conteneurs en place.
 
 ```bash
 . /etc/os-release
