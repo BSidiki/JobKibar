@@ -113,6 +113,60 @@ mixin WritingHelpState<T extends StatefulWidget> on State<T> {
     return null;
   }
 
+  /// Ce qui empêche une demande : page non lue, abonnement, fermeture ou accord. `null` si elle est possible.
+  Widget? gate(String title, String text) {
+    final l10n = AppLocalizations.of(context);
+    final help = this.help;
+    if (help == null) {
+      return loadFailure == null
+          ? const Center(child: CircularProgressIndicator())
+          : InlineFailure(failure: loadFailure!, onRetry: load);
+    }
+    if (!account.subscriber) {
+      return WritingLocked(title: title, text: text, onPremium: openPremium);
+    }
+    if (!help.open) {
+      return Text(
+        l10n.letterClosed,
+        style: Theme.of(context).textTheme.bodyLarge,
+      );
+    }
+    if (!help.consent) {
+      return WritingConsent(
+        recipient: help.recipient(l10n.localeName),
+        onAccept: busy ? null : () => setConsent(true),
+      );
+    }
+    return null;
+  }
+
+  List<Widget> buildProblem() => [
+    if (problem case final text?) ...[
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          text,
+          style: Theme.of(context).textTheme.bodyLarge
+              ?.copyWith(color: context.jk.red),
+        ),
+      ),
+      const SizedBox(height: 12),
+    ],
+  ];
+
+  List<Widget> buildWithdraw() => [
+    if (help?.consent ?? false) ...[
+      const SizedBox(height: 18),
+      TextButton(
+        onPressed: busy ? null : () => setConsent(false),
+        child: Text(
+          AppLocalizations.of(context).letterWithdraw,
+          textAlign: TextAlign.center,
+        ),
+      ),
+    ],
+  ];
+
   /// Un échec laisse les derniers nombres connus.
   Future<void> _refresh() async {
     try {
@@ -121,6 +175,39 @@ mixin WritingHelpState<T extends StatefulWidget> on State<T> {
     } on ApiException {
       return;
     }
+  }
+}
+
+/// Texte du CV tel qu'il part, à dérouler.
+class SentText extends StatelessWidget {
+  const SentText(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 12),
+      shape: const Border(),
+      trailing: JkIcon(JkIcons.chevronDown, color: context.jk.muted),
+      title: Text(
+        AppLocalizations.of(context).letterSeeSent,
+        style: theme.textTheme.bodyLarge,
+      ),
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: context.jk.chip,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(text, style: theme.textTheme.bodySmall),
+        ),
+      ],
+    );
   }
 }
 

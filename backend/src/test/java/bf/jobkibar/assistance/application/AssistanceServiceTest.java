@@ -11,7 +11,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import bf.jobkibar.assistance.application.WritingProvider.Comment;
 import bf.jobkibar.assistance.application.WritingProvider.CvReview;
+import bf.jobkibar.assistance.application.WritingProvider.Interview;
+import bf.jobkibar.assistance.application.WritingProvider.InterviewReview;
+import bf.jobkibar.assistance.application.WritingProvider.Question;
 import bf.jobkibar.assistance.application.WritingProvider.Suggestion;
 import bf.jobkibar.assistance.application.WritingProvider.WritingException;
 import bf.jobkibar.assistance.application.WritingProvider.Written;
@@ -63,7 +67,7 @@ class AssistanceServiceTest {
 
     private AssistanceService service(String code) {
         return new AssistanceService(ledger, premium, notices,
-                new AssistanceProperties(code, "", BigDecimal.TEN, 10, 5), clock, List.of(provider));
+                new AssistanceProperties(code, "", BigDecimal.TEN, 10, 5, 3), clock, List.of(provider));
     }
 
     private void write() {
@@ -109,6 +113,28 @@ class AssistanceServiceTest {
                 part("b", "Pareil"), part("c", "x"), part("d", "y"))));
         assertThat(improved.suggestions()).containsExactly(new Suggestion("a", "Nouveau", "r"));
         assertThat(improved.advice()).containsExactly("Conseil");
+    }
+
+    @Test
+    @DisplayName("L'avis n'est plus public : l'entretien se prépare avec le poste seul")
+    void preparesInterviewAfterNoticeEnds() throws Exception {
+        when(notices.get(noticeId)).thenThrow(ApiException.notFound("Avis introuvable"));
+        when(provider.askQuestions(any())).thenReturn(new Written<>(List.of(new Question("Q", "I")), 5));
+        service.startInterview(user, new InterviewRequest(noticeId, " Caissière ", NoticeLanguage.FR, null));
+        verify(provider).askQuestions(new Interview("Caissière", "", "", NoticeLanguage.FR, ""));
+    }
+
+    @Test
+    @DisplayName("Commentaires sans question connue ou en double écartés, les autres dans l'ordre")
+    void keepsUsableComments() throws Exception {
+        Comment first = new Comment(1, "", "", "a");
+        Comment second = new Comment(2, "", "", "b");
+        when(provider.reviewAnswers(any(), any())).thenReturn(new Written<>(new InterviewReview("Bien", List.of(second,
+                new Comment(3, "", "", ""), first, new Comment(2, "", "", "c"), new Comment(0, "", "", "")), List.of()), 5));
+        var review = service.reviewInterview(user, new InterviewReviewRequest(
+                new InterviewRequest(null, "Caissière", NoticeLanguage.FR, ""),
+                List.of(new InterviewReviewRequest.Answer("Q1", "R"), new InterviewReviewRequest.Answer("Q2", ""))));
+        assertThat(review.comments()).containsExactly(first, second);
     }
 
     private static CvRequest.Part part(String id, String text) {

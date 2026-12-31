@@ -10,6 +10,7 @@ const TEXTS = {
     cv: 'CV professionnels dans l’application, en français et en anglais',
     cvReview: 'Votre CV relu et amélioré, proposition par proposition',
     letters: 'Lettres de motivation préparées pour chaque offre, dans l’application',
+    practice: 'Entretiens simulés, avec un bilan de vos réponses',
     alerts: 'Alertes prioritaires et personnalisées',
     searches: '30 recherches enregistrées, contre 10',
     applications: 'Suivi de vos candidatures',
@@ -112,6 +113,7 @@ const TEXTS = {
     cv: 'Professional CVs in the app, in French and English',
     cvReview: 'Your CV reviewed and improved, one suggestion at a time',
     letters: 'Cover letters prepared for each notice, in the app',
+    practice: 'Practice interviews, with feedback on your answers',
     alerts: 'Priority, personalised alerts',
     searches: '30 saved searches instead of 10',
     applications: 'Full tracking of your applications',
@@ -567,10 +569,11 @@ function option(group, checked, onChoose, ...parts) {
 }
 
 async function loadOffer() {
-  // Lettres et relecture annoncées seulement si ce serveur sait les faire ; un échec ne ferme pas la vente.
+  // Aides par intelligence artificielle annoncées seulement si ce serveur les propose ; un échec ne ferme pas la vente.
   call('public/assistance').then((offer) => {
     element('letters').hidden = !offer.letters;
     element('cv-review').hidden = !offer.cv;
+    element('practice').hidden = !offer.interviews;
   }).catch(() => {});
   const [page, online, deposits] = await Promise.all([
     call('public/premium/plans?size=100&sort=durationDays'),

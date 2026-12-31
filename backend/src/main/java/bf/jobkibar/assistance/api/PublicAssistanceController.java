@@ -22,9 +22,9 @@ public class PublicAssistanceController {
     @Operation(summary = "Aides à présenter avec Premium", description = "Tant qu'aucun prestataire n'est configuré, ni "
             + "l'application ni la page d'achat ne doivent en parler.")
     public Offer offer() {
-        return new Offer(service.isOffered(), service.isOffered());
+        return new Offer(service.isOffered(), service.isOffered(), service.isOffered());
     }
 
-    public record Offer(boolean letters, boolean cv) {
+    public record Offer(boolean letters, boolean cv, boolean interviews) {
     }
 }

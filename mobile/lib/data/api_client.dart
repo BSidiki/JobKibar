@@ -8,6 +8,7 @@ import 'campaign.dart';
 import 'candidacy.dart';
 import 'interview_guide.dart';
 import 'cv_review.dart';
+import 'interview_practice.dart';
 import 'letter.dart';
 import 'models.dart';
 import 'notice_query.dart';
@@ -111,10 +112,14 @@ class ApiClient {
       _get(['notices', id], const {}, NoticeDetail.fromJson);
 
   /// Vrai si ce serveur sait rédiger des lettres.
-  Future<({bool letters, bool cv})> writingOffer() => _get(
+  Future<({bool letters, bool cv, bool interviews})> writingOffer() => _get(
     ['assistance'],
     const {},
-    (json) => (letters: json['letters'] == true, cv: json['cv'] == true),
+    (json) => (
+      letters: json['letters'] == true,
+      cv: json['cv'] == true,
+      interviews: json['interviews'] == true,
+    ),
   );
 
   /// Page web où Premium s'achète, servie à côté de l'API.
@@ -712,6 +717,28 @@ class ApiClient {
   Future<CvReview> improveCv(String token, CvReviewOrder order, String name) =>
       _write(token, 'cv', order.toJson(name), order.read);
 
+  Future<InterviewPractice> startInterview(
+    String token,
+    InterviewOrder order,
+  ) => _write(
+    token,
+    'interviews',
+    order.toJson(),
+    (json) => InterviewPractice.started(order, json),
+  );
+
+  Future<PracticeReview> reviewInterview(
+    String token,
+    InterviewPractice practice, {
+    required String cv,
+    required String name,
+  }) => _write(
+    token,
+    'interviews/review',
+    practice.reviewOrder(cv, name),
+    (json) => PracticeReview.received(practice, json),
+  );
+
   Future<T> _write<T>(
     String token,
     String kind,
@@ -719,7 +746,10 @@ class ApiClient {
     T Function(Json) parse,
   ) async {
     final request =
-        http.Request('POST', _uri(['candidate', 'assistance', kind]))
+        http.Request(
+            'POST',
+            _uri(['candidate', 'assistance', ...kind.split('/')]),
+          )
           ..headers['Content-Type'] = 'application/json'
           ..body = jsonEncode(body);
     return _parse(await _send(request, token, timeout * 8), parse);

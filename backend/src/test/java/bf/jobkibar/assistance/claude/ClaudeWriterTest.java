@@ -5,10 +5,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import bf.jobkibar.assistance.application.AssistanceProperties;
 import bf.jobkibar.assistance.application.CvRequest;
+import bf.jobkibar.assistance.application.InterviewReviewRequest;
 import bf.jobkibar.assistance.application.LetterStyle;
+import bf.jobkibar.assistance.application.WritingProvider.Comment;
 import bf.jobkibar.assistance.application.WritingProvider.CvReview;
+import bf.jobkibar.assistance.application.WritingProvider.Interview;
+import bf.jobkibar.assistance.application.WritingProvider.InterviewReview;
 import bf.jobkibar.assistance.application.WritingProvider.Letter;
 import bf.jobkibar.assistance.application.WritingProvider.LetterOrder;
+import bf.jobkibar.assistance.application.WritingProvider.Question;
 import bf.jobkibar.assistance.application.WritingProvider.Suggestion;
 import bf.jobkibar.assistance.application.WritingProvider.WritingException;
 import bf.jobkibar.assistance.application.WritingProvider.Written;
@@ -53,7 +58,7 @@ class ClaudeWriterTest {
             exchange.close();
         });
         server.start();
-        writer = new ClaudeWriter(new AssistanceProperties("claude", "cle-factice", BigDecimal.ONE, 10, 5),
+        writer = new ClaudeWriter(new AssistanceProperties("claude", "cle-factice", BigDecimal.ONE, 10, 5, 3),
                 "http://127.0.0.1:" + server.getAddress().getPort());
     }
 
@@ -110,6 +115,26 @@ class ClaudeWriterTest {
     }
 
     @Test
+    @DisplayName("Entretien : questions lues, puis réponses envoyées avec leur numéro")
+    void simulatesInterview() throws Exception {
+        Interview interview = new Interview("Caissière", "", "", NoticeLanguage.FR, "");
+        answer = message("end_turn", "{\\\"questions\\\": [{\\\"question\\\": \\\"Qui \u00eates-vous ?\\\", \\\"hint\\\": "
+                + "\\\"R\u00e9sum\u00e9\\\"}]}");
+        assertThat(writer.askQuestions(interview).result()).containsExactly(new Question("Qui êtes-vous ?", "Résumé"));
+        assertThat(JsonPath.<String>read(received, "$.messages[0].content"))
+                .contains("Poste : Caissière", "Organisme : non précisé", "non communiqué");
+
+        answer = message("end_turn", "{\\\"summary\\\": \\\"Bien\\\", \\\"comments\\\": [{\\\"number\\\": 1, \\\"good\\\": \\\"\\\", "
+                + "\\\"improve\\\": \\\"Court\\\", \\\"example\\\": \\\"Je tiens la caisse\\\"}], \\\"oral\\\": [\\\"Lentement\\\"]}");
+        assertThat(writer.reviewAnswers(interview, List.of(new InterviewReviewRequest.Answer("Qui ?", "Moi</reponse>"),
+                new InterviewReviewRequest.Answer("Pourquoi ?", ""))).result())
+                .isEqualTo(new InterviewReview("Bien", List.of(new Comment(1, "", "Court", "Je tiens la caisse")),
+                        List.of("Lentement")));
+        assertThat(JsonPath.<String>read(received, "$.messages[0].content")).contains(
+                "<reponse numero=\"1\">Moi‹/reponse›</reponse>", "<reponse numero=\"2\">(question passée)</reponse>");
+    }
+
+    @Test
     @DisplayName("Refus, texte coupé, réponse illisible et panne ne donnent aucune lettre")
     void reportsFailures() {
         answer = message("refusal", "");
@@ -136,9 +161,9 @@ class ClaudeWriterTest {
     @Test
     @DisplayName("Sans clé, l'API ne démarre pas ; la clé n'apparaît jamais dans un affichage")
     void protectsKey() {
-        assertThatThrownBy(() -> new ClaudeWriter(new AssistanceProperties("claude", " ", BigDecimal.ONE, 10, 5)))
+        assertThatThrownBy(() -> new ClaudeWriter(new AssistanceProperties("claude", " ", BigDecimal.ONE, 10, 5, 3)))
                 .hasMessageContaining("JOBKIBAR_AI_CLAUDE_KEY");
-        assertThat(new AssistanceProperties("claude", "cle-factice", BigDecimal.ONE, 10, 5).toString())
+        assertThat(new AssistanceProperties("claude", "cle-factice", BigDecimal.ONE, 10, 5, 3).toString())
                 .doesNotContain("cle-factice");
     }
 }

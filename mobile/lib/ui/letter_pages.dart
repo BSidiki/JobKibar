@@ -177,21 +177,8 @@ class _LetterPageState extends State<LetterPage>
           ),
           const SizedBox(height: 20),
         ],
-        if (help == null)
-          InlineFailure(failure: loadFailure!, onRetry: load)
-        else if (!widget.account.subscriber)
-          WritingLocked(
-            title: l10n.letterPremium,
-            text: l10n.letterPremiumHint,
-            onPremium: openPremium,
-          )
-        else if (!help.open)
-          Text(l10n.letterClosed, style: theme.textTheme.bodyLarge)
-        else if (!help.consent)
-          WritingConsent(
-            recipient: help.recipient(l10n.localeName),
-            onAccept: busy ? null : () => setConsent(true),
-          )
+        if (gate(l10n.letterPremium, l10n.letterPremiumHint) case final gate?)
+          gate
         else if (cv == null || !cvSuitsLetter(cv)) ...[
           Text(l10n.letterCvNeeded, style: theme.textTheme.bodyLarge),
           const SizedBox(height: 16),
@@ -200,14 +187,8 @@ class _LetterPageState extends State<LetterPage>
             child: Text(cv == null ? l10n.cvCreate : l10n.cvEdit),
           ),
         ] else
-          ..._buildForm(l10n, help, cv),
-        if (help != null && help.consent) ...[
-          const SizedBox(height: 18),
-          TextButton(
-            onPressed: busy ? null : () => setConsent(false),
-            child: Text(l10n.letterWithdraw, textAlign: TextAlign.center),
-          ),
-        ],
+          ..._buildForm(l10n, help!, cv),
+        ...buildWithdraw(),
       ],
     );
   }
@@ -273,38 +254,9 @@ class _LetterPageState extends State<LetterPage>
           alignLabelWithHint: true,
         ),
       ),
-      ExpansionTile(
-        tilePadding: EdgeInsets.zero,
-        childrenPadding: const EdgeInsets.only(bottom: 12),
-        shape: const Border(),
-        trailing: JkIcon(JkIcons.chevronDown, color: context.jk.muted),
-        title: Text(l10n.letterSeeSent, style: theme.textTheme.bodyLarge),
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: context.jk.chip,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              cvForLetter(cv, _language),
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
-        ],
-      ),
+      SentText(cvForLetter(cv, _language)),
       const SizedBox(height: 10),
-      if (problem case final text?) ...[
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            text,
-            style: theme.textTheme.bodyLarge?.copyWith(color: context.jk.red),
-          ),
-        ),
-        const SizedBox(height: 12),
-      ],
+      ...buildProblem(),
       FilledButton(
         onPressed: busy || help.lettersLeft <= 0 ? null : () => _write(cv),
         child: Text(

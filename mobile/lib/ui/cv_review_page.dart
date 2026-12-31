@@ -6,7 +6,6 @@ import '../data/cv_review.dart';
 import '../data/letter.dart';
 import '../data/personal_files.dart';
 import '../l10n/app_localizations.dart';
-import 'brand/icons.dart';
 import 'message_view.dart';
 import 'resume_page.dart';
 import 'theme.dart';
@@ -167,32 +166,14 @@ class _CvReviewPageState extends State<CvReviewPage>
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
       children: [
         if (_review case final review?) ..._buildReview(l10n, review),
-        if (help == null)
-          InlineFailure(failure: loadFailure!, onRetry: load)
-        else if (!account.subscriber)
-          WritingLocked(
-            title: l10n.cvReviewPremium,
-            text: l10n.cvReviewPremiumHint,
-            onPremium: openPremium,
-          )
-        else if (!help.open)
-          Text(l10n.letterClosed, style: theme.textTheme.bodyLarge)
-        else if (!help.consent)
-          WritingConsent(
-            recipient: help.recipient(l10n.localeName),
-            onAccept: busy ? null : () => setConsent(true),
-          )
+        if (gate(l10n.cvReviewPremium, l10n.cvReviewPremiumHint)
+            case final gate?)
+          gate
         else if (!cvSuitsLetter(_cv))
           Text(l10n.cvReviewCvNeeded, style: theme.textTheme.bodyLarge)
         else
-          ..._buildForm(l10n, help),
-        if (help != null && help.consent) ...[
-          const SizedBox(height: 18),
-          TextButton(
-            onPressed: busy ? null : () => setConsent(false),
-            child: Text(l10n.letterWithdraw, textAlign: TextAlign.center),
-          ),
-        ],
+          ..._buildForm(l10n, help!),
+        ...buildWithdraw(),
       ],
     );
   }
@@ -210,32 +191,9 @@ class _CvReviewPageState extends State<CvReviewPage>
             : l10n.cvReviewEnglish,
         style: theme.textTheme.bodyMedium,
       ),
-      ExpansionTile(
-        tilePadding: EdgeInsets.zero,
-        childrenPadding: const EdgeInsets.only(bottom: 12),
-        shape: const Border(),
-        trailing: JkIcon(JkIcons.chevronDown, color: context.jk.muted),
-        title: Text(l10n.letterSeeSent, style: theme.textTheme.bodyLarge),
-        children: [
-          _Box(
-            Text(
-              withoutIdentity(CvReviewOrder(_cv).preview, _cv.name),
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
-        ],
-      ),
+      SentText(withoutIdentity(CvReviewOrder(_cv).preview, _cv.name)),
       const SizedBox(height: 10),
-      if (problem case final text?) ...[
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            text,
-            style: theme.textTheme.bodyLarge?.copyWith(color: context.jk.red),
-          ),
-        ),
-        const SizedBox(height: 12),
-      ],
+      ...buildProblem(),
       FilledButton(
         onPressed: busy || help.cvLeft <= 0 ? null : _ask,
         child: Text(

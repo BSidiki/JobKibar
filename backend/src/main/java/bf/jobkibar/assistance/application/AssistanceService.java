@@ -1,8 +1,12 @@
 package bf.jobkibar.assistance.application;
 
+import bf.jobkibar.assistance.application.WritingProvider.Comment;
 import bf.jobkibar.assistance.application.WritingProvider.CvReview;
+import bf.jobkibar.assistance.application.WritingProvider.Interview;
+import bf.jobkibar.assistance.application.WritingProvider.InterviewReview;
 import bf.jobkibar.assistance.application.WritingProvider.Letter;
 import bf.jobkibar.assistance.application.WritingProvider.LetterOrder;
+import bf.jobkibar.assistance.application.WritingProvider.Question;
 import bf.jobkibar.assistance.application.WritingProvider.Suggestion;
 import bf.jobkibar.assistance.application.WritingProvider.WritingException;
 import bf.jobkibar.assistance.application.WritingProvider.Written;
@@ -17,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -42,12 +47,14 @@ public class AssistanceService {
 
     private static final String LETTER = "LETTRE";
     private static final String CV = "CV";
+    private static final String INTERVIEW = "ENTRETIEN";
+    private static final String INTERVIEW_REVIEW = "ENTRETIEN_BILAN";
 
     /**
-     * Premier texte d'accord qui parle aussi de l'amélioration du CV. Un accord donné sur un texte plus ancien ne vaut plus. Les
+     * Premier texte d'accord qui parle aussi des réponses aux entretiens simulés. Un accord donné sur un texte plus ancien ne vaut plus. Les
      * versions sont des dates : elles se comparent comme des textes.
      */
-    private static final String CONSENT_SINCE = "2026-12-31";
+    private static final String CONSENT_SINCE = "2026-12-31-2";
 
     /** Un avis plus long est coupé : la fin d'un dossier de candidature n'aide pas à écrire la lettre. */
     private static final int NOTICE_MAX_LENGTH = 20_000;
@@ -86,9 +93,12 @@ public class AssistanceService {
      * @param recipientFr qui reçoit les textes ; nul si aucun prestataire n'est configuré
      * @param letterLimit lettres par mois
      * @param cvLimit     améliorations de CV par mois
+     * @param interviewLimit       entretiens simulés par mois
+     * @param interviewReviewLimit bilans d'entretien par mois
      */
     public record Assistance(boolean open, boolean consent, String recipientFr, String recipientEn, int letterLimit,
-            int lettersUsed, int cvLimit, int cvUsed) {
+            int lettersUsed, int cvLimit, int cvUsed, int interviewLimit, int interviewsUsed, int interviewReviewLimit,
+            int interviewReviewsUsed) {
     }
 
     /**
@@ -103,6 +113,14 @@ public class AssistanceService {
     public record ImprovedCv(List<Suggestion> suggestions, List<String> advice, int limit, int used) {
     }
 
+    /** @param used entretiens du mois, celui-ci compris */
+    public record StartedInterview(List<Question> questions, int limit, int used) {
+    }
+
+    /** @param used bilans du mois, celui-ci compris */
+    public record ReviewedInterview(String summary, List<Comment> comments, List<String> oral, int limit, int used) {
+    }
+
     /** Vrai si un prestataire est configuré, même quand la dépense du mois est atteinte. */
     public boolean isOffered() {
         return provider != null;
@@ -111,12 +129,14 @@ public class AssistanceService {
     public Assistance status(UUID userId) {
         int limit = properties.lettersPerMonth();
         if (provider == null) {
-            return new Assistance(false, false, null, null, limit, 0, properties.cvPerMonth(), 0);
+            return new Assistance(false, false, null, null, limit, 0, properties.cvPerMonth(), 0,
+                    properties.interviewsPerMonth(), 0, reviewLimit(), 0);
         }
         LocalDate month = month();
         return new Assistance(withinBudget(month), hasConsent(userId), provider.recipient().fr(),
                 provider.recipient().en(), limit, ledger.used(userId, LETTER, month), properties.cvPerMonth(),
-                ledger.used(userId, CV, month));
+                ledger.used(userId, CV, month), properties.interviewsPerMonth(), ledger.used(userId, INTERVIEW, month),
+                reviewLimit(), ledger.used(userId, INTERVIEW_REVIEW, month));
     }
 
     public void giveConsent(UUID userId, String textVersion) {
@@ -146,6 +166,30 @@ public class AssistanceService {
         return run(userId, CV, limit, () -> provider.improveCv(request),
                 "Vous avez utilisé toutes vos améliorations de CV de ce mois.",
                 (review, used) -> new ImprovedCv(usable(review, request), review.advice(), limit, used));
+    }
+
+    public StartedInterview startInterview(UUID userId, InterviewRequest request) {
+        checkAccess(userId);
+        Interview interview = interview(request);
+        int limit = properties.interviewsPerMonth();
+        return run(userId, INTERVIEW, limit, () -> provider.askQuestions(interview),
+                "Vous avez utilisé tous vos entretiens simulés de ce mois.",
+                (questions, used) -> new StartedInterview(questions, limit, used));
+    }
+
+    public ReviewedInterview reviewInterview(UUID userId, InterviewReviewRequest request) {
+        checkAccess(userId);
+        Interview interview = interview(request.interview());
+        int limit = reviewLimit();
+        return run(userId, INTERVIEW_REVIEW, limit, () -> provider.reviewAnswers(interview, request.answers()),
+                "Vous avez utilisé tous vos bilans d'entretien de ce mois.",
+                (review, used) -> new ReviewedInterview(review.summary(), usable(review, request), review.oral(), limit,
+                        used));
+    }
+
+    /** Deux bilans par entretien : le second juge les réponses retravaillées. */
+    private int reviewLimit() {
+        return 2 * properties.interviewsPerMonth();
     }
 
     private void checkAccess(UUID userId) {
@@ -219,11 +263,38 @@ public class AssistanceService {
                 .toList();
     }
 
-    private static LetterOrder order(PublicNoticeDetail notice, LetterRequest request) {
+    /** Un commentaire par question connue. */
+    private static List<Comment> usable(InterviewReview review, InterviewReviewRequest request) {
+        Set<Integer> seen = new HashSet<>();
+        return review.comments().stream()
+                .filter(one -> one.number() >= 1 && one.number() <= request.answers().size() && seen.add(one.number()))
+                .sorted(Comparator.comparingInt(Comment::number))
+                .toList();
+    }
+
+    private Interview interview(InterviewRequest request) {
+        String cv = request.cv() == null ? "" : request.cv().strip();
+        if (request.noticeId() != null) {
+            try {
+                PublicNoticeDetail notice = notices.get(request.noticeId());
+                return new Interview(notice.title(), notice.organization().name(), details(notice), request.language(), cv);
+            } catch (ApiException ex) {
+                if (ex.getCode() != ErrorCode.NOT_FOUND) {
+                    throw ex;
+                }
+            }
+        }
+        return new Interview(request.jobTitle().strip(), "", "", request.language(), cv);
+    }
+
+    private static String details(PublicNoticeDetail notice) {
         String details = Stream.of(notice.locality(), notice.educationLevel(), notice.description())
                 .filter(text -> text != null && !text.isBlank()).collect(Collectors.joining("\n"));
-        return new LetterOrder(notice.title(), notice.organization().name(),
-                details.substring(0, Math.min(details.length(), NOTICE_MAX_LENGTH)), request.language(),
+        return details.substring(0, Math.min(details.length(), NOTICE_MAX_LENGTH));
+    }
+
+    private static LetterOrder order(PublicNoticeDetail notice, LetterRequest request) {
+        return new LetterOrder(notice.title(), notice.organization().name(), details(notice), request.language(),
                 request.style(), request.cv().strip(), request.note() == null ? "" : request.note().strip());
     }
 

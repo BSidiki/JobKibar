@@ -172,6 +172,7 @@ class _PremiumPageState extends State<PremiumPage> {
           l10n.premiumAlerts,
           l10n.premiumSearches,
           l10n.premiumCandidacies,
+          if (widget.account.simulatesInterviews) l10n.premiumPractice,
           l10n.premiumInterviews,
           l10n.premiumNoAds,
         ])

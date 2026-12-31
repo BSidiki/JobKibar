@@ -8,6 +8,7 @@ import 'campaign.dart';
 import 'candidacy.dart';
 import 'interview_guide.dart';
 import 'cv_review.dart';
+import 'interview_practice.dart';
 import 'letter.dart';
 import 'models.dart';
 import 'notice_query.dart';
@@ -39,7 +40,11 @@ class AccountController extends ChangeNotifier {
   String? _refreshToken;
   String? _accessToken;
   DateTime? _accessExpiry;
-  ({bool letters, bool cv}) _writing = (letters: false, cv: false);
+  ({bool letters, bool cv, bool interviews}) _writing = (
+    letters: false,
+    cv: false,
+    interviews: false,
+  );
   Future<String>? _renewal;
   Set<String> _favorites = const {};
   Set<String> _followed = const {};
@@ -387,6 +392,8 @@ class AccountController extends ChangeNotifier {
 
   bool get improvesCv => _writing.cv;
 
+  bool get simulatesInterviews => _writing.interviews;
+
   /// Un échec est sans conséquence : la question est reposée à la prochaine occasion.
   Future<void> loadWritingOffer() async {
     if (_writing.letters) return;
@@ -409,6 +416,18 @@ class AccountController extends ChangeNotifier {
   /// [name] n'est pas envoyé : il est retiré des textes.
   Future<CvReview> improveCv(CvReviewOrder order, String name) =>
       _authorized((token) => _api.improveCv(token, order, name));
+
+  Future<InterviewPractice> startInterview(InterviewOrder order) =>
+      _authorized((token) => _api.startInterview(token, order));
+
+  /// [name] n'est pas envoyé : il est retiré des réponses.
+  Future<PracticeReview> reviewInterview(
+    InterviewPractice practice, {
+    required String cv,
+    required String name,
+  }) => _authorized(
+    (token) => _api.reviewInterview(token, practice, cv: cv, name: name),
+  );
 
   Future<({List<InterviewGuide> guides, Uint8List content})> interviewGuides(
     String language,

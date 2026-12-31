@@ -5,6 +5,7 @@ import '../data/account_controller.dart';
 import '../data/api_client.dart';
 import '../data/campaign.dart';
 import '../data/campaign_feed.dart';
+import '../data/interview_practice.dart';
 import '../data/models.dart';
 import '../data/network_ads.dart';
 import '../data/notice_list_controller.dart';
@@ -405,8 +406,7 @@ class _ShellPageState extends State<ShellPage> {
     );
   }
 
-  /// [category] : catégorie de l'offre dont on prépare l'entretien.
-  Future<void> _openInterviews([String? category]) async {
+  Future<void> _openInterviews([InterviewTarget? target]) async {
     if (!await _signedIn() || !mounted) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -414,7 +414,7 @@ class _ShellPageState extends State<ShellPage> {
           account: widget.account,
           files: widget.files,
           onPremium: _openPremium,
-          category: category,
+          target: target,
         ),
       ),
     );

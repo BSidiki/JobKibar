@@ -5,6 +5,7 @@ import '../cv/cv_printer.dart';
 import '../data/account_controller.dart';
 import '../data/api_client.dart';
 import '../data/candidacy.dart';
+import '../data/interview_practice.dart';
 import '../data/cv.dart';
 import '../data/personal_files.dart';
 import '../l10n/app_localizations.dart';
@@ -40,8 +41,8 @@ class CandidacyPage extends StatefulWidget {
   final String organizationName;
   final Future<void> Function() onPremium;
 
-  /// Ouvre les fiches d'entretien, celle de cette catégorie d'avis en premier.
-  final ValueChanged<String?> onInterview;
+  /// Ouvre la préparation de l'entretien pour cette offre.
+  final ValueChanged<InterviewTarget> onInterview;
 
   /// Ouvre l'avis ; `null` si l'on en vient.
   final ValueChanged<String>? onNotice;
@@ -531,7 +532,11 @@ class _CandidacyPageState extends State<CandidacyPage> {
     ],
     const SizedBox(height: 10),
     FilledButton.icon(
-      onPressed: () => widget.onInterview(_candidacy?.categoryCode),
+      onPressed: () => widget.onInterview((
+        noticeId: widget.noticeId,
+        title: widget.title,
+        category: _candidacy?.categoryCode,
+      )),
       icon: const JkIcon(JkIcons.school, size: 22, color: JobKibarColors.white),
       label: Text(l10n.candidacyPrepare, textAlign: TextAlign.center),
     ),
