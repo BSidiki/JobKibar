@@ -12,7 +12,11 @@ trap finish EXIT
 
 # Sans compression : restic compresse lui-même, et n'envoie alors que ce qui a changé.
 pg_dump --format=custom --compress=0 --file="$dump"
-pg_restore --list "$dump" >/dev/null
+# Refuse un fichier illisible, ou une base où l'API n'a pas encore créé ses tables : elle passerait pour la plus récente.
+if ! pg_restore --list "$dump" | grep -q ' TABLE DATA public recruitment_notice '; then
+    echo "La base ne contient pas les tables de JobKibar : rien n'est envoyé." >&2
+    exit 1
+fi
 
 # Premier lancement : crée le dépôt. S'il existe déjà mais reste illisible, « init » échoue sans rien écraser.
 restic cat config >/dev/null 2>&1 || restic init
